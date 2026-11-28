@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v1.63</title>
+<title>Oelieboelie Editor v1.64</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -36,6 +36,12 @@
   #knopUitleg .nogeens{display:block;margin-top:6px;color:#1d7a50;font-weight:700}
   /* (v1.56) POSTVAK: ingestuurde levels van spelers (alleen makersstand) */
   #postvakKnop{display:none}
+  /* (v1.64) lampje: kan de editor bij je map (minisite aan)? */
+  #mapLampje{display:none;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap;padding:0 4px}
+  #mapLampje i{width:11px;height:11px;border-radius:50%;background:#777;box-shadow:0 0 0 2px rgba(255,255,255,.08)}
+  #mapLampje.aan i{background:#4cd07a;box-shadow:0 0 8px rgba(76,208,122,.8)}
+  #mapLampje.uit i{background:#ff5a4a;box-shadow:0 0 8px rgba(255,90,74,.8)}
+  #mapLampje.uit{color:#ffb0a8}
   #postvak{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(6,10,16,.6)}
   #postvak.open{display:flex}
   #postvak .pv-paneel{width:min(900px,94vw);max-height:88vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--rand);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
@@ -144,7 +150,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop">Opgeslagen!</div><div class="uitleg"></div></div>
 <header>
-  <h1>Oelieboelie Editor<span>v1.63</span><span id="stand"></span></h1>
+  <h1>Oelieboelie Editor<span>v1.64</span><span id="stand"></span></h1>
   <label class="veld">Levelnummer<input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld">Naam<input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)">Klaar<input id="klaar" type="checkbox"></label>
@@ -171,6 +177,7 @@
     <div id="objPaneel"></div>
   </div>
   <div class="rechts">
+    <span id="mapLampje" title="Groen: Opslaan schrijft meteen in je map (website\levels). Rood: de minisite staat uit; dubbelklik op Start Oelieboelie."><i></i><span>map</span></span>
     <button id="postvakKnop" title="Levels die spelers hebben ingestuurd">📬 Postvak</button>
     <button id="proef" class="proefknop" title="Speel dit level meteen uit (T)">▶ Proefspelen</button>
     <button id="naarHuisje" title="Terug naar het huisje in Oelieboelieland">⌂ Terug naar huis</button>
@@ -1035,6 +1042,10 @@ const OBJ_MENU = [
     { naam: 'Borstbeeld', uitleg: 'Een stenen borstbeeld van een oude wijsgeer.', opties: [ { soort:'borstbeeld', label:'borstbeeld' } ] },
     { naam: 'Duiveltje', uitleg: 'Een vrolijk vilten duiveltje met een drietand.', opties: [ { soort:'duiveltje', label:'duiveltje' } ] },
     { naam: 'Schattig beestje', uitleg: 'Een pluizig beestje met grote ogen en een paarse kuif.', opties: [ { soort:'beestje', label:'beestje' } ] },
+    { naam: 'Spelcomputer', uitleg: 'Een vilten spelcomputer-bediening met gekleurde knoppen.', opties: [ { soort:'spelcomputer', label:'spelcomputer' } ] },
+    { naam: 'Computer', uitleg: 'Een ouderwetse computer met een lachend scherm en een geeltje.', opties: [ { soort:'computer', label:'computer' } ] },
+    { naam: 'Robot', uitleg: 'Een grote robot met gloeiende ogen.', opties: [ { soort:'robot', label:'robot' } ] },
+    { naam: 'Bliksem', uitleg: 'Een paarse bliksemschicht. Mag ook los in de lucht hangen.', opties: [ { soort:'bliksem', label:'bliksem' } ] },
     { naam: 'Rookpluim', uitleg: 'Donkere rook voor een schoorsteen in de achtergrond. Zet het rondje op de bovenkant van de schoorsteen. In het spel zie je alleen de rook.', opties: [
       { soort:'rook', maat:'klein', label:'klein' }, { soort:'rook', maat:'middel', label:'middel' }, { soort:'rook', maat:'groot', label:'groot' } ] }
   ]}
@@ -1046,7 +1057,7 @@ function labelVan(o){
                  struik:'Struik', lantaarn:'Lantaarnpaal', bank:'Bankje', vogelverschrikker:'Vogelverschrikker', wegwijzer:'Wegwijzer',
                  brievenbus:'Brievenbus', vogelhuisje:'Vogelhuisje', kruiwagen:'Kruiwagen',
                  ufo:'Neergestorte ufo', struisvogel:'Struisvogel', glijbaan:'Glijbaan', molentje:'Windmolentje', banaan:'Banaan',
-                 f1:'Raceauto', racefiets:'Racefiets', voetbal:'Voetbal', tablet:'Tablet', stoommachine:'Stoommachine', ridder:'Ridder', vlag:'Vlag', koe:'Koe', hart:'Hart', betonmolen:'Betonmolen', bouwvakker:'Bouwvakker', kraan:'Bouwkraan', hangmat:'Hangmat', ruimtemannetje:'Ruimtemannetje', planeetplant:'Planeetplant', raketje:'Raketje', kristal:'Kristallen', zweefmolen:'Zweefmolen', borstbeeld:'Borstbeeld', duiveltje:'Duiveltje', beestje:'Schattig beestje', rook:'Rookpluim',
+                 f1:'Raceauto', racefiets:'Racefiets', voetbal:'Voetbal', tablet:'Tablet', stoommachine:'Stoommachine', ridder:'Ridder', vlag:'Vlag', koe:'Koe', hart:'Hart', betonmolen:'Betonmolen', bouwvakker:'Bouwvakker', kraan:'Bouwkraan', hangmat:'Hangmat', ruimtemannetje:'Ruimtemannetje', planeetplant:'Planeetplant', raketje:'Raketje', kristal:'Kristallen', zweefmolen:'Zweefmolen', borstbeeld:'Borstbeeld', duiveltje:'Duiveltje', beestje:'Schattig beestje', spelcomputer:'Spelcomputer', computer:'Computer', robot:'Robot', bliksem:'Bliksem', rook:'Rookpluim',
                  boeken:'Stapel boeken', blokken:'Speelgoedblokken', stronk:'Boomstronk', ton:'Regenton', cadeau:'Cadeaupakket', theepot:'Theepot' }[o.soort];
   if(o.soort === 'boom') return { spar:'Spar', appel:'Appelboom', berk:'Berk' }[o.maat] || naam;
   if(o.soort === 'struisvogel') return { staan:'Struisvogel (rechtop)', pik:'Struisvogel (pikt)', kijk:'Struisvogel (kijkt)' }[o.maat] || naam;
@@ -1060,7 +1071,8 @@ const DECOR_CAT = [
   ['Kermis, speelgoed en sport', ['zweefmolen','glijbaan','molentje','hangmat','banaan','voetbal','racefiets','f1','tablet','hart']],
   ['Figuren en kasteel', ['ridder','vlag','struisvogel','borstbeeld','duiveltje','beestje']],
   ['Bouwplaats en techniek', ['kraan','betonmolen','bouwvakker','stoommachine','rook']],
-  ['Ruimte', ['ufo','ruimtemannetje','raketje','planeetplant','kristal']]
+  ['Ruimte', ['ufo','ruimtemannetje','raketje','planeetplant','kristal']],
+  ['Computers en robots', ['spelcomputer','computer','robot','bliksem']]
 ];
 function objKnop(opt, titel){
   const b = document.createElement('button'); b.className = 'objoptie'; b.dataset.sleutel = objSleutel(opt);
@@ -1807,11 +1819,13 @@ function opslaan(){
   // lukt dat niet (bijv. de editor los geopend), dan gaat het zoals vroeger naar Downloads.
   fetch('opslaan/levelboek', { method: 'POST', headers: {'Content-Type':'application/json'}, body: tekst })
     .then(r => { if(!r.ok) throw new Error(r.status); klaar('in je map (website\\levels\\levelboek.json)'); })
-    .catch(() => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([tekst], {type:'application/json'}));
-      a.download = 'levelboek.json'; a.click(); URL.revokeObjectURL(a.href);
-      klaar('als levelboek.json in je map Downloads');
+    .catch(err => {
+      // (v1.64) Arjen: geen 'opslaan als' meer als de minisite uitstaat. Het werk blijft gewoon in de editor staan.
+      zetLampje(false);
+      const uit = !(err && /^\d+$/.test(err.message));
+      const zin = uit ? 'De minisite staat uit, dus ik kan niet in je map opslaan. Dubbelklik op Start Oelieboelie en klik dan nog een keer op Opslaan. Je werk blijft gewoon hier staan.'
+                      : `Opslaan in je map lukte niet (foutcode ${err.message}). Kijk in het zwarte venster van Start Oelieboelie wat er misging, en probeer het nog een keer. Je werk blijft gewoon hier staan.`;
+      meld(zin); alert(zin);
     });
 }
 $('opslaan').onclick = opslaan;
@@ -2206,6 +2220,11 @@ async function boekUitMap(){
 // (v1.47) stand tonen; in de spelersstand geen 'Opslaan' naar de map en meteen naar het gevraagde level (?level=3)
 $('stand').textContent = MAKER ? ' · makersstand' : '';
 if(MAKER) $('postvakKnop').style.display = 'inline-block';   // (v1.56) het Postvak is alleen voor Arjen
+// (v1.64) lampje: elke 5 seconden kijken of de minisite er nog is (groen = Opslaan gaat meteen naar je map)
+function zetLampje(aan){ const l = $('mapLampje'); l.classList.toggle('aan', aan); l.classList.toggle('uit', !aan);
+  l.querySelector('span').textContent = aan ? 'map' : 'minisite uit'; }
+function kijkMinisite(){ fetch('favicon-32.png', { method: 'HEAD', cache: 'no-store' }).then(r => zetLampje(r.ok)).catch(() => zetLampje(false)); }
+if(MAKER){ $('mapLampje').style.display = 'inline-flex'; kijkMinisite(); setInterval(kijkMinisite, 5000); }
 if(!MAKER) $('klaarVeld').style.display = 'none';   // (v1.49) het vinkje Klaar is alleen voor het prentenboek (makersstand)
 if(!MAKER) $('opslaan').title = 'Bewaar je levels in deze browser (Ctrl+S)';
 (async () => {

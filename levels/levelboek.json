@@ -5875,13 +5875,13 @@
    "naam": "Love en heet",
    "klaar": false,
    "oelieboelies": 40,
-   "moetenErIn": 32,
+   "moetenErIn": 27,
    "typen": {
     "buildy": 1,
     "fungy": 0,
     "balloony": 1,
     "bomby": 0,
-    "rocky": 0,
+    "rocky": 1,
     "roby": 3,
     "hooky": 0
    },
@@ -5891,8 +5891,8 @@
    "hoogte": 112,
    "schermen": 1,
    "potlood": {
-    "x": 80,
-    "y": 64
+    "x": 40,
+    "y": 48
    },
    "toverwolk": {
     "x": 368,
@@ -6006,6 +6006,11 @@
      "soort": "beestje",
      "x": 18,
      "y": 6
+    },
+    {
+     "soort": "molentje",
+     "x": 13,
+     "y": 8
     }
    ],
    "tekens": {
