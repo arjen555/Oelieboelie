@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v1.75</title>
+<title>Oelieboelie v1.77</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -240,7 +240,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v1.75 · spelcomputer, computer, robot en bliksem',
+  versie: 'v1.77 · wie onder een vallend ding staat, wordt geplet',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -3651,6 +3651,18 @@ function startKantel(o, px, kant, oud, pyNieuw){
     raak: draai(vrij, 0, a) });
   return true;
 }
+// (v1.77) Arjen: valt er iets stevigs op een o, dan wordt hij geplet (platgedrukt, 'plof') en verdwijnt.
+// Daarvoor bleef hij zenuwachtig op en neer lopen in het ding. af = hoe ver het ding nu al gevallen is (in spelpixels).
+const NIET_PLETBAAR = new Set(['dood', 'binnen', 'weg']);
+function pletOnder(ob, af){
+  if(!objectIsVast(ob)) return;
+  const m = objectMaat(ob); if(!m) return;
+  const x0 = ob.x*BLOK, x1 = (ob.x + m.b)*BLOK, boven = ob.y*BLOK + af, onder = (ob.y + m.h)*BLOK + af;
+  for(const o of staat.oelies){
+    if(NIET_PLETBAAR.has(o.fase)) continue;
+    if(o.x > x0 + 2 && o.x < x1 - 2 && o.y > boven + 4 && o.y - FIGUUR_HOOGTE*0.6 < onder) gaatDood(o, 'plof');
+  }
+}
 function vallerStap(f, dt){
   const t = staat.tijd;
   if(f.wiebel !== undefined){   // staat al, wiebelt nog even na
@@ -3666,6 +3678,7 @@ function vallerStap(f, dt){
     f.vy = Math.min(MAX_VALSNELHEID, f.vy + ZWAARTEKRACHT*dt); f.af += f.vy*dt;
     if(f.af > f.dy) f.af = f.dy;
     if(isZwaar(f.o)) zwaarBreekt(f);   // (v1.55) door de trap heen zakken
+    pletOnder(f.o, f.af);   // (v1.77) wie eronder staat, wordt geplet
     if(f.af < f.dy) return;
   } else {
     const v = Math.min(1, (t - f.start)/(f.duur || KANTEL_DUUR)); f.hoek = (f.hoekVan || 0) + (f.hoekEind - (f.hoekVan || 0))*v*v; f.v = v;
@@ -3675,6 +3688,7 @@ function vallerStap(f, dt){
   const staand = f.soort === 'val' && f.o.stand === 'verticaal';
   if(staand){ f.wiebel = t; f.eind.wiebelt = true; } else f.klaar = true;
   f.geland = true;
+  pletOnder(f.eind, 0);   // (v1.77) ook na kantelen of glijden: wie nu ín het ding staat, wordt geplet
   level.objecten.push(f.eind); herstempel(); vernieuwVast(); maakDingZones();
   staat.steunCheck = true;   // misschien landt hij op iets wat nu zelf weer niet goed staat
   // stofwolkje waar hij neerkomt
@@ -3891,7 +3905,7 @@ const TREK_FPS = 9;                // tempo van het trekken (hand over hand)
 const OPROL_FPS = 16;              // bij het oprollen gaan zijn handen sneller
 const RICHT_MIN = 0.55;            // zo ver (in o-hoogtes) moet je hem minstens wegtrekken; minder = niet gooien
 const HOOKY_STOP = 0.3;            // een getrokken voorwerp stopt zo ver (in o-hoogtes) voor zijn midden
-const TREKBAAR = new Set(['kist', 'boeken', 'blokken', 'cadeau', 'theepot', 'ton']);   // kleine losse voorwerpen
+const TREKBAAR = new Set(['kist', 'boeken', 'blokken', 'cadeau', 'theepot', 'ton', 'computer']);   // kleine losse voorwerpen
 // (v1.41) ook een LOSSE balk of plank kan hij naar zich toe trekken (ook een gekantelde). Los = hij rust niet op
 // een andere balk of plank, en er rust ook geen balk of plank op hem. Een balk uit een bouwwerk blijft dus vast
 // (en daar kan de haak wel in vastslaan, voor een kabelbaan).

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v1.64</title>
+<title>Oelieboelie Editor v1.66</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -150,7 +150,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop">Opgeslagen!</div><div class="uitleg"></div></div>
 <header>
-  <h1>Oelieboelie Editor<span>v1.64</span><span id="stand"></span></h1>
+  <h1>Oelieboelie Editor<span>v1.66</span><span id="stand"></span></h1>
   <label class="veld">Levelnummer<input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld">Naam<input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)">Klaar<input id="klaar" type="checkbox"></label>
@@ -1003,7 +1003,8 @@ const OBJ_MENU = [
     { naam: 'Cactussen', uitleg: 'Au! Wie erin loopt of valt, loopt leeg als een ballon.', opties: [ { soort:'cactus', label:'cactussen' } ] },
     { naam: 'Stevige spullen', uitleg: "Ertegenaan lopen = omdraaien. Erop vallen = erop landen, eroverheen lopen en er weer af.", opties: [
       { soort:'boeken', label:'boeken' }, { soort:'blokken', label:'blokken' }, { soort:'stronk', label:'stronk' },
-      { soort:'ton', label:'regenton' }, { soort:'cadeau', label:'cadeau' }, { soort:'theepot', label:'theepot' } ] }
+      { soort:'ton', label:'regenton' }, { soort:'cadeau', label:'cadeau' }, { soort:'theepot', label:'theepot' },
+      { soort:'computer', label:'computer' } ] }   // (v1.76) de computer staat nu hier (Arjen)
   ]},
   { groep: "Achtergrond (de o's lopen erlangs)", rijen: [
     { naam: 'Windmolen', uitleg: 'De wieken draaien vanzelf.', opties: [ { soort:'molen', label:'molen' } ] },
@@ -1043,7 +1044,6 @@ const OBJ_MENU = [
     { naam: 'Duiveltje', uitleg: 'Een vrolijk vilten duiveltje met een drietand.', opties: [ { soort:'duiveltje', label:'duiveltje' } ] },
     { naam: 'Schattig beestje', uitleg: 'Een pluizig beestje met grote ogen en een paarse kuif.', opties: [ { soort:'beestje', label:'beestje' } ] },
     { naam: 'Spelcomputer', uitleg: 'Een vilten spelcomputer-bediening met gekleurde knoppen.', opties: [ { soort:'spelcomputer', label:'spelcomputer' } ] },
-    { naam: 'Computer', uitleg: 'Een ouderwetse computer met een lachend scherm en een geeltje.', opties: [ { soort:'computer', label:'computer' } ] },
     { naam: 'Robot', uitleg: 'Een grote robot met gloeiende ogen.', opties: [ { soort:'robot', label:'robot' } ] },
     { naam: 'Bliksem', uitleg: 'Een paarse bliksemschicht. Mag ook los in de lucht hangen.', opties: [ { soort:'bliksem', label:'bliksem' } ] },
     { naam: 'Rookpluim', uitleg: 'Donkere rook voor een schoorsteen in de achtergrond. Zet het rondje op de bovenkant van de schoorsteen. In het spel zie je alleen de rook.', opties: [
@@ -1072,7 +1072,7 @@ const DECOR_CAT = [
   ['Figuren en kasteel', ['ridder','vlag','struisvogel','borstbeeld','duiveltje','beestje']],
   ['Bouwplaats en techniek', ['kraan','betonmolen','bouwvakker','stoommachine','rook']],
   ['Ruimte', ['ufo','ruimtemannetje','raketje','planeetplant','kristal']],
-  ['Computers en robots', ['spelcomputer','computer','robot','bliksem']]
+  ['Computers en robots', ['spelcomputer','robot','bliksem']]
 ];
 function objKnop(opt, titel){
   const b = document.createElement('button'); b.className = 'objoptie'; b.dataset.sleutel = objSleutel(opt);

@@ -64,11 +64,21 @@
   #zekerJa{color:#fff;background:#1f9e9a;box-shadow:0 3px 0 #167a77} #zekerNee{color:#7a3d12;background:#ead6a8;box-shadow:0 3px 0 #c9ad72}
   #lvlKaart.vraag #lvlZeker{display:block} #lvlKaart.vraag #lvlKnoppen{display:none}
   /* (v0.58) met de Loep aan: het levelkaartje ongeveer twee keer zo groot */
-  body.loepUI #lvlKaart{width:min(520px,46vw,calc((100vh - 250px)*1.7));padding:16px 20px 20px;border-width:6px;border-radius:26px}
-  body.loepUI #lvlNr{font-size:22px;margin-top:12px} body.loepUI #lvlNaam{font-size:34px} body.loepUI #lvlMaker{font-size:20px}
-  body.loepUI #lvlStand{font-size:21px;min-height:26px}
-  body.loepUI #lvlSpeel,body.loepUI #lvlJoker{font-size:27px;padding:12px 38px;border-radius:24px}
-  body.loepUI #lvlZeker{font-size:22px} body.loepUI #lvlZeker button{font-size:23px;padding:10px 24px}
+  /* (v0.69) Arjen: met de Loep aan nog veel groter. Het kaartje staat groot op de helft van het scherm waar het bolletje níet staat,
+     met een stippellijntje (#lvlTouw) naar het bolletje, dat goud gloeit. Openen gaat met tikken (niet met de muis erover). */
+  body.loepUI #lvlKaart{width:min(46vw,calc((100vh - 360px)*1.75));min-width:min(340px,46vw);padding:20px 24px 24px;border-width:7px;border-radius:30px}
+  body.loepUI #lvlPlaatje{border-radius:16px;border-width:3px}
+  body.loepUI #lvlNr{font-size:clamp(20px,2vw,30px);margin-top:14px} body.loepUI #lvlNaam{font-size:clamp(30px,3.2vw,50px);margin:4px 0 6px} body.loepUI #lvlMaker{font-size:clamp(18px,1.8vw,26px)}
+  body.loepUI #lvlStand{font-size:clamp(20px,2vw,30px);min-height:30px}
+  body.loepUI #lvlSpeel,body.loepUI #lvlJoker{font-size:clamp(26px,2.6vw,40px);padding:14px 46px;border-radius:28px;margin-top:14px}
+  body.loepUI #lvlZeker{font-size:clamp(20px,2vw,30px)} body.loepUI #lvlZeker button{font-size:clamp(22px,2.1vw,32px);padding:12px 28px}
+  #lvlDicht{display:none;position:absolute;top:-22px;right:-22px;width:56px;height:56px;border-radius:50%;border:4px solid #1f9e9a;background:#fff8e6;color:#c0392b;font:700 30px/1 "Trebuchet MS",system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.4);padding:0}
+  body.loepUI #lvlDicht{display:block}
+  #lvlTouw{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5;display:none;overflow:visible}
+  #lvlTouw path.onder{fill:none;stroke:rgba(60,30,10,.45);stroke-width:9;stroke-linecap:round;stroke-dasharray:1 16}
+  #lvlTouw path.boven{fill:none;stroke:#ffe08a;stroke-width:6;stroke-linecap:round;stroke-dasharray:1 16;animation:touwLoop 1.2s linear infinite}
+  #lvlTouw circle{fill:#ffe08a;stroke:rgba(60,30,10,.5);stroke-width:3}
+  @keyframes touwLoop{to{stroke-dashoffset:-17}}
   /* (v0.42) Hooky met het bordje 'Terug' (Images\hooky_terug.png); werkt net als Fungy hieronder */
   #boekTerug{position:fixed;left:10px;top:8px;display:none;background:none;border:0;padding:0;cursor:pointer;z-index:6;width:clamp(120px,12vw,200px);transform-origin:30% 90%;transition:transform .18s ease;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
   #boekTerug img{display:block;width:100%;height:auto;pointer-events:none}
@@ -146,7 +156,8 @@
   <label class="rij"><span><b>Loep</b><small>maakt het speelveld groter; zoomen met het muiswieltje of door te knijpen</small></span><input type="checkbox" id="optLoep"><i></i></label>
   <label class="rij"><span><b>Hoog contrast</b><small>rustige achtergrond, de oelieboelies en gevaren duidelijk omlijnd</small></span><input type="checkbox" id="optContrast"><i></i></label>
   <div class="noot">Tik buiten dit kader om verder te gaan.</div></div>
-<div id="lvlKaart"><img id="lvlPlaatje" alt=""><div id="lvlNr"></div><div id="lvlNaam"></div><div id="lvlMaker"></div><div id="lvlStand"></div><div id="lvlKnoppen"><button id="lvlSpeel">▶ Speel</button></div><div id="lvlZeker"><span id="zekerTekst">Dit level overslaan met het toverkrijtje? Op deze kaart heb je er maar één.</span><br><button id="zekerNee">Nee</button><button id="zekerJa">Ja, overslaan</button></div></div>
+<svg id="lvlTouw" aria-hidden="true"><path class="onder"/><path class="boven"/><circle r="8"/></svg>
+<div id="lvlKaart"><button id="lvlDicht" aria-label="Sluiten">✕</button><img id="lvlPlaatje" alt=""><div id="lvlNr"></div><div id="lvlNaam"></div><div id="lvlMaker"></div><div id="lvlStand"></div><div id="lvlKnoppen"><button id="lvlSpeel">▶ Speel</button></div><div id="lvlZeker"><span id="zekerTekst">Dit level overslaan met het toverkrijtje? Op deze kaart heb je er maar één.</span><br><button id="zekerNee">Nee</button><button id="zekerJa">Ja, overslaan</button></div></div>
 <button id="boekTerug" aria-label="terug naar de boeken" title="terug naar de boeken"><img alt="" src="plaatjes/opening/terug_boek.webp"></button>
 <button id="plekTerug" aria-label="terug naar de startpagina" title="terug naar de startpagina"><img alt="" src="plaatjes/opening/terug_plek.webp"></button>
 <div id="wisVraag"><div id="wisTitel"></div><div id="wisTekst"></div>
@@ -164,7 +175,7 @@
   <div><button id="naamNee">Toch niet</button><button id="naamOk">Klaar</button></div></div>
 <input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek">
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af">↻ nog een keer</button>
-<div id="versie">openingsscherm v0.68</div>
+<div id="versie">openingsscherm v0.69</div>
 <script>
 // =====================================================================
 // OELIEBOELIE – OPENINGSSCHERM v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
@@ -2031,6 +2042,7 @@ function boekBeweeg(px, py){
   const nr = bereikt(kaartNr) && spelerActief() && !vlagWijs ? bolletjeOnder(px, py) : null; bordWijs = bordOnder(px, py); kistWijs = kistOnder(px, py);   // (v0.66) zonder naam geen levelkaartje
   doek.style.cursor = nr || bordWijs || kistWijs || vlagWijs || (!spelerActief() && bolletjeOnder(px, py)) ? 'pointer' : 'default';
   // (v0.63) van het bolletje naar 'Speel' bewegen: het kaartje blijft even staan, en zolang je erop bent helemaal
+  if(loepAan()){ boekWijs = nr; return; }   // (v0.69) met de Loep: het grote kaartje gaat alleen open als je tikt
   if(nr !== boekWijs){ boekWijs = nr; clearTimeout(lvlDichtTimer);
     if(nr) toonLvl(nr); else if(!boekKeuze) lvlDichtTimer = setTimeout(() => { if(!boekWijs && !boekKeuze && !opKaartje) sluitLvl(); }, 450); }
 }
@@ -2167,6 +2179,19 @@ function plaatsLvl(nr){
   const k = document.getElementById('lvlKaart'), R = boekRect(), [x, y] = PADEN[kaartNr].plekken[(nr - 1) % PER_KAART];
   const sx = ox + ((R.x + x*R.k)*BZ.z + BZ.bx)*schaal, sy = oy + ((R.y + y*R.k)*BZ.z + BZ.by)*schaal;
   const kw = k.offsetWidth || 260, kh = k.offsetHeight || 320, af = 29*bolMaat()*R.k*BZ.z*schaal + 10;
+  if(loepAan()){   // (v0.69) groot, op de andere helft van het scherm, met een stippellijntje naar het bolletje
+    const W = innerWidth, H = innerHeight, rechts = sx < W/2, mg = 14;
+    let lx = rechts ? Math.max(sx + af + 30, W*0.75 - kw/2) : Math.min(sx - af - 30, W*0.25 + kw/2) - kw;
+    lx = klem(lx, mg, Math.max(mg, W - kw - mg)); const ly = klem((H - kh)/2, mg, Math.max(mg, H - kh - mg));
+    k.style.left = lx + 'px'; k.style.top = ly + 'px';
+    const ex = rechts ? lx + 4 : lx + kw - 4, ey = klem(sy, ly + 40, ly + kh - 40), bx = sx, by = sy + af + 4;   // het touwtje begint onder het bolletje
+    const mx = bx*0.35 + ex*0.65, my = Math.max(by, ey) + Math.min(90, 30 + Math.abs(ex - bx)*0.15);   // hangt een beetje door, als een touwtje
+    const d = `M${bx.toFixed(1)},${by.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`;
+    const touw = document.getElementById('lvlTouw'); touw.querySelectorAll('path').forEach(pd => pd.setAttribute('d', d));
+    const c = touw.querySelector('circle'); c.setAttribute('cx', ex.toFixed(1)); c.setAttribute('cy', ey.toFixed(1)); touw.style.display = 'block';
+    return;
+  }
+  document.getElementById('lvlTouw').style.display = 'none';
   let lx = sx + af, ly = sy - kh/2;
   if(lx + kw > innerWidth - 10) lx = sx - af - kw;
   k.style.left = klem(lx, 10, Math.max(10, innerWidth - kw - 10)) + 'px'; k.style.top = klem(ly, 10, Math.max(10, innerHeight - kh - 10)) + 'px';
@@ -2197,7 +2222,8 @@ function mistPlaatje(){
   g.globalAlpha = 1; g.filter = 'none';
   return mistBron = c.toDataURL('image/png');
 }
-function sluitLvl(){ document.getElementById('lvlKaart').classList.remove('zichtbaar'); }
+function sluitLvl(){ document.getElementById('lvlKaart').classList.remove('zichtbaar'); document.getElementById('lvlTouw').style.display = 'none'; }
+document.getElementById('lvlDicht').onclick = () => { boekKeuze = null; sluitLvl(); };   // (v0.69) kruisje (alleen met de Loep aan)
 document.getElementById('lvlSpeel').onclick = () => {
   // (v0.45) het echte level starten; na afloop brengt het spel je terug naar dit boek
   const st = staatVan(lvlNu); if(st === 'toekomst' || st === 'leeg') return;
@@ -2322,8 +2348,17 @@ function tekenPadEnBolletjes(n, t, R){
   if(hc()){ hcDemp(0, 0, 1672, 941, 0.5); lijn(); ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 44*pd; ctx.stroke();
     lijn(); ctx.strokeStyle = '#ead9ad'; ctx.lineWidth = 30*pd; ctx.stroke(); }
   if(!helder(n)){ ctx.restore(); return; }   // wazige kaart: geen bolletjes
+  const kaartOpen = loepAan() && n === kaartNr && lvlNu && document.getElementById('lvlKaart').classList.contains('zichtbaar');
   for(let i = 0; i < PER_KAART; i++){ const [x, y] = PAD.plekken[i], nr = n*PER_KAART + i + 1;
-    tekenBolletje(x, y, nr, staatTeken(nr, t), t, boekWijs === nr || boekKeuze === nr); }
+    if(kaartOpen && nr === lvlNu){   // (v0.69) het bolletje van het grote kaartje gloeit goud
+      const r = 29*bolMaat()*(1.9 + 0.25*Math.sin(t*4)), g = ctx.createRadialGradient(x, y, r*0.3, x, y, r);
+      g.addColorStop(0, 'rgba(255,220,110,0.95)'); g.addColorStop(0.55, 'rgba(255,205,80,0.55)'); g.addColorStop(1, 'rgba(255,200,60,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill(); }
+    tekenBolletje(x, y, nr, staatTeken(nr, t), t, boekWijs === nr || boekKeuze === nr);
+    if(kaartOpen && nr === lvlNu){   // (v0.69) plus een dikke, kloppende gouden ring, goed te zien op elke achtergrond
+      const rr = 29*bolMaat() + 10 + 3*Math.sin(t*4);
+      ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(70,35,8,0.55)'; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI*2); ctx.stroke();
+      ctx.lineWidth = 7; ctx.strokeStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI*2); ctx.stroke(); } }
   ctx.restore();
 }
 // een halve bladzijde van kaart n tekenen (kant 0 = links, 1 = rechts), eventueel samengeknepen tot breedte b
