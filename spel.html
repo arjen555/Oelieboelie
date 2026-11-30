@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v1.82</title>
+<title>Oelieboelie v1.84</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -240,7 +240,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v1.82 · Bomby heeft geluid (stem, sissend lontje, knal); het opblaasgeluid stopt als de ballon knapt',
+  versie: 'v1.84 · Roby zegt iets als hij klaar is met boren en naar de wolk gaat',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -1379,13 +1379,15 @@ function laadLevel(d){
 const GELUID_NAMEN = ['potlood','poof','buildykomt','buildylegt','fungykomt','fungyingrond','fungyuitgrond','fungyuitgrond2',
   'rockkomt2','rotsenbreken','rotsenbreken2','rockykrak','schok',
   'balloonykomt','balloonyrichting','balloonykussentje','balloonyvalt',
-  'bombykomt','bombyontsteek','bombyontplof'];   // (v1.82) Bomby   // (v1.69) Rocky erbij; (v1.70) zijn stem eruit, KRAK erbij; (v1.78) schok; (v1.81) Balloony
+  'bombykomt','bombyontsteek','bombyontplof',   // (v1.82) Bomby
+  'robykomt','robyboorstart','robyboort',       // (v1.83) Roby
+  'robygaat'];                                   // (v1.84)   // (v1.69) Rocky erbij; (v1.70) zijn stem eruit, KRAK erbij; (v1.78) schok; (v1.81) Balloony
 const GELUID_MAX_TEGELIJK = 4;   // hetzelfde geluid hoogstens zo vaak tegelijk (anders wordt het een brij)
 const POTLOOD_VOLUMES = [1, 0.7, 0.45, 0.28, 0.15, 0.07];   // de eerste o hard, dan steeds zachter; vanaf de 7e stil
 const POOF_STEM_WACHT = 0.3;     // zo lang na de poof begint de stem van het nieuwe figuur
 // de geluiden na de poof: [naam, seconden na het eerste]; nog niet elk figuur heeft er een
 // (v1.69) Rocky: het rommelen (rockkomt2); (v1.70) zijn stem (rockykomt) is eraf, die paste niet
-const KOMT_STEM = { buildy: [['buildykomt', 0]], fungy: [['fungykomt', 0]], rocky: [['rockkomt2', 0]], balloony: [['balloonykomt', 0]], bomby: [['bombykomt', 0]] };   // (v1.81) Balloony: de ballon wordt opgeblazen
+const KOMT_STEM = { buildy: [['buildykomt', 0]], fungy: [['fungykomt', 0]], rocky: [['rockkomt2', 0]], balloony: [['balloonykomt', 0]], bomby: [['bombykomt', 0]], roby: [['robykomt', 0]] };   // (v1.81) Balloony: de ballon wordt opgeblazen
 const GELUID = { aan: false, ctx: null, uit: null, laden: null, buffers: {}, bezig: {},
   stil: (() => { try { return !!(window.frameElement && window.frameElement.getAttribute('aria-hidden') === 'true'); } catch(e){ return false; } })() };
 function leesGeluid(){
@@ -1452,10 +1454,11 @@ const GRAAF_MAX = 3;                // hoogstens zoveel gravende Rocky's tegelij
 GELUID.lussen = new Map();          // gravende Rocky → zijn geluid
 function graafStuk(lus){
   const ctx = GELUID.ctx;
-  let n = Math.random() < 0.5 ? 0 : 1;
-  if(n === lus.vorige && lus.zelfde) n = 1 - n;
+  const stukken = lus.stukken || GRAAF_STUKKEN;   // (v1.83) Roby heeft maar één stuk
+  let n = stukken.length < 2 ? 0 : Math.random() < 0.5 ? 0 : 1;
+  if(stukken.length > 1 && n === lus.vorige && lus.zelfde) n = 1 - n;
   lus.zelfde = n === lus.vorige; lus.vorige = n;
-  const buf = GELUID.buffers[GRAAF_STUKKEN[n]];
+  const buf = GELUID.buffers[stukken[n]];
   if(!buf){ lus.volgende = ctx.currentTime + 1; return; }
   const toon = 1 + (Math.random()*2 - 1)*0.04, duur = buf.duration/toon;
   const op = lus.eerste ? 0.03 : GRAAF_OVERVLOEI; lus.eerste = false;   // het allereerste stuk begint meteen
@@ -1488,21 +1491,28 @@ function lontGeluiden(mag){
     if(bron) GELUID.lonten.set(b, bron); else b.geenLontGeluid = true;
   }
 }
-// elk beeldje: wie graaft er, wie niet meer?
+// (v1.83) welke figuren een doorlopend geluid hebben, in welke fase, met welke stukken en hoe hard
+const LUS_SOORTEN = {
+  rocky: { fase: 'eten', stukken: GRAAF_STUKKEN, volume: GRAAF_VOLUME },
+  roby:  { fase: 'boren', stukken: ['robyboort'], volume: 0.6, start: 'robyboorstart' }   // het boorstuk (9 s) duurt langer dan een hele boorbeurt
+};
+// elk beeldje: wie graaft (of boort) er, wie niet meer?
 function geluidLussen(){
   if(!GELUID.ctx || !staat) return;
   const mag = GELUID.aan && GELUID.ctx.state === 'running' && !staat.pauze && !staat.rondleiding;
-  for(const [o, lus] of GELUID.lussen) if(!mag || o.fase !== 'eten' || !staat.oelies.includes(o)) stopLus(o, lus);
+  for(const [o, lus] of GELUID.lussen) if(!mag || o.fase !== lus.fase || !staat.oelies.includes(o)) stopLus(o, lus);
   lontGeluiden(mag);   // (v1.82) sissende lontjes van Bomby's bommen
   if(!mag) return;
   for(const o of staat.oelies){
-    if(o.type !== 'rocky' || o.fase !== 'eten') continue;
+    const soort = LUS_SOORTEN[o.type];   // (v1.83) Rocky graaft, Roby boort
+    if(!soort || o.fase !== soort.fase) continue;
     let lus = GELUID.lussen.get(o);
     if(!lus){
-      if(GELUID.lussen.size >= GRAAF_MAX) continue;
-      lus = { g: GELUID.ctx.createGain(), bronnen: [], volgende: GELUID.ctx.currentTime, vorige: -1, zelfde: false, eerste: true };
-      lus.g.gain.value = GRAAF_VOLUME; lus.g.connect(GELUID.uit);
+      if([...GELUID.lussen.values()].filter(l => l.fase === soort.fase).length >= GRAAF_MAX) continue;
+      lus = { g: GELUID.ctx.createGain(), bronnen: [], volgende: GELUID.ctx.currentTime, vorige: -1, zelfde: false, eerste: true, fase: soort.fase, stukken: soort.stukken };
+      lus.g.gain.value = soort.volume; lus.g.connect(GELUID.uit);
       GELUID.lussen.set(o, lus);
+      if(soort.start && !o.startGeklonken){ o.startGeklonken = true; speel(soort.start); }   // (v1.83) Roby: tegelijk met het boren, één keer
     }
     if(GELUID.ctx.currentTime > lus.volgende - 0.5) graafStuk(lus);
   }
@@ -2967,6 +2977,7 @@ function robySloop(o, dingen){
 }
 // klaar met boren: even uithijgen, dan (zo nodig ondersteboven terugdraaien en) naar de wolk
 function robyStop(o){
+  if(!o.gaatGeklonken){ o.gaatGeklonken = true; speel('robygaat'); }   // (v1.84) klaar met boren, op naar de wolk
   if(o.tipY == null){ o.tipX = o.x; o.tipY = o.y - ROBY_ZWEEF; }
   begin(o, 'robyKlaar'); o.hoekVan = o.hoek; o.hoekNaar = 0;
   o.midY = o.tipY - Math.cos(o.hoek)*(robyBoorL(o) + ROBY_LIJF_H)/2;
