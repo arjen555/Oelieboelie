@@ -175,7 +175,7 @@
   <div><button id="naamNee">Toch niet</button><button id="naamOk">Klaar</button></div></div>
 <input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek">
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af">↻ nog een keer</button>
-<div id="versie">openingsscherm v0.69</div>
+<div id="versie">openingsscherm v0.73</div>
 <script>
 // =====================================================================
 // OELIEBOELIE – OPENINGSSCHERM v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
@@ -1025,6 +1025,8 @@ function inKamer(){ const t = (performance.now() - start)/1000; return kamerIn !
 function kamerOnder(px, py){
   if(document.getElementById('toeg').classList.contains('zichtbaar')) return null;
   if(document.getElementById('geluidMelding').classList.contains('zichtbaar')) return null;
+  if(muisOnder(px, py)) return 'muis';   // (v0.70)
+  if(spinOnder(px, py)) return 'spin';   // (v0.73)
   for(const d of KAMER){
     if(d.rond && Math.hypot(px - d.rond[0], py - d.rond[1]) < d.rond[2]) return d.id;
     const r = d.rect; if(px > r[0] && px < r[2] && py > r[1] && py < r[3]) return d.id;
@@ -1046,6 +1048,8 @@ function doosGeluid(){ const v = OPTIES.volume/100*0.22; [784, 988, 1175, 1568, 
 document.getElementById('geluidOke').onclick = () => document.getElementById('geluidMelding').classList.remove('zichtbaar');
 function kamerKlik(id, t){
   if(!id) return;
+  if(id === 'muis'){ muisTik(t); return; }   // (v0.70) het muisje rent weg
+  if(id === 'spin'){ spinTik(t); return; }   // (v0.73) het spinnetje schrikt en schiet omhoog
   if(id === 'geluid'){ OPTIES.geluid = !OPTIES.geluid; belSchud = t; if(OPTIES.geluid){ belGeluid(); document.getElementById('geluidMelding').classList.add('zichtbaar'); } }
   if(id === 'muziek'){ OPTIES.muziek = !OPTIES.muziek; if(OPTIES.muziek){ doosSpeelt = t; doosGeluid(); } }
   if(id === 'toeg'){ document.getElementById('optLoep').checked = OPTIES.loep; document.getElementById('optContrast').checked = OPTIES.contrast;
@@ -1425,6 +1429,236 @@ function huis(t){
     ctx.fillRect(-ox/schaal - 2, -oy/schaal - 2, innerWidth/schaal + 4, innerHeight/schaal + 4); }
   ctx.restore();
 }
+// =====================================================================
+// (v0.70) HET MOLENMUISJE (ChatGPT, Images\muisje*.png; uitgeknipt en uitgelijnd op de voetjes)
+// Het zit op een van drie plekjes op de vloer en wisselt zelf af: knabbelen, even niks doen, de speler aankijken,
+// zich omdraaien (via voren) of naar een ander plekje scharrelen (v0.71).
+// Muziek aan (of het volume verschuiven): het speeldoosje speelt en het muisje danst een poosje.
+// Geluid aan: de bel klinkt en het muisje schrikt. Tik erop: het draait zich om, rent weg (van je af, de diepte
+// in) en verdwijnt achter het kleine zakje; even later komt het van voren teruggerend en gaat weer zitten.
+// Elke reeks heeft 8 beeldjes; M_MUIS geeft per reeks de vakmaat en het ankerpunt (midden tussen de voetjes).
+// =====================================================================
+const M_MUIS = {"rent": {"w": 236, "h": 166, "ax": 111.0, "ay": 163.0}, "knabbelt": {"w": 235, "h": 204, "ax": 124.0, "ay": 202.0}, "danst": {"w": 229, "h": 205, "ax": 110.0, "ay": 202.0}, "kijkt": {"w": 182, "h": 213, "ax": 90.0, "ay": 210.0}, "schrikt": {"w": 188, "h": 270, "ax": 92.0, "ay": 268.0}, "draaitom": {"w": 203, "h": 214, "ax": 101.0, "ay": 209.0}, "rentweg": {"w": 189, "h": 209, "ax": 92.0, "ay": 207.0}, "rentterug": {"w": 168, "h": 200, "ax": 84.0, "ay": 198.0}};
+const MUIS_REEKS = {}; for(const n in M_MUIS) MUIS_REEKS[n] = laad('plaatjes/opening/muis_' + n + '.webp');
+Object.assign(IMG, Object.fromEntries(Object.entries(MUIS_REEKS).map(([n, im]) => ['muis_' + n, im])));
+// Plekjes op de vloer (voetjes, podiumpixels). Het muisje scharrelt er zelf tussen heen en weer.
+const MUIS_PLEKKEN = [{ x: 985, y: 748 }, { x: 800, y: 772 }, { x: 615, y: 790 }];
+const MUIS_WEG = { x: 1035, y: 664 };      // achter het kleine zakje (links het zakje om)
+const MUIS_S = 104/200;                    // podiumpixels per muispixel (zittend ruim 100 hoog)
+const MUIS_DIEP = 0.72;                    // zo klein is het achter bij de zakken
+const muisMaat = y => 1 + (y - 748)*0.004; // een tikje groter naarmate het meer vooraan zit
+const MUIS_ZAKRAND = 684;                  // staan de voetjes hoger dan dit, dan is het achter het zakje
+const MUIS_RENSNELHEID = 230;              // podiumpixels per seconde bij het scharrelen
+// omtrek van het kleine zakje (en het stuk van de zak erachter): daar verdwijnt het muisje achter
+const MUIS_ZAK = [[1000,690],[1003,665],[1008,640],[1015,612],[1026,590],[1040,573],[1060,562],[1080,558],[1100,559],[1118,566],[1130,573],[1145,555],[1165,542],[1185,535],[1185,690]];
+const MUIS_KIJK_DUUR = [0.12, 0.12, 0.14, 0.55, 0.28, 0.45, 0.12, 0.12];   // naar je toe, knipoog, terug
+const MUIS_DRAAI_DUUR = [0.1, 0.1, 0.12, 0.3, 0.12, 0.1, 0.1];              // omdraaien via voren: kijkt 0-1-2-3, dan gespiegeld 2-1-0
+const MUIS_LAND_DUUR = [0.3, 0.22, 0.3, 0.12, 0.12];                       // na het terugrennen: kijkt-beeldjes 3 t/m 7
+const MUIS_SCHRIK_DUUR = [0.08, 0.08, 0.1, 0.3, 0.16, 0.16, 0.2, 0.2];
+let MUIS = null;
+// (v0.72) Heel soms piept het muisje (Sounds\muisje.mp3; twee losse piepjes uitgeknipt: geluiden\muispiep1/2.mp3).
+// Soms één piepje, soms twee, telkens een heel klein beetje anders van toon. Alleen als 'Geluid' aanstaat.
+const MUIS_PIEP = { bufs: [], laden: null, laatst: -99 };
+function muisPiepLaden(){
+  if(MUIS_PIEP.laden) return;
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return; }
+  MUIS_PIEP.laden = Promise.all([1, 2].map(n => fetch('geluiden/muispiep' + n + '.mp3').then(r => r.arrayBuffer())
+    .then(b => new Promise((ok, nee) => audio.decodeAudioData(b, ok, nee))).then(buf => { MUIS_PIEP.bufs[n - 1] = buf; }).catch(() => {})));
+}
+function muisPiep(t){
+  if(!OPTIES.geluid || !audio || MUIS_PIEP.bufs.length < 2) return;
+  if(audio.state === 'suspended') audio.resume().catch(() => {});
+  MUIS_PIEP.laatst = t;
+  const twee = Math.random() < 0.5, eerste = Math.random() < 0.5 ? 0 : 1;
+  for(let i = 0; i < (twee ? 2 : 1); i++){
+    const bron = audio.createBufferSource(), g = audio.createGain();
+    bron.buffer = MUIS_PIEP.bufs[i ? 1 - eerste : eerste]; bron.playbackRate.value = 1 + (Math.random()*2 - 1)*0.06;
+    g.gain.value = 0.7; bron.connect(g).connect(audio.destination); bron.start(audio.currentTime + i*(0.17 + Math.random()*0.06));
+  }
+}
+function muisFase(f, t, extra){ MUIS = Object.assign(MUIS || {}, { fase: f, start: t }, extra || {}); }
+function muisBeeld(duren, v){ let i = 0; while(i < duren.length - 1 && v >= duren[i]){ v -= duren[i]; i++; } return i; }
+const somVan = a => a.reduce((x, y) => x + y, 0);
+const tussen = (a, b) => a + Math.random()*(b - a);
+// wat gaat het muisje nu doen? (na elke bezigheid opnieuw gekozen; nooit twee keer kijken of omdraaien achter elkaar)
+function muisKies(t){
+  if(t - MUIS_PIEP.laatst > 15 && Math.random() < 0.15) muisPiep(t);   // (v0.72) heel soms een piepje
+  const vorige = MUIS.fase, opties = [['knabbelt', 34], ['stil', 26], ['kijkt', 14], ['draait', 13], ['scharrelt', 13]]
+    .filter(([f]) => f !== vorige || f === 'knabbelt' || f === 'stil');
+  let r = Math.random()*somVan(opties.map(o => o[1])), keuze = 'knabbelt';
+  for(const [f, w] of opties){ if((r -= w) < 0){ keuze = f; break; } }
+  if(keuze === 'knabbelt') return muisFase('knabbelt', t, { tot: t + tussen(3, 8) });
+  if(keuze === 'stil') return muisFase('stil', t, { tot: t + tussen(2, 5) });
+  if(keuze === 'scharrelt'){
+    const andere = MUIS_PLEKKEN.filter(p => p !== MUIS.plek), doel = andere[Math.floor(Math.random()*andere.length)];
+    return muisFase('scharrelt', t, { van: { x: MUIS.x, y: MUIS.y }, doel, duur: Math.hypot(doel.x - MUIS.x, doel.y - MUIS.y)/MUIS_RENSNELHEID });
+  }
+  muisFase(keuze, t);
+}
+function muisTeken(naam, beeld, x, y, s, wiebel, spiegel, rek){
+  const m = M_MUIS[naam], im = MUIS_REEKS[naam];
+  if(!im.complete || !im.naturalWidth) return;
+  const k = MUIS_S*s;
+  ctx.save(); ctx.translate(x, y); if(wiebel) ctx.rotate(wiebel); if(spiegel) ctx.scale(-1, 1); if(rek) ctx.scale(1, rek);
+  ctx.drawImage(im, beeld*m.w, 0, m.w, m.h, -m.ax*k, -m.ay*k, m.w*k, m.h*k);
+  ctx.restore();
+}
+// zit het muisje (aan te tikken), en waar?
+function muisPlek(){ return MUIS && ['knabbelt', 'stil', 'kijkt', 'draait', 'danst', 'schrikt'].includes(MUIS.fase); }
+function muisOnder(px, py){
+  if(!muisPlek()) return false;
+  const s = muisMaat(MUIS.y);
+  return Math.abs(px - MUIS.x) < 62*s && py > MUIS.y - 112*s && py < MUIS.y + 10;
+}
+function muisTik(t){ if(muisPlek()) muisFase('draaitom', t, { van: { x: MUIS.x, y: MUIS.y } }); }
+function muisje(t){
+  if(!MUIS){ MUIS = { plek: MUIS_PLEKKEN[0], x: MUIS_PLEKKEN[0].x, y: MUIS_PLEKKEN[0].y, rechts: false, doos: doosSpeelt, bel: belSchud };
+    muisFase('knabbelt', t, { tot: t + tussen(3, 6) }); }
+  if(OPTIES.geluid) muisPiepLaden();
+  const zit = ['knabbelt', 'stil', 'kijkt', 'draait'].includes(MUIS.fase);
+  // het speeldoosje gaat spelen: dansen (een paar seconden langer dan het deuntje)
+  if(doosSpeelt !== MUIS.doos){ MUIS.doos = doosSpeelt; if(zit || MUIS.fase === 'danst') muisFase('danst', t, { tot: doosSpeelt + 4.5 }); }
+  // de bel gaat (geluid aangezet): schrikken
+  if(belSchud !== MUIS.bel){ MUIS.bel = belSchud; if(OPTIES.geluid && (zit || MUIS.fase === 'danst')) muisFase('schrikt', t); }
+  const v = t - MUIS.start;
+  let naam = 'knabbelt', beeld = 0, s = muisMaat(MUIS.y), wiebel = 0, achter = false, spiegel = MUIS.rechts, rek = 0;
+  switch(MUIS.fase){
+    case 'knabbelt':
+      beeld = Math.floor(v*7) % 8;
+      if(t > MUIS.tot && beeld === 0) muisKies(t);
+      break;
+    case 'stil':     // even niks: stil zitten, alleen een klein ademhalinkje
+      rek = 1 + 0.012*Math.sin(v*3.2);
+      if(t > MUIS.tot) muisKies(t);
+      break;
+    case 'kijkt':
+      naam = 'kijkt'; beeld = muisBeeld(MUIS_KIJK_DUUR, v);
+      if(v >= somVan(MUIS_KIJK_DUUR)) muisKies(t);
+      break;
+    case 'draait': { // omdraaien: via voren naar de andere kant
+      naam = 'kijkt'; const i = muisBeeld(MUIS_DRAAI_DUUR, v);
+      beeld = i <= 3 ? i : 6 - i; if(i > 3) spiegel = !MUIS.rechts;
+      if(v >= somVan(MUIS_DRAAI_DUUR)){ MUIS.rechts = !MUIS.rechts; muisKies(t); }
+      break;
+    }
+    case 'scharrelt': {   // naar een ander plekje rennen (de reeks kijkt naar links; naar rechts gespiegeld)
+      const u = Math.min(1, v/MUIS.duur), e = u < 1 ? u : 1;
+      naam = 'rent'; beeld = Math.floor(v*14) % 8;
+      MUIS.x = MUIS.van.x + (MUIS.doel.x - MUIS.van.x)*e; MUIS.y = MUIS.van.y + (MUIS.doel.y - MUIS.van.y)*e;
+      spiegel = MUIS.doel.x > MUIS.van.x; s = muisMaat(MUIS.y);
+      if(u >= 1){ MUIS.plek = MUIS.doel; MUIS.rechts = spiegel; muisFase(Math.random() < 0.5 ? 'stil' : 'knabbelt', t, { tot: t + tussen(2, 6) }); }
+      break;
+    }
+    case 'danst':
+      naam = 'danst'; beeld = Math.floor(v*8) % 8;
+      if(t > MUIS.tot && beeld === 0) muisKies(t);
+      break;
+    case 'schrikt':
+      naam = 'schrikt'; beeld = muisBeeld(MUIS_SCHRIK_DUUR, v);
+      if(v >= somVan(MUIS_SCHRIK_DUUR)) muisKies(t);
+      break;
+    case 'draaitom':   // omdraaien, van je af
+      naam = 'draaitom'; beeld = Math.min(7, Math.floor(v/0.085));
+      if(v >= 0.085*8) muisFase('weg', t, { duur: 0.6 + Math.hypot(MUIS_WEG.x - MUIS.van.x, MUIS_WEG.y - MUIS.van.y)/200 });
+      break;
+    case 'weg': {    // de diepte in rennen, steeds kleiner, en achter het zakje verdwijnen
+      const u = Math.min(1, v/MUIS.duur), e = u*(1.15 - 0.15*u);
+      naam = 'rentweg'; beeld = Math.floor(v*13) % 8; spiegel = false;
+      MUIS.x = MUIS.van.x + (MUIS_WEG.x - MUIS.van.x)*e; MUIS.y = MUIS.van.y + (MUIS_WEG.y - MUIS.van.y)*e;
+      s = muisMaat(MUIS.van.y) + (MUIS_DIEP - muisMaat(MUIS.van.y))*e; achter = MUIS.y < MUIS_ZAKRAND;
+      if(v > MUIS.duur + 0.25) muisFase('verstopt', t, { tot: t + tussen(2.5, 5) });
+      break;
+    }
+    case 'verstopt':
+      if(t > MUIS.tot){ MUIS.plek = MUIS_PLEKKEN[0]; muisFase('terug', t); }
+      return;
+    case 'terug': {  // van achter het zakje recht op je af rennen, steeds groter, met een huppeltje
+      const u = Math.min(1, v/1.15), e = u*u*(3 - 2*u), p = MUIS_PLEKKEN[0];
+      naam = 'rentterug'; beeld = Math.floor(v*13) % 8; spiegel = false;
+      MUIS.x = MUIS_WEG.x + (p.x - MUIS_WEG.x)*e; MUIS.y = MUIS_WEG.y + (p.y - MUIS_WEG.y)*e;
+      s = MUIS_DIEP + (1 - MUIS_DIEP)*e; achter = MUIS.y < MUIS_ZAKRAND; wiebel = Math.sin(v*11)*0.04;
+      if(u >= 1){ MUIS.rechts = false; muisFase('landt', t); }
+      break;
+    }
+    case 'landt':    // gaat zitten en draait zich weer opzij
+      naam = 'kijkt'; beeld = 3 + muisBeeld(MUIS_LAND_DUUR, v); spiegel = false;
+      if(v >= somVan(MUIS_LAND_DUUR)) muisFase('knabbelt', t, { tot: t + tussen(3, 6) });
+      break;
+  }
+  const hup = MUIS.fase === 'terug' ? Math.abs(Math.sin(v*11))*5*(1 - Math.min(1, v/1.15)*0.5) : 0;
+  ctx.save();
+  if(achter){   // achter het zakje: alles wat binnen de omtrek van het zakje valt, wordt niet getekend
+    ctx.beginPath(); ctx.rect(800, 400, 600, 500);
+    ctx.moveTo(MUIS_ZAK[0][0], MUIS_ZAK[0][1]); for(const [px, py] of MUIS_ZAK.slice(1)) ctx.lineTo(px, py); ctx.closePath();
+    ctx.clip('evenodd');
+  }
+  muisTeken(naam, beeld, MUIS.x, MUIS.y - hup, s, wiebel, spiegel, rek);
+  ctx.restore();
+}
+// =====================================================================
+// (v0.73) HET SPINNETJE (ChatGPT, Images\spin*.png; uitgeknipt en uitgelijnd op het midden van het lijfje)
+// Het zakt aan een draadje van de balk boven het tandwiel, hangt wat te wiebelen (en zwaait soms naar je),
+// en klimt dan weer omhoog, uit beeld. Een poosje later komt het terug. Tik erop: het schrikt, rolt zich op
+// als een balletje en schiet razendsnel omhoog. Het draadje wordt door de code getekend.
+// =====================================================================
+const M_SPIN = {"hangt": {"w": 170, "h": 171, "ax": 92.0, "ay": 78.0}, "zwaait": {"w": 177, "h": 157, "ax": 96.0, "ay": 70.0}, "klimt": {"w": 173, "h": 186, "ax": 91.0, "ay": 79.0}, "schrikt": {"w": 161, "h": 193, "ax": 85.0, "ay": 106.0}};
+const SPIN_REEKS = {}; for(const n in M_SPIN) SPIN_REEKS[n] = laad('plaatjes/opening/spin_' + n + '.webp');
+Object.assign(IMG, Object.fromEntries(Object.entries(SPIN_REEKS).map(([n, im]) => ['spin_' + n, im])));
+const SPIN_X = 612, SPIN_BOVEN = -55;      // waar het draadje hangt; boven het beeld begint en eindigt het
+const SPIN_S = 76/170;                     // podiumpixels per spinpixel (±76 breed met gespreide pootjes)
+const SPIN_ZWAAI_DUUR = [0.12, 0.12, 0.12, 0.14, 0.4, 0.3, 0.14, 0.12];
+const SPIN_SCHRIK_DUUR = [0.06, 0.08, 0.08, 0.08, 0.12, 0.08, 0.08, 0.08];
+let SPIN = null;
+function spinFase(f, t, extra){ SPIN = Object.assign(SPIN || {}, { fase: f, start: t }, extra || {}); }
+function spinOnder(px, py){
+  return SPIN && ['zakt', 'hangt', 'zwaait', 'klimt'].includes(SPIN.fase) && SPIN.y > 20 && Math.hypot(px - SPIN.px, py - SPIN.py) < 46;
+}
+function spinTik(t){ if(spinOnder(SPIN.px, SPIN.py)) spinFase('schrikt', t); }
+function spinnetje(t){
+  if(!SPIN){ SPIN = { y: SPIN_BOVEN, px: SPIN_X, py: SPIN_BOVEN }; spinFase('boven', t, { tot: t + tussen(2, 5) }); }
+  const v = t - SPIN.start, dt = Math.min(0.05, t - (SPIN.vorige || t)); SPIN.vorige = t;
+  let naam = 'hangt', beeld = Math.floor(t*6) % 8;
+  switch(SPIN.fase){
+    case 'boven':
+      if(t > SPIN.tot) spinFase('zakt', t, { diep: tussen(210, 330) });
+      return;
+    case 'zakt':     // rustig omlaag aan het draadje
+      SPIN.y = Math.min(SPIN.diep, SPIN.y + 42*dt);
+      if(SPIN.y >= SPIN.diep) spinFase('hangt', t, { tot: t + tussen(3, 7) });
+      break;
+    case 'hangt':
+      if(t > SPIN.tot) spinFase(Math.random() < 0.45 ? 'zwaait' : 'klimt', t);
+      break;
+    case 'zwaait':
+      naam = 'zwaait'; beeld = muisBeeld(SPIN_ZWAAI_DUUR, v);
+      if(v >= somVan(SPIN_ZWAAI_DUUR)) spinFase(Math.random() < 0.5 ? 'hangt' : 'klimt', t, { tot: t + tussen(1.5, 3) });
+      break;
+    case 'klimt':    // langs het draadje omhoog, uit beeld
+      naam = 'klimt'; beeld = Math.floor(v*9) % 8;
+      SPIN.y -= 50*dt;
+      if(SPIN.y < SPIN_BOVEN) spinFase('boven', t, { tot: t + tussen(8, 18) });
+      break;
+    case 'schrikt': {   // oprollen tot een balletje, en dan razendsnel omhoog
+      naam = 'schrikt'; beeld = muisBeeld(SPIN_SCHRIK_DUUR, v);
+      if(v > somVan(SPIN_SCHRIK_DUUR) + 0.15){ beeld = 7; SPIN.y -= 420*dt; }
+      if(SPIN.y < SPIN_BOVEN - 20) spinFase('boven', t, { tot: t + tussen(10, 20) });
+      break;
+    }
+  }
+  // het draadje: een slinger die heel zachtjes heen en weer gaat (meer naarmate het draadje langer is)
+  const lengte = SPIN.y + 10, hoek = Math.sin(t*1.3)*0.035 + Math.sin(t*0.71 + 1)*0.02;
+  const x = SPIN_X + Math.sin(hoek)*lengte, y = Math.cos(hoek)*lengte - 10;
+  SPIN.px = x; SPIN.py = y;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,246,225,0.55)'; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.moveTo(SPIN_X, -10); ctx.lineTo(x, y); ctx.stroke();
+  const m = M_SPIN[naam], im = SPIN_REEKS[naam];
+  if(im.complete && im.naturalWidth){
+    ctx.translate(x, y); ctx.rotate(-hoek);
+    ctx.drawImage(im, beeld*m.w, 0, m.w, m.h, -m.ax*SPIN_S, -m.ay*SPIN_S, m.w*SPIN_S, m.h*SPIN_S);
+  }
+  ctx.restore();
+}
 function kamer(t){
   const a = kamerAlpha(t);
   vol.style.display = (a >= 1 && OPTIES.muziek && kamerUit === null) ? 'block' : 'none';
@@ -1439,6 +1673,8 @@ function kamer(t){
   if(schud){ const BX = 60, BY = 100, PX = 168.5, PY = 168;
     ctx.drawImage(IMG.belP, BX, BY);
     ctx.save(); ctx.translate(PX, PY); ctx.rotate(schud); ctx.translate(-PX, -PY); ctx.drawImage(IMG.belS, BX, BY); ctx.restore(); }
+  muisje(t);   // (v0.70) het molenmuisje
+  spinnetje(t);   // (v0.73) het spinnetje aan zijn draadje
   // stofjes in de zonnestraal (niet bij hoog contrast)
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   if(!hc()) for(const p of stofjes){
