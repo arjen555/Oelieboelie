@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v1.81</title>
+<title>Oelieboelie v1.82</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -240,7 +240,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v1.81 · Balloony heeft geluid: opblazen, wegzweven, kussen laten vallen en knappen',
+  versie: 'v1.82 · Bomby heeft geluid (stem, sissend lontje, knal); het opblaasgeluid stopt als de ballon knapt',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -1378,13 +1378,14 @@ function laadLevel(d){
 // =====================================================================
 const GELUID_NAMEN = ['potlood','poof','buildykomt','buildylegt','fungykomt','fungyingrond','fungyuitgrond','fungyuitgrond2',
   'rockkomt2','rotsenbreken','rotsenbreken2','rockykrak','schok',
-  'balloonykomt','balloonyrichting','balloonykussentje','balloonyvalt'];   // (v1.69) Rocky erbij; (v1.70) zijn stem eruit, KRAK erbij; (v1.78) schok; (v1.81) Balloony
+  'balloonykomt','balloonyrichting','balloonykussentje','balloonyvalt',
+  'bombykomt','bombyontsteek','bombyontplof'];   // (v1.82) Bomby   // (v1.69) Rocky erbij; (v1.70) zijn stem eruit, KRAK erbij; (v1.78) schok; (v1.81) Balloony
 const GELUID_MAX_TEGELIJK = 4;   // hetzelfde geluid hoogstens zo vaak tegelijk (anders wordt het een brij)
 const POTLOOD_VOLUMES = [1, 0.7, 0.45, 0.28, 0.15, 0.07];   // de eerste o hard, dan steeds zachter; vanaf de 7e stil
 const POOF_STEM_WACHT = 0.3;     // zo lang na de poof begint de stem van het nieuwe figuur
 // de geluiden na de poof: [naam, seconden na het eerste]; nog niet elk figuur heeft er een
 // (v1.69) Rocky: het rommelen (rockkomt2); (v1.70) zijn stem (rockykomt) is eraf, die paste niet
-const KOMT_STEM = { buildy: [['buildykomt', 0]], fungy: [['fungykomt', 0]], rocky: [['rockkomt2', 0]], balloony: [['balloonykomt', 0]] };   // (v1.81) Balloony: de ballon wordt opgeblazen
+const KOMT_STEM = { buildy: [['buildykomt', 0]], fungy: [['fungykomt', 0]], rocky: [['rockkomt2', 0]], balloony: [['balloonykomt', 0]], bomby: [['bombykomt', 0]] };   // (v1.81) Balloony: de ballon wordt opgeblazen
 const GELUID = { aan: false, ctx: null, uit: null, laden: null, buffers: {}, bezig: {},
   stil: (() => { try { return !!(window.frameElement && window.frameElement.getAttribute('aria-hidden') === 'true'); } catch(e){ return false; } })() };
 function leesGeluid(){
@@ -1421,7 +1422,14 @@ function speel(naam, opt = {}){
   GELUID.bezig[naam] = (GELUID.bezig[naam] || 0) + 1;
   bron.onended = () => { GELUID.bezig[naam]--; };
   bron.start(ctx.currentTime + (opt.wacht || 0));
+  bron.versterker = g;   // (v1.82) zodat zwijg() hem kan laten uitdoven
   return bron;
+}
+// (v1.82) een geluid dat nog klinkt (of nog moet beginnen) heel snel laten uitdoven
+function zwijg(bron, duur = 0.06){
+  if(!bron || !GELUID.ctx) return;
+  const t = GELUID.ctx.currentTime, g = bron.versterker;
+  try { if(g){ g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + duur); } bron.stop(t + duur + 0.02); } catch(e){}
 }
 leesGeluid();
 window.addEventListener('storage', e => { if(e.key === 'oelieboelie_opties') leesGeluid(); });
@@ -1467,11 +1475,25 @@ function stopLus(o, lus){
   lus.bronnen.forEach(b => { try { b.stop(t + 0.2); } catch(e){} });
   GELUID.lussen.delete(o);
 }
+// (v1.82) LONTGELUID: zolang een bom van Bomby op de grond ligt te sissen, klinkt 'bombyontsteek' (±3,4 s, langer
+// dan het lontje). Gaat de bom af, valt hij in het water of het beeld uit, pauze of nieuw level: meteen uitdoven.
+const LONT_MAX = 3;                 // hoogstens zoveel sissende lontjes tegelijk hoorbaar
+GELUID.lonten = new Map();          // bom → zijn geluid
+function lontGeluiden(mag){
+  for(const [b, bron] of GELUID.lonten) if(!mag || b.weg || !staat.bommen.includes(b)){ zwijg(bron, 0.08); GELUID.lonten.delete(b); }
+  if(!mag) return;
+  for(const b of staat.bommen){
+    if(b.weg || b.geenLontGeluid || GELUID.lonten.has(b) || GELUID.lonten.size >= LONT_MAX) continue;   // lukte het niet meteen, dan niet halverwege alsnog
+    const bron = speel('bombyontsteek', { variatie: 0.03 });
+    if(bron) GELUID.lonten.set(b, bron); else b.geenLontGeluid = true;
+  }
+}
 // elk beeldje: wie graaft er, wie niet meer?
 function geluidLussen(){
   if(!GELUID.ctx || !staat) return;
   const mag = GELUID.aan && GELUID.ctx.state === 'running' && !staat.pauze && !staat.rondleiding;
   for(const [o, lus] of GELUID.lussen) if(!mag || o.fase !== 'eten' || !staat.oelies.includes(o)) stopLus(o, lus);
+  lontGeluiden(mag);   // (v1.82) sissende lontjes van Bomby's bommen
   if(!mag) return;
   for(const o of staat.oelies){
     if(o.type !== 'rocky' || o.fase !== 'eten') continue;
@@ -2402,6 +2424,7 @@ function laatKussenVallen(o){
 }
 // de ballon knapt: de knal blijft hangen waar de ballon was, Balloony valt eruit
 function knap(o){
+  (o.komtGeluid || []).forEach(b => zwijg(b)); o.komtGeluid = null;   // (v1.82) het opblaasgeluid houdt meteen op
   speel('balloonyvalt', { variatie: 0.03 });   // (v1.81) de ballon knapt en hij valt
   const maat = ballonMaat(o);
   staat.knallen.push({ x: o.x + BALLON_HUID_DX*maat*ballonKant(o), y: o.y - BALLON_TOP*maat, maat, start: staat.tijd });
@@ -3084,6 +3107,7 @@ function tekenRobyRichter(){
 // ---- BOEM ----
 function boem(b){
   b.weg = true;
+  speel('bombyontplof', { variatie: 0.04 });   // (v1.82) BOEM
   const t = staat.tijd, kol = Math.round(b.x/BLOK), rv = Math.round(b.y/BLOK);
   const half = BOEM_BREED/2, k0 = kol - Math.floor(half), k1 = kol + Math.ceil(half) - 1;   // kolommen van het gat
   const r0 = rv - BOEM_HOOG;                                                                 // bovenste rij van het gat
@@ -4520,7 +4544,7 @@ function verander(o, type){
   if(o.type !== 'blauwdruk' || o.fase !== 'lopen') return false;
   o.type = type; staat.voorraad[type]--;
   speel('poof', { volume: 0.8, variatie: 0.04 });   // (v1.68) poef, en daarna de stem van het nieuwe figuur
-  (KOMT_STEM[type] || []).forEach(([n, w]) => speel(n, { wacht: POOF_STEM_WACHT + w }));
+  o.komtGeluid = (KOMT_STEM[type] || []).map(([n, w]) => speel(n, { wacht: POOF_STEM_WACHT + w })).filter(Boolean);   // (v1.82) bewaard: zo kan het worden afgebroken
   if(type === 'buildy') o.trapId = (staat.trapTeller = (staat.trapTeller || 0) + 1);   // elke Buildy bouwt zijn eigen trap
   deeltjes(o.x, o.y - FIGUUR_HOOGTE/2, 16, { vMin:30, vMax:110, leven:0.4, r:1.2, fonkel:0.5, kleur:() => `hsl(${200+Math.random()*40|0},90%,75%)` });
   if(type === 'buildy'){
