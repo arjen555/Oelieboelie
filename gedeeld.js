@@ -91,6 +91,13 @@ const STEVIG = { boeken: { b:8,  h:7,  boven:0.03 }, blokken: { b:6,  h:6,  bove
 Object.assign(OBJ_BRON, {"planeetplant": "plaatjes/planeetplant.webp", "raketje": "plaatjes/raketje.webp", "kristal": "plaatjes/kristal.webp"});   // (v1.56) decor voor de vreemde planeet (planeetplant.png, raketje.png, kristal.png)
 Object.assign(OBJ_BRON, {"duiveltje": "plaatjes/duiveltje.webp", "zweefmolen": "plaatjes/zweefmolen.webp", "borstbeeld": "plaatjes/borstbeeld.webp", "beestje": "plaatjes/beestje.webp"});   // (v1.74) decor uit items6.png
 Object.assign(OBJ_BRON, {"spelcomputer": "plaatjes/spelcomputer.webp", "computer": "plaatjes/computer.webp", "robot": "plaatjes/robot.webp", "bliksem": "plaatjes/bliksem.webp"});   // (v1.75) decor uit items7.png
+Object.assign(OBJ_BRON, {"fossiel": "plaatjes/fossiel.webp", "schatkist": "plaatjes/schatkist.webp", "romeinshuis": "plaatjes/romeinshuis.webp", "kroon": "plaatjes/kroon.webp", "kabouterhol": "plaatjes/kabouterhol.webp"});   // (v1.88) onder de grond (itemsondergrond.png)
+// (v1.88) ONDERGROND: decor dat vóór de zachte grond getekend wordt, alsof het in de aarde verstopt zit.
+// Verder gewoon decor: niet interactief, valt niet, en graven of opblazen verandert er niets aan. De o's lopen er vóór langs.
+const ONDERGROND = ['fossiel', 'schatkist', 'romeinshuis', 'kroon', 'kabouterhol'];
+const isOndergrond = o => ONDERGROND.includes(o.soort);
+const ONDERGROND_WAAS = 'rgb(70,45,25)', ONDERGROND_WAAS_STERK = 0.22;   // een aards waasje: het zit in de grond
+const ONDERGROND_DEKKING = 0.92;
 const DECOR = ['molen', 'huis', 'struik', 'lantaarn', 'bank', 'vogelverschrikker', 'wegwijzer', 'brievenbus', 'vogelhuisje', 'kruiwagen',
                'ufo', 'struisvogel', 'glijbaan', 'molentje', 'banaan',    // v0.81 (items.png)
                'f1', 'racefiets', 'voetbal', 'tablet', 'stoommachine',    // v0.99 (items2.png)
@@ -99,6 +106,7 @@ const DECOR = ['molen', 'huis', 'struik', 'lantaarn', 'bank', 'vogelverschrikker
                'planeetplant', 'raketje', 'kristal',                      // v1.56 (vreemde planeet)
                'duiveltje', 'zweefmolen', 'borstbeeld', 'beestje',        // v1.74 (items6.png)
                'spelcomputer', 'robot', 'bliksem',                        // v1.75 (items7.png); de computer is sinds v1.76 een stevig ding
+               ...ONDERGROND,                                             // v1.88 (itemsondergrond.png)
                'rook'];   // v1.29: rookpluim (geen plaatje, alleen rook)   // v1.13 (items4.png)
 const isDing = o => DINGEN.includes(o.soort), isDecor = o => DECOR.includes(o.soort);
 
@@ -159,6 +167,11 @@ function spulMaat(o){   // breedte en hoogte in blokjes (een o is 6 blokjes hoog
     case 'borstbeeld': return { b:12, h:17 };   // het borstbeeld daarna,
     case 'duiveltje':  return { b:10, h:10 };   // duiveltje en beestje even groot
     case 'beestje':    return { b:10, h:10 };
+    case 'fossiel':     return { b:30, h:13 };   // (v1.88) onder de grond: dinosaurusskelet,
+    case 'kabouterhol': return { b:24, h:13 };   // het kabouterhol,
+    case 'romeinshuis': return { b:24, h:11 };   // het Romeinse huisje,
+    case 'schatkist':   return { b:12, h:10 };   // de schatkist
+    case 'kroon':       return { b:11, h:8 };    // en de kroon
     case 'spelcomputer': return { b:7, h:6 };   // (v1.75) decor uit items7.png
     case 'computer':   return { b:10, h:10 };
     case 'robot':      return { b:11, h:18 };
@@ -275,8 +288,31 @@ function tekenRook(c, o, t){
   }
   c.restore();
 }
+// (v1.88) een plaatje voor onder de grond: iets zachter en met een aards waasje (één keer gemaakt, daarna bewaard)
+function ondergrondPlaatje(naam, b, h){
+  const img = objPlaatje(naam); if(!img) return null;
+  const sleutel = 'og|' + naam + '|' + b + '|' + h;
+  if(vaagCache[sleutel]) return vaagCache[sleutel];
+  const c = document.createElement('canvas');
+  c.width = Math.max(2, Math.round(b*DECOR_VAAG)); c.height = Math.max(2, Math.round(h*DECOR_VAAG));
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'source-atop'; g.globalAlpha = ONDERGROND_WAAS_STERK;
+  g.fillStyle = ONDERGROND_WAAS; g.fillRect(0, 0, c.width, c.height);
+  if(typeof opKaart === 'function') opKaart(c, bm => { vaagCache[sleutel] = bm; });   // alleen in het spel
+  return (vaagCache[sleutel] = c);
+}
+function tekenOndergrond(c, o){
+  const m = objectMaat(o), x = o.x*BLOK, y = o.y*BLOK, b = m.b*BLOK, h = m.h*BLOK, img = objPlaatje(o.soort);
+  c.save(); c.globalAlpha *= ONDERGROND_DEKKING; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  if(!img){ c.fillStyle = 'rgba(70,45,25,.35)'; c.fillRect(x, y, b, h); c.restore(); return; }
+  const ih = h, ib = ih*img.naturalWidth/img.naturalHeight, ix = x + (b - ib)/2;
+  c.drawImage(ondergrondPlaatje(o.soort, ib, ih) || img, ix, y, ib, ih);
+  c.restore();
+}
 function tekenDecor(c, o, t){
   if(o.soort === 'rook'){ tekenRook(c, o, t); return; }
+  if(isOndergrond(o)){ tekenOndergrond(c, o); return; }
   const m = objectMaat(o), x = o.x*BLOK, y = o.y*BLOK, b = m.b*BLOK, h = m.h*BLOK, onder = y + h + DECOR_ZAK;
   const naam = o.soort === 'molen' ? 'molenkern' : o.soort === 'struik' ? (STRUIKEN[o.maat] || STRUIKEN.rond).img :
                o.soort === 'struisvogel' ? (STRUISVOGELS[o.maat] || STRUISVOGELS.staan).img : o.soort === 'molentje' ? 'molentje_stok' : o.soort === 'vlag' ? 'vlag1' : o.soort;

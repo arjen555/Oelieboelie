@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v1.85</title>
+<title>Oelieboelie v1.88</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -154,6 +154,19 @@
   button.rond.k-snel1{background-image:url(plaatjes/k-snel1.webp)}
   button.rond.k-snel2{background-image:url(plaatjes/k-snel2.webp)}
   button.rond.k-snel3{background-image:url(plaatjes/k-snel3.webp)}
+  /* (v1.86) Tip bij de versnelknop (alleen level 1, één keer per speler): een crème tekstwolkje boven de knop,
+     met een staartje dat naar de knop wijst. Het wolkje deint zacht op en neer; de knop zelf licht op. */
+  #snelTip{position:fixed;left:0;top:0;z-index:20;pointer-events:none;opacity:0;transition:opacity .35s ease-out}
+  #snelTip.zichtbaar{opacity:1}
+  #snelTip .ballon{position:relative;max-width:300px;padding:12px 18px;background:#fff8e6;color:#163f8f;border-radius:18px;
+    font-family:'Sniglet',sans-serif;font-weight:800;font-size:18px;line-height:1.25;text-align:center;
+    box-shadow:0 6px 16px rgba(0,0,0,.4);animation:snelTipDein 1.1s ease-in-out infinite}
+  #snelTip .ballon::after{content:'';position:absolute;left:var(--staart,50%);bottom:-13px;transform:translateX(-50%);
+    border-left:13px solid transparent;border-right:13px solid transparent;border-top:14px solid #fff8e6}
+  @keyframes snelTipDein{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  button.rond.tipGloed{animation:tipGloed 1.1s ease-in-out infinite}
+  @keyframes tipGloed{0%,100%{filter:drop-shadow(0 3px 3px rgba(0,0,0,.35)) drop-shadow(0 0 0 rgba(255,236,150,0))}
+    50%{filter:drop-shadow(0 3px 3px rgba(0,0,0,.35)) drop-shadow(0 0 12px rgba(255,236,150,.95)) brightness(1.12)}}
   .hulp kbd{background:#2b3b4d;border:1px solid #3a4d63;border-radius:4px;padding:1px 6px;font-size:11px;color:var(--text)}
   #melding{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(20,30,40,.9);
     border:1px solid #3a4d63;border-radius:8px;padding:8px 14px;font-size:14px;opacity:0;transition:opacity .4s;pointer-events:none}
@@ -233,6 +246,7 @@
   </div>
   <button id="terugKnop"><img alt="" draggable="false" src="plaatjes/terug.webp"></button>
 </div>
+<div id="snelTip" role="status" aria-live="polite"><div class="ballon"></div></div>
 
 <script>
 // =====================================================================
@@ -240,7 +254,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v1.85 · Rocky klinkt anders in zachte grond (zand) dan in een zwakke muur (stenen)',
+  versie: 'v1.88 · Nieuw decor onder de grond: dinosaurus, schatkist, Romeins huisje, kroon en kabouterhol',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -256,6 +270,7 @@ const TEKST = {
   geheimNaam: '???', geheimUitleg: 'Wie zou dit zijn? Je ontmoet hem later!',
   pauze: 'Pauze', verder: 'Verder', opnieuw: 'Opnieuw', laden: 'Level laden…',
   snelheid: n => `Snelheid x${n}`,
+  snelTip: 'Mogen de oelieboelies wat meer opschieten? Ze kunnen sneller hoor!',   // (v1.86) tip bij de versnelknop in level 1
   hulp: 'Kies een figuur en klik op een oelieboelie · klik op een bouwende Buildy om te stoppen · klik op Fungy om te graven, en op zijn draad om hem op te laten springen · klik op de ballon van Balloony: zweven, kussen, knappen · Bomby zet meteen een bom neer · Rocky eet zich door zachte grond en muren (klik om te stoppen) · tik net boven of onder Roby om omhoog of omlaag te boren (klik op een borende Roby om te stoppen)<br><kbd>1</kbd> Buildy · <kbd>2</kbd> Fungy · <kbd>3</kbd> Balloony · <kbd>4</kbd> Bomby · <kbd>5</kbd> Rocky · <kbd>6</kbd> Roby · <kbd>spatie</kbd> pauze · <kbd>R</kbd> opnieuw · <kbd>←</kbd><kbd>→</kbd> kijken',
   gered: n => n === 1 ? '1 oelieboelie gered!' : `${n} oelieboelies gered!`,
   nietGehaald: (n, nodig) => `Helaas… ${n} van de ${nodig} gered`,
@@ -544,6 +559,7 @@ const OMTREK_LENGTE = (() => { let L=[0]; for(let i=1;i<OMTREK.length;i++){ L.pu
 const TRIL = OMTREK.map((_,i) => [Math.sin(i*12.9898)*0.9, Math.cos(i*78.233)*0.9]);
 
 const $ = id => document.getElementById(id);
+const snelTip = { aan: false, eind: 0 };   // (v1.86) de tip bij de versnelknop (zie verderop bij 'Tip bij de versnelknop')
 const doek = $('doek'), ctx = doek.getContext('2d');
 
 </script>
@@ -1307,6 +1323,7 @@ function nieuwSpel(){
   staat.camY = begrensCameraY(level.potlood.y - beeld.hoog*0.4);
   zetPauze(false);
   startRondleiding();
+  verbergSnelTip();   // (v1.86) een tip van het vorige level/de vorige poging weghalen
   $('uitslag').classList.remove('zichtbaar');
   // tekst alvast (onzichtbaar) invullen, zodat de ruimte voor de uitslag vanaf het begin klopt
   $('geredTxt').textContent = TEKST.gered(level.aantal);
@@ -2045,6 +2062,9 @@ function bouwStap(o, dt, per){
       if(!s){ stopBouwen(o, true); return; }
       for(const k of s.kolommen){ level.raster[s.rij*level.breed + k] = BAKSTEEN; level.trapVan.set(s.rij*level.breed + k, o.trapId); tekenVastBlok(k, s.rij, BAKSTEEN); }
       if(CONTRAST.aan) maakContrastVast(Math.min(...s.kolommen) - 1, s.rij - 1, Math.max(...s.kolommen) + 1, s.rij + 1);   // (v1.50) ook de nieuwe traptree in hoog contrast
+      // (v1.87) de trap is gegroeid: iedereen vergeet dat hij deze trap al op is geweest en probeert hem opnieuw.
+      // Zonder dit liepen o's die eerder van de half-af trap vielen, er daarna nog een rondje onderdoor.
+      for(const q of staat.oelies) if(q.beklommen) q.beklommen.delete(o.trapId);
       o.steen = s; o.treden = (o.treden || 0) + 1; legGeluid(o.treden); if(!level.trapKant.has(o.trapId)) level.trapKant.set(o.trapId, o.richting);   // naar welke kant deze trap omhoog loopt
       deeltjes((s.kolommen[0]+s.kolommen[s.kolommen.length-1]+1)*BLOK/2, s.rij*BLOK, 5, { hoek:-Math.PI/2, spreiding:2, vMin:15, vMax:45, zw:200, leven:0.3, r:0.8, kleur:'rgb(220,190,160)', gloed:false });
     }
@@ -5223,12 +5243,16 @@ function teken(){
   if(level.kleurBeeld && !CONTRAST.aan){ ctx.imageSmoothingEnabled = false; ctx.drawImage(level.kleurBeeld,0,0,level.B,level.H); ctx.imageSmoothingEnabled = true; }   // kleurvlakken over de achtergrond
   meetPunt('lucht en achtergrond');
   if(CONTRAST.aan) ctx.globalAlpha = 0.22;   // (v1.49) decor naar de achtergrond
-  for(const o of level.objecten) if(isDecor(o)) tekenObject(ctx, o, staat.tijd);   // decor: achter de grond langs
+  for(const o of level.objecten) if(isDecor(o) && !isOndergrond(o)) tekenObject(ctx, o, staat.tijd);   // decor: achter de grond langs
   ctx.globalAlpha = 1;
   meetPunt('decor');
   ctx.imageSmoothingEnabled = false; if(P !== 2 && P !== 5) ctx.drawImage(CONTRAST.aan && contrastDoek.width ? contrastDoek : vastDoek,0,0,level.B,level.H);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   meetPunt('terrein');
+  // (v1.88) decor onder de grond: vóór de grond, maar achter alle dingen en de oelieboelies
+  if(CONTRAST.aan) ctx.globalAlpha = 0.22;
+  for(const o of level.objecten) if(isOndergrond(o)) tekenObject(ctx, o, staat.tijd);
+  ctx.globalAlpha = 1;
   ctx.imageSmoothingQuality = 'low';
   if(P !== 1 && P !== 5) tekenWaterEnVuur(staat.tijd);
   if(CONTRAST.aan) tekenContrastGevaren(staat.tijd);
@@ -5517,6 +5541,7 @@ function lus(t){
   if(staat.rondleiding) rondleidingStap(t/1000);          // eerst rondkijken; het spel staat zolang stil
   else if(!staat.pauze) for(let i = 0; i < tempo; i++) werkBij(dt);
   geluidLussen();   // (v1.69) graafgeluid van Rocky aan/uit
+  snelTipBij();     // (v1.86) tip bij de versnelknop (level 1)
   // zodra de laatste oelieboelie binnen (of af) is, gaat de snelheid terug naar normaal
   if(tempo !== 1 && staat.eindTijd !== null) zetTempo(1);
   werkSchuifbalkBij(Math.min(echtDt, 0.05));
@@ -5588,6 +5613,40 @@ function zetTempo(n){
   tempo = n; const k = $('snelheid');
   k.classList.remove('k-snel1','k-snel2','k-snel3'); k.classList.add('k-snel' + n);
   k.title = TEKST.snelheid(n); k.setAttribute('aria-label', k.title);
+}
+// ---- (v1.86) Tip bij de versnelknop ----
+// Alleen in level 1: zodra de eerste oelieboelie de wolk in is, verschijnt boven de versnelknop een tekstwolkje.
+// Het spel loopt gewoon door. Na SNELTIP_DUUR seconden (of zodra de speler op de knop drukt) verdwijnt het weer.
+// Elke speler ziet de tip maar één keer: dat onthoudt het spel op dit apparaat (localStorage 'oelieboelie_sneltip').
+// Staat het spel al op x2 of x3, dan is de knop al gevonden en blijft de tip weg.
+const SNELTIP_DUUR = 6;
+function snelTipGezien(){ try{ return localStorage.getItem('oelieboelie_sneltip') === '1'; }catch(e){ return false; } }
+function toonSnelTip(){
+  try{ localStorage.setItem('oelieboelie_sneltip', '1'); }catch(e){}
+  const el = $('snelTip'); el.querySelector('.ballon').textContent = TEKST.snelTip;
+  snelTip.aan = true; snelTip.eind = performance.now() + SNELTIP_DUUR*1000;
+  plaatsSnelTip(); el.classList.add('zichtbaar'); $('snelheid').classList.add('tipGloed');
+}
+function verbergSnelTip(){
+  snelTip.aan = false; $('snelTip').classList.remove('zichtbaar'); $('snelheid').classList.remove('tipGloed');
+}
+// het wolkje boven de knop zetten (en binnen het scherm houden; het staartje wijst altijd naar de knop)
+function plaatsSnelTip(){
+  const el = $('snelTip'), k = $('snelheid').getBoundingClientRect(), b = el.offsetWidth, cx = k.left + k.width/2;
+  const links = Math.max(8, Math.min(window.innerWidth - b - 8, cx - b/2));
+  el.style.left = links + 'px'; el.style.top = (k.top - el.offsetHeight - 22) + 'px';
+  el.querySelector('.ballon').style.setProperty('--staart', Math.max(20, Math.min(b - 20, cx - links)) + 'px');
+}
+function snelTipBij(){
+  if(!staat || !level) return;
+  if(!snelTip.aan){
+    if(!staat.snelTipKlaar && level.nummer === 1 && staat.binnen >= 1 && staat.eindTijd === null){
+      staat.snelTipKlaar = true;
+      if(tempo === 1 && !snelTipGezien()) toonSnelTip();
+    }
+    return;
+  }
+  if(performance.now() > snelTip.eind || staat.eindTijd !== null) verbergSnelTip(); else plaatsSnelTip();
 }
 let meldTimer;
 function meld(t){ $('melding').textContent = t; $('melding').classList.add('zichtbaar'); clearTimeout(meldTimer); meldTimer = setTimeout(() => $('melding').classList.remove('zichtbaar'), 3500); }
@@ -5888,7 +5947,7 @@ doek.addEventListener('pointerleave', () => { if(staat){ staat.onderMuis = null;
 $('pauze').onclick = () => zetPauze(!staat.pauze);
 $('opnieuw').onclick = () => opnieuwKnop();   // (v1.58) eerst het bordje, nog een keer drukken = opnieuw
 $('uitslagOpnieuw').onclick = () => nieuwSpel();
-$('snelheid').onclick = () => zetTempo(tempo % 3 + 1);
+$('snelheid').onclick = () => { verbergSnelTip(); zetTempo(tempo % 3 + 1); };
 $('gum').onclick = gumKnop; $('gumBevestig').alt = TEKST.gumNogEens; $('gum').title = TEKST.gum; $('gum').setAttribute('aria-label', TEKST.gum);
 window.addEventListener('keydown', e => {
   toetsen[e.code] = true;
