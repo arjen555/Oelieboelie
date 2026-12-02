@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v1.88</title>
+<title>Oelieboelie v2.1</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -254,7 +254,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v1.88 · Nieuw decor onder de grond: dinosaurus, schatkist, Romeins huisje, kroon en kabouterhol',
+  versie: 'v2.1 · Birdy tikt ongeduldig met zijn voet',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -263,7 +263,7 @@ const TEKST = {
   doorMaker: maker => `door ${maker}`,
   teller: (getekend, totaal, binnen, nodig, af) =>
     `Getekend: ${getekend} / ${totaal}   ·   In de toverwolk: ${binnen} (nodig: ${nodig})   ·   Af: ${af}`,
-  typen: { buildy: 'Buildy', fungy: 'Fungy', balloony: 'Balloony', bomby: 'Bomby', rocky: 'Rocky', roby: 'Roby', hooky: 'Hooky' },
+  typen: { buildy: 'Buildy', fungy: 'Fungy', balloony: 'Balloony', bomby: 'Bomby', rocky: 'Rocky', roby: 'Roby', hooky: 'Hooky', birdy: 'Birdy' },
   krak: 'KRAK!',
   bzzt: 'BZZT!',
   robyNiet: 'Hier kan Roby niet boren',
@@ -271,7 +271,7 @@ const TEKST = {
   pauze: 'Pauze', verder: 'Verder', opnieuw: 'Opnieuw', laden: 'Level laden…',
   snelheid: n => `Snelheid x${n}`,
   snelTip: 'Mogen de oelieboelies wat meer opschieten? Ze kunnen sneller hoor!',   // (v1.86) tip bij de versnelknop in level 1
-  hulp: 'Kies een figuur en klik op een oelieboelie · klik op een bouwende Buildy om te stoppen · klik op Fungy om te graven, en op zijn draad om hem op te laten springen · klik op de ballon van Balloony: zweven, kussen, knappen · Bomby zet meteen een bom neer · Rocky eet zich door zachte grond en muren (klik om te stoppen) · tik net boven of onder Roby om omhoog of omlaag te boren (klik op een borende Roby om te stoppen)<br><kbd>1</kbd> Buildy · <kbd>2</kbd> Fungy · <kbd>3</kbd> Balloony · <kbd>4</kbd> Bomby · <kbd>5</kbd> Rocky · <kbd>6</kbd> Roby · <kbd>spatie</kbd> pauze · <kbd>R</kbd> opnieuw · <kbd>←</kbd><kbd>→</kbd> kijken',
+  hulp: 'Kies een figuur en klik op een oelieboelie · klik op een bouwende Buildy om te stoppen · klik op Fungy om te graven, en op zijn draad om hem op te laten springen · klik op de ballon van Balloony: zweven, kussen, knappen · Bomby zet meteen een bom neer · Rocky eet zich door zachte grond en muren (klik om te stoppen) · tik net boven of onder Roby om omhoog of omlaag te boren (klik op een borende Roby om te stoppen) · Birdy: tik hem aan en dan een oelieboelie; heeft hij hem in zijn snavel, pak Birdy dan vast en trek om te gooien<br><kbd>1</kbd> Buildy · <kbd>2</kbd> Fungy · <kbd>3</kbd> Balloony · <kbd>4</kbd> Bomby · <kbd>5</kbd> Rocky · <kbd>6</kbd> Roby · <kbd>7</kbd> Hooky · <kbd>8</kbd> Birdy · <kbd>spatie</kbd> pauze · <kbd>R</kbd> opnieuw · <kbd>←</kbd><kbd>→</kbd> kijken',
   gered: n => n === 1 ? '1 oelieboelie gered!' : `${n} oelieboelies gered!`,
   nietGehaald: (n, nodig) => `Helaas… ${n} van de ${nodig} gered`,
   uitslagRegel: (nodig, sec) => `Tijd: ${Math.floor(sec/60)}:${String(Math.floor(sec%60)).padStart(2,'0')}`,
@@ -298,8 +298,10 @@ const WOLK_BREEDTE = 146;
 
 // Regels voor het lopen en vallen
 const ROCKY_MAAT = 1.25;          // Rocky is groter dan de rest
-const fhVan = o => o.type === 'rocky' ? FIGUUR_HOOGTE*ROCKY_MAAT : FIGUUR_HOOGTE;
-const hoofdExtra = o => o.type === 'rocky' ? 2 : 0;   // zoveel blokjes meer hoofdruimte heeft Rocky nodig
+const BIRDY_MAAT = 1.8;           // (v1.94) Birdy is de langste van het stel (voor klikken en raken; tekenen gaat met BIRDY_SCHAAL)
+const fhVan = o => o.type === 'rocky' ? FIGUUR_HOOGTE*ROCKY_MAAT : o.type === 'birdy' ? FIGUUR_HOOGTE*BIRDY_MAAT : FIGUUR_HOOGTE;
+// zoveel blokjes meer hoofdruimte heeft Rocky nodig; (v1.95) Birdy rechtop 6, gebukt 2 (dan past hij in een gang van Rocky)
+const hoofdExtra = o => o.type === 'rocky' ? 2 : o.type === 'birdy' ? (o.gebukt ? 2 : 6) : 0;
 const MAX_STAP = 2;             // treden tot zoveel blokjes hoog stappen ze vanzelf op
 const MAX_VAL = 3*FIGUUR_HOOGTE;// dieper vallen dan dit loopt slecht af
 const ZWAARTEKRACHT = 1300;     // valsnelheid-opbouw
@@ -307,8 +309,8 @@ const MAX_VALSNELHEID = 520;
 const PAS_PER_CYCLUS = 1.15;    // vooruitgang per loopcyclus, in figuurhoogtes
 const BEELDEN_PER_SEC = 9;      // animatietempo (gekozen in v0.1)
 const PASLENGTE = 0.85;         // tegen glijdende voeten (gekozen in v0.1)
-const STANDAARD_TYPEN = { buildy: 5, fungy: 5, balloony: 5, bomby: 5, rocky: 5, roby: 5, hooky: 5 }; // als een level zelf niets zegt over figuurtypes
-const ALLE_TYPEN = ['buildy', 'fungy', 'balloony', 'bomby', 'rocky', 'roby', 'hooky'];           // vaste volgorde van de knoppen
+const STANDAARD_TYPEN = { buildy: 5, fungy: 5, balloony: 5, bomby: 5, rocky: 5, roby: 5, hooky: 5, birdy: 5 }; // als een level zelf niets zegt over figuurtypes
+const ALLE_TYPEN = ['buildy', 'fungy', 'balloony', 'bomby', 'rocky', 'roby', 'hooky', 'birdy'];           // vaste volgorde van de knoppen
 // Alle levels van het spel: een kopie van levels\levelboek.json uit de editor, ingebouwd bij het maken van
 // deze versie. (Bij proefspelen in de editor stuurt de editor zijn eigen, nieuwste levelboek mee.)
 let LEVELBOEK = {"soort":"oelieboelie-levelboek","versie":1,"achtergronden":{},"levels":[]};   // wordt bij het starten uit levels/levelboek.json geladen
@@ -437,6 +439,30 @@ const STUITER_MIN = 24;         // (v1.54) planeet: vanaf deze valhoogte (spelpi
 const STUITER = 0.45;           // zo hard stuitert hij terug (0,45 = ongeveer een vijfde van de valhoogte)
 const IJS_SNEL = 2;             // (v1.54) op ijs glijden ze in dubbel tempo
 const IJS_REM = 0.35;           // ...en bij een muur glijden ze nog even door voordat ze omdraaien (seconden)
+// (v1.89) Glijden op ijs (Arjen). o.ijsF = hoe hard hij gaat, als veelvoud van gewoon lopen.
+//  - op vlak ijs gaat hij naar IJS_SNEL; elk blokje omlaag op ijs geeft vaart, elk blokje omhoog kost vaart;
+//  - met veel vaart houdt hij zijn benen bij elkaar en glijdt hij (stilstaand beeldje, een tikje achterover);
+//  - bergop op ijs lukt niet: is de vaart op, dan glijdt hij achteruit terug naar beneden (o.ijsTerug),
+//    en als hij uitgegleden is, loopt hij de andere kant op, van de helling af;
+//  - van het ijs af glijdt hij nog een stukje door over gewone grond; over een rand vliegt hij met vaart naar voren.
+const IJS_BERGAF = 0.55;        // zoveel extra vaart per blokje omlaag op ijs
+const IJS_BERGOP = 0.8;         // zoveel vaart kost een blokje omhoog op ijs
+const IJS_HERSTEL = 0.8;        // op vlak ijs: zo snel (per seconde) gaat de vaart terug naar IJS_SNEL
+const IJS_UITLOOP = 1.2;        // op vlak ijs met vaart: zo snel (per seconde) loopt de vaart weg
+const IJS_MAX = 5;              // harder dan dit gaat het niet
+const IJS_GLIJ_VANAF = 2.5;     // vanaf deze vaart: benen bij elkaar en glijden
+const IJS_TERUG = 0.5;          // (niet meer gebruikt sinds v1.92)
+// (v1.92) Arjen: te streng, ze kwamen niet eens over een klein hobbeltje. Nu telt hoe hoog hij achter elkaar
+// omhoog is gegaan op ijs: tot IJS_KLIM_VRIJ blokjes lukt altijd (een hobbeltje), met vaart iets meer.
+// Loopt hij IJS_KLIM_VERGEET blokjes vlak zonder omhoog te gaan, dan begint het tellen opnieuw.
+// Een echte helling (steeds weer een stapje omhoog) haalt hij dus niet: dan glijdt hij terug.
+const IJS_KLIM_VRIJ = 3;        // zo veel blokjes omhoog lukt altijd
+const IJS_KLIM_VAART = 1.5;     // per vaart boven IJS_SNEL: zoveel blokjes extra
+const IJS_KLIM_VERGEET = 6;     // na zoveel blokjes vlak lopen is het vorige klimmen vergeten
+const IJS_UIT_REM = 3;          // terugglijden op vlak ijs: zo snel komt hij tot stilstand (per seconde)
+const GROND_REM = 3.5;          // met vaart van het ijs af: zo snel remt hij af op gewone grond (per seconde)
+const IJS_GLIJ_BEELD = { blauwdruk: 6, buildy: 6, fungy: 2, bomby: 1, rocky: 2, hooky: 1, balloony: 5, birdy: 7 };   // het loopbeeldje met de benen het dichtst bij elkaar
+const ijsGlijBeeld = o => IJS_GLIJ_BEELD[o.type] ?? 6;
 const PARACHUTE_VALSNELHEID = 55; // zo langzaam zweeft een o met parachute naar beneden (gewoon vallen: tot 520)
 
 // Het level dat standaard gespeeld wordt
@@ -491,6 +517,40 @@ const glij_bombyImg = new Image(); glij_bombyImg.src = "plaatjes/glij_bombyimg.w
 const glij_rockyImg = new Image(); glij_rockyImg.src = "plaatjes/glij_rockyimg.webp";
 const glij_hookyImg = new Image(); glij_hookyImg.src = "plaatjes/glij_hookyimg.webp";
 const hookyTrekImg = new Image(); hookyTrekImg.src = "plaatjes/hookytrekimg.webp";
+// (v1.94) Birdy (getekend met ChatGPT, voorbereid door Claude): alle reeksen op dezelfde schaal,
+// anker = midden tussen de voeten. cel = breedte van een beeldje, ankerY = hoogte van de voeten in het beeldje.
+const BIRDY_IKOON = 'plaatjes/birdy_ikoon.webp';
+const BIRDY_SCHAAL = 0.49;      // spelpixels per plaatjespixel (v1.95: 20% groter, Arjen; rechtop zo'n 86 spelpixels: bijna 2 keer een o)
+function birdyReeks(src, cel, celH, ax, ay){ const img = new Image(); img.src = src; return { img, cel, celH, anker: ax, ankerY: ay, schaal: BIRDY_SCHAAL }; }
+const BIRDY = {
+  loop:  birdyReeks('plaatjes/birdy_loop.webp',  170, 190, 67,   182),
+  bukt:  birdyReeks('plaatjes/birdy_bukt.webp',  204, 129, 70.5, 121),
+  kijkt: birdyReeks('plaatjes/birdy_kijkt.webp', 224, 154, 98,   146),
+  wacht: birdyReeks('plaatjes/birdy_wacht.webp', 130, 195, 66, 187),   // (v2.1) kijkt verveeld om zich heen en tikt ongeduldig met zijn tenen
+  pakt:  birdyReeks('plaatjes/birdy_pakt.webp',  200, 186, 96,   178),
+  mikt:  birdyReeks('plaatjes/birdy_mikt.webp',  161, 186, 90.5, 178),
+  gooit: birdyReeks('plaatjes/birdy_gooit.webp', 203, 179, 87,   171),
+  ruzie: birdyReeks('plaatjes/birdy_ruzie.webp', 197, 188, 76.5, 180)
+};
+// waar de snavel zit (plaatjespixels in het beeldje, per beeldje 0 t/m 7): daar hangt de opgepakte o aan
+const BIRDY_SNAVEL = {
+  pakt:  [[156.2, 44.7], [168.3, 81.5], [175.2, 130.1], [148.4, 168.2], [176.9, 117.4], [166.1, 77.2], [160.4, 51.0], [151.5, 43.9]],
+  mikt:  [[138.1, 44.4], [131.0, 40.7], [117.9, 41.8], [100.4, 50.0], [103.3, 50.8], [87.0, 55.1], [68.9, 63.4], [56.6, 74.5]],
+  gooit: [[76.8, 78.4], [93.8, 62.7], [130.2, 42.1], [178.5, 39.3], [177.8, 92.9], [166.8, 109.1], [147.4, 53.0], [143.2, 42.3]]
+};
+// opgepakt: de o hangt slap aan zijn nekvel (4 beeldjes, zachtjes zwaaiend). Anker = het ophangpunt bovenop het hoofd.
+// Getekend op de maat van de loopreeks van die figuur (dus: fhVan(o)/CELL_H spelpixels per plaatjespixel).
+function opgepaktReeks(naam, cel, celH, ax, ay){ const img = new Image(); img.src = 'plaatjes/opgepakt_' + naam + '.webp'; return { img, cel, celH, ankerX: ax, ankerY: ay }; }
+const OPGEPAKT = {
+  blauwdruk:  opgepaktReeks('npc',        89, 144, 46.5, 7),
+  rocky:      opgepaktReeks('rocky',     125, 157, 72.5, 7),
+  bomby:      opgepaktReeks('bomby',     120, 158, 67.5, 7),
+  bombyLeeg:  opgepaktReeks('bomby_leeg',111, 158, 62,   7),
+  hooky:      opgepaktReeks('hooky',     115, 155, 65.5, 7),
+  buildy:     opgepaktReeks('buildy',    113, 143, 67.5, 7),
+  balloony:   opgepaktReeks('balloony',  124, 153, 61.5, 7),
+  fungy:      opgepaktReeks('fungy',     111, 149, 57.5, 7)
+};
 const gumImg = new Image(); gumImg.src = "plaatjes/gumimg.webp";
 const boemImg = new Image(); boemImg.src = "plaatjes/boemimg.webp";
 // één beeldje uit een Balloony-reeks tekenen: het ankerpunt komt op (x, y), maat = spelpixels per plaatjespixel
@@ -700,6 +760,7 @@ function kruimelKleur(bx, by, s, standaard){
   if(s === GROND && m === MAT_PLANEET) return 'rgb(196,92,206)';
   if(s === GROND && m === MAT_SNOEP) return 'rgb(236,160,96)';
   if(s === MUUR && m === MAT_CHIP) return 'rgb(70,176,74)';
+  if(s === STEEN && m === MAT_IJS) return 'rgb(232,244,248)';   // (v1.93) ijsgruis
   return standaard;
 }
 // vast = je kunt erop staan of ertegenaan lopen.
@@ -946,7 +1007,7 @@ function zachtSoort(bx, by){
 function zachtGras(bx, by){ return blokOp(bx, by) === LEEG && !inHellingVak(level.objecten, bx, by) && !gangOp(bx, by); }
 const tekenZelf = (s, i) => (s === STEEN && !(level.rots && level.rots[i]) && !(level.mat && level.mat[i] === MAT_IJS)) || s === MUUR || s === BAKSTEEN;   // grond en rots: zie tekenZacht
 // waar de voeten van een o op zachte grond of rots getekend worden: op de afgeronde rand (alleen uiterlijk)
-const ZACHT_FASEN = new Set(['lopen', 'landen', 'eten', 'krak', 'leggen', 'weigeren', 'aanloop', 'richten', 'gooien', 'haakVliegt', 'trekken', 'oprollen', 'vasthouden']);
+const ZACHT_FASEN = new Set(['lopen', 'landen', 'eten', 'krak', 'leggen', 'weigeren', 'aanloop', 'richten', 'gooien', 'haakVliegt', 'trekken', 'oprollen', 'vasthouden', 'wachten', 'pakken', 'mikken', 'ruzie', 'kijken']);
 const zachtSom = new Float32Array(ZACHT_MAT);
 function zachtBinnen(x, y, v){
   const fx = x - 0.5, fy = y - 0.5, i = Math.floor(fx), j = Math.floor(fy), ax = fx - i, ay = fy - j;
@@ -1311,7 +1372,7 @@ function nieuwSpel(){
   verbergOpnieuwVraag();   // (v1.58) een open opnieuw-vraag ook
   staat = {
     fps: BEELDEN_PER_SEC, pas: PASLENGTE,
-    voorraad: {...level.typen}, keuze: null, binnenTypen: [],
+    voorraad: {...level.typen}, keuze: null, birdyKeuze: null, binnenTypen: [],
     pauze: false, tijd: 0, volgendeTekening: 0.6, getekend: 0,
     oelies: [], paddenstoelen: [], stekjes: [], parachutes: [], drukplaten: [], kussens: [], knallen: [], bommen: [], boems: [], wolkjes: [], krakken: [], vallers: [], stenen: [], kabels: [], steunCheck: true, tekening: null, poef: null, stofjes: [], flitsen: [],
     binnen: 0, af: 0, eindTijd: null, schuifStart: null, vliegStart: null,
@@ -1399,13 +1460,14 @@ const GELUID_NAMEN = ['potlood','poof','buildykomt','buildylegt','fungykomt','fu
   'bombykomt','bombyontsteek','bombyontplof',   // (v1.82) Bomby
   'robykomt','robyboorstart','robyboort',       // (v1.83) Roby
   'robygaat',                                    // (v1.84)
-  'rockyzand'];                                  // (v1.85) Rocky in zachte grond   // (v1.69) Rocky erbij; (v1.70) zijn stem eruit, KRAK erbij; (v1.78) schok; (v1.81) Balloony
+  'rockyzand',                                   // (v1.85) Rocky in zachte grond
+  'birdykomt','birdypakt','birdyspant','birdygooit'];   // (v2.0) Birdy   // (v1.69) Rocky erbij; (v1.70) zijn stem eruit, KRAK erbij; (v1.78) schok; (v1.81) Balloony
 const GELUID_MAX_TEGELIJK = 4;   // hetzelfde geluid hoogstens zo vaak tegelijk (anders wordt het een brij)
 const POTLOOD_VOLUMES = [1, 0.7, 0.45, 0.28, 0.15, 0.07];   // de eerste o hard, dan steeds zachter; vanaf de 7e stil
 const POOF_STEM_WACHT = 0.3;     // zo lang na de poof begint de stem van het nieuwe figuur
 // de geluiden na de poof: [naam, seconden na het eerste]; nog niet elk figuur heeft er een
 // (v1.69) Rocky: het rommelen (rockkomt2); (v1.70) zijn stem (rockykomt) is eraf, die paste niet
-const KOMT_STEM = { buildy: [['buildykomt', 0]], fungy: [['fungykomt', 0]], rocky: [['rockkomt2', 0]], balloony: [['balloonykomt', 0]], bomby: [['bombykomt', 0]], roby: [['robykomt', 0]] };   // (v1.81) Balloony: de ballon wordt opgeblazen
+const KOMT_STEM = { buildy: [['buildykomt', 0]], fungy: [['fungykomt', 0]], rocky: [['rockkomt2', 0]], balloony: [['balloonykomt', 0]], bomby: [['bombykomt', 0]], roby: [['robykomt', 0]], birdy: [['birdykomt', 0]] };   // (v1.81) Balloony: de ballon wordt opgeblazen
 const GELUID = { aan: false, ctx: null, uit: null, laden: null, buffers: {}, bezig: {},
   stil: (() => { try { return !!(window.frameElement && window.frameElement.getAttribute('aria-hidden') === 'true'); } catch(e){ return false; } })() };
 function leesGeluid(){
@@ -1760,7 +1822,7 @@ function waterOppervlak(o){
 // Wie daar met zijn lijf in komt, gaat roet. De vlam gaat niet door steen, grond, muur of objecten heen,
 // wel door de treden van Buildy. Roby vliegt er ongedeerd overheen.
 const VLAM_RIJEN = 4;
-const VLAM_FASEN = ['lopen','bouwen','glijden','landen','opstappen','veren','eten','krak','aanloop','opblazen','stijgen','opspringen','richten','gooien','haakVliegt','trekken','oprollen','vasthouden'];
+const VLAM_FASEN = ['lopen','bouwen','glijden','landen','opstappen','veren','eten','krak','aanloop','opblazen','stijgen','opspringen','richten','gooien','haakVliegt','trekken','oprollen','vasthouden','wachten','pakken','mikken','ruzie','kijken','pannenkoek'];
 function inVlam(bx, by){
   if(bx < 0 || bx >= level.breed || by < 0 || by >= LEVEL_HOOGTE) return false;
   for(let k = 0; k <= VLAM_RIJEN; k++){
@@ -1772,7 +1834,7 @@ function inVlam(bx, by){
 }
 function lijfInVlam(o){
   if(o.type === 'roby') return false;
-  const bx = Math.floor(o.x/BLOK), fh = FIGUUR_HOOGTE*(o.type === 'rocky' ? ROCKY_MAAT : 1);
+  const bx = Math.floor(o.x/BLOK), fh = fhVan(o)*(o.type === 'birdy' && o.gebukt ? 0.7 : 1);
   for(let y = o.y - 2; y > o.y - fh*0.8; y -= BLOK/2) if(inVlam(bx, Math.floor(y/BLOK))) return true;
   return false;
 }
@@ -1797,7 +1859,9 @@ function draaiOm(o){
   // Zonder deze regel vergat een dalende o daar dat hij aan het afdalen was, en klom hij steeds weer dezelfde trap op.
   if(o.opX != null && Math.abs(o.x - o.opX) < 3*BLOK) o.daalt = o.daaltVoorOp;
   // (v1.54) op ijs: eerst nog even doorglijden (remmen), pas daarna omdraaien
-  if(!o.ijsDraai && o.fase === 'lopen' && isIjs(Math.floor(o.x/BLOK), Math.round(o.y/BLOK))){ o.ijsRem = staat.tijd + IJS_REM; o.ijsRemStart = o.faseStart; return; }
+  if(!o.ijsDraai && o.fase === 'lopen' && isIjs(Math.floor(o.x/BLOK), Math.round(o.y/BLOK))){
+    o.ijsRem = staat.tijd + IJS_REM*Math.max(1, (o.ijsF || 1)/IJS_SNEL); o.ijsRemStart = o.faseStart; o.ijsTerug = false; return; }   // (v1.89) hoe harder, hoe langer remmen
+  o.ijsF = Math.min(o.ijsF || 1, 1); o.ijsTerug = false;   // (v1.89) na het omdraaien is de vaart eruit
   o.richting *= -1; o.draaiX = o.x; o.stapX = null; o.opX = null;
   o.keren = (o.keren || 0) + 1;   // telt hoe vaak hij omgedraaid is (voor het onthouden van trappen)
 }
@@ -1857,11 +1921,13 @@ function loopStap(o, dt, snelheid){
       // op een kist mag de stap iets hoger zijn
       // op een kist, of op het lage uiteinde van een gekantelde balk, mag de stap iets hoger zijn
       const kistje = objectOp(ncx, voetRij-1), schuin = [1,2,3,4].map(d => objectOp(ncx, voetRij-d)).find(o => o && o.soort === 'schuin' && !o.steil);
-      const maxStap = (kistje && kistje.soort === 'kist') ? KIST_STAP : schuin ? SCHUIN_STAP : MAX_STAP;
+      const opKist = objectOp(cx, voetRij);   // (v1.91) wie op een kist staat, mag ook 3 blokjes hoog verder stappen (de kist is een opstapje)
+      const maxStap = ((kistje && kistje.soort === 'kist') || (opKist && opKist.soort === 'kist')) ? KIST_STAP : schuin ? SCHUIN_STAP : MAX_STAP;
       let h = 0; while(h <= maxStap && vast(ncx, voetRij-1-h)) h++;
       // past hij er ook onder door (hoofdruimte)?
       let ruimte = true;
       for(let r = voetRij-1-h; r > voetRij-1-h-5-hoofdExtra(o); r--) if(muur(ncx, r)) { ruimte = false; break; }
+      if(h <= maxStap && !ruimte && o.type === 'birdy'){ birdyTeLaag(o); return; }   // (v1.94) Birdy: eerst even kijken
       if(h <= maxStap && ruimte){ o.daaltVoorOp = o.daalt; o.opX = nx; o.y -= h*BLOK; o.x = nx; o.daalt = false; o.stapX = null;
         // op een trede van Buildy gestapt, en die trap loopt in zijn looprichting omhoog: deze trap onthouden
         // (alleen even over het onderste stukje van een andere trap heen stappen telt niet)
@@ -1871,7 +1937,7 @@ function loopStap(o, dt, snelheid){
       return;
     }
     // hoofd tegen een overhang?
-    for(let r = voetRij-2; r > voetRij-6-hoofdExtra(o); r--) if(muur(ncx, r)) { draaiOm(o); return; }
+    for(let r = voetRij-2; r > voetRij-6-hoofdExtra(o); r--) if(muur(ncx, r)) { if(o.type === 'birdy') birdyTeLaag(o); else draaiOm(o); return; }
     // over de rand van een steile helling, in de richting waarin hij afloopt: glijden!
     for(let r = voetRij; r <= voetRij+3; r++){
       if(!vast(ncx, r)) continue;
@@ -2839,7 +2905,8 @@ function robyVliegStap(o, dt, snelheid){
   if(ncx !== cx){
     if(robyVloer(ncx, voetRij - 1)){
       for(let r = voetRij - 1; r >= voetRij - 1 - MAX_STAP; r--) if(steileHelling(ncx, r)){ draaiOm(o); return; }
-      const kist = objectOp(ncx, voetRij - 1), maxStap = (kist && (kist.soort === 'kist' || STEVIG[kist.soort])) ? KIST_STAP : MAX_STAP;
+      const kist = objectOp(ncx, voetRij - 1), onder = objectOp(cx, voetRij), isKist = k => k && (k.soort === 'kist' || STEVIG[k.soort]);
+      const maxStap = (isKist(kist) || isKist(onder)) ? KIST_STAP : MAX_STAP;   // (v1.91) ook vanaf een kist
       let h = 0; while(h <= maxStap && robyVloer(ncx, voetRij - 1 - h)) h++;
       let ruimte = true;
       for(let r = voetRij - 1 - h; r > voetRij - 1 - h - 5; r--) if(muur(ncx, r)){ ruimte = false; break; }
@@ -3187,7 +3254,7 @@ function boem(b){
     if(raakt(p.x*BLOK, p.y*BLOK, m.b*BLOK, m.h*BLOK)){ p.op = true; staat.wolkjes.push({ x: (p.x + m.b/2)*BLOK, y: (p.y + m.h/2)*BLOK, maat: m.h*BLOK*1.5, start: t }); }
   }
   if(weg){ herstempel(); maakDingZones(); }
-  // 2. het gat: zachte grond, zwakke muur en de treden van Buildy gaan kapot; steen blijft heel
+  // 2. het gat: zachte grond, zwakke muur, ijs (v1.93, Arjen) en de treden van Buildy gaan kapot; steen en rots blijven heel
   const KLEUR = { [GROND]: 'rgb(139,92,52)', [MUUR]: 'rgb(186,98,62)', [BAKSTEEN]: 'rgb(200,92,60)' };
   for(let by = r0; by < rv + DEUK_DIEP; by++) for(let bx = k0; bx <= k1; bx++){
     if(by >= rv){   // de kuil: smaller dan het gat, aan de randen 1 diep, in het midden 2
@@ -3198,10 +3265,12 @@ function boem(b){
     }
     if(by === r0 && (bx === k0 || bx === k1)) continue;                    // ronde hoekjes bovenaan
     if(bx < 0 || by < 0 || bx >= level.breed || by >= LEVEL_HOOGTE) continue;
-    const s = blokOp(bx, by);
-    if(s !== GROND && s !== MUUR && s !== BAKSTEEN) continue;
+    const s = blokOp(bx, by), ijs = isIjs(bx, by);
+    if(s !== GROND && s !== MUUR && s !== BAKSTEEN && !ijs) continue;
+    const kl = kruimelKleur(bx, by, s, KLEUR[s]);
     level.raster[by*level.breed + bx] = LEEG;
-    deeltjes((bx + 0.5)*BLOK, (by + 0.5)*BLOK, 2, { hoek: -Math.PI/2, spreiding: 2.6, vMin: 60, vMax: 210, zw: 650, leven: 0.55, r: 1.3, kleur: kruimelKleur(bx, by, s, KLEUR[s]), gloed: false });
+    if(ijs && level.mat) level.mat[by*level.breed + bx] = 0;   // (v1.93) ijs is weg
+    deeltjes((bx + 0.5)*BLOK, (by + 0.5)*BLOK, 2, { hoek: -Math.PI/2, spreiding: 2.6, vMin: 60, vMax: 210, zw: 650, leven: 0.55, r: 1.3, kleur: kl, gloed: false });
   }
   // 3. wat niet meer gedragen wordt, valt of kantelt
   // (een balk die al aan het kantelen was en nu ook zijn laatste steunpunt kwijt is, valt alsnog recht naar beneden)
@@ -3216,7 +3285,7 @@ function boem(b){
   herplanVallers();
   vernieuwVast();
   // 4. o's vlakbij: weggeslingerd
-  const KWETSBAAR = ['vliegen','zakken','lopen','vallen','bouwen','eten','krak','leggen','weigeren','glijden','veren','aanloop','duiken','opspringen','landen','opstappen','opblazen','stijgen','zweven','verschijnen'];
+  const KWETSBAAR = ['vliegen','zakken','lopen','vallen','bouwen','eten','krak','leggen','weigeren','glijden','veren','aanloop','duiken','opspringen','landen','opstappen','opblazen','stijgen','zweven','verschijnen','wachten','pakken','mikken','ruzie','kijken','gedragen','geworpen','pannenkoek'];
   for(const o of staat.oelies){
     if(!KWETSBAAR.includes(o.fase)) continue;
     if(o.x + 8 < vak.x0 - 4 || o.x - 8 > vak.x1 + 4 || o.y < vak.y0 || o.y - FIGUUR_HOOGTE > vak.y1) continue;
@@ -3327,7 +3396,7 @@ function drukBoem(p){
   herplanVallers();
   vernieuwVast();
   // 4. o's in de cirkel: weggeslingerd
-  const KWETSBAAR = ['vliegen','zakken','lopen','vallen','bouwen','eten','krak','leggen','weigeren','glijden','veren','aanloop','duiken','opspringen','landen','opstappen','opblazen','stijgen','zweven','verschijnen','boren','draaien','opstijgen','terug','richten','gooien','haakVliegt','trekken','oprollen','vasthouden','kabel'];
+  const KWETSBAAR = ['vliegen','zakken','lopen','vallen','bouwen','eten','krak','leggen','weigeren','glijden','veren','aanloop','duiken','opspringen','landen','opstappen','opblazen','stijgen','zweven','verschijnen','boren','draaien','opstijgen','terug','richten','gooien','haakVliegt','trekken','oprollen','vasthouden','kabel','wachten','pakken','mikken','ruzie','kijken','gedragen','geworpen','pannenkoek'];
   for(const o of staat.oelies){
     if(!KWETSBAAR.includes(o.fase)) continue;
     if(!raaktCirkel(o.x - 8, o.y - FIGUUR_HOOGTE, 16, FIGUUR_HOOGTE)) continue;
@@ -4063,13 +4132,14 @@ function startRichten(o){
 // de richting van de haak: van de vinger (of muis) naar Hooky toe, en dan verder (zoals een katapult)
 function richtVector(R){
   if(!R || !R.p) return null;
-  const o = R.o, dx = o.x - R.p.x, dy = (o.y - FIGUUR_HOOGTE*0.55) - R.p.y;
+  const o = R.o, dx = o.x - R.p.x, dy = (o.y - (o.type === 'birdy' ? fhVan(o)*0.5 : FIGUUR_HOOGTE*0.55)) - R.p.y;
   if(Math.hypot(dx, dy) < FIGUUR_HOOGTE*RICHT_MIN*klikFactor) return null;
   return { dx, dy };
 }
 function loslaten(gooien){
   const R = staat.richten; if(!R) return;
   staat.richten = null;
+  if(R.o.type === 'birdy'){ birdyLoslaten(R, gooien); return; }   // (v1.94) Birdy zwiept
   const o = R.o; if(o.fase !== 'richten') return;
   const v = gooien ? richtVector(R) : null;
   if(!v){ begin(o, 'lopen'); o.richting = o.loopRichting; o.frame = 0; o.frameTijd = 0; return; }   // niet ver genoeg: gewoon verder lopen
@@ -4597,6 +4667,478 @@ function tekenHookyRichter(){
   ctx.restore();
 }
 
+// =====================================================================
+// (v1.94) BIRDY: de slungelige werpvogel (Arjens ontwerp van 2-12-2026)
+// - Een o die Birdy wordt, blijft staan ('wachten'). De anderen lopen gewoon langs hem heen.
+// - Tik Birdy aan (net gemaakt = al gekozen) en tik dan een o aan: dat is zijn doelwit. Is die binnen het bereik
+//   van zijn nek, dan pakt hij hem meteen; anders zodra hij langskomt.
+// - Daarna Birdy vastpakken en wegtrekken (katapult, net als Hooky): hoe verder, hoe harder. Loslaten = zwiepen.
+// - Eén worp per Birdy; daarna loopt hij mee als gewone (lange) loper.
+// - Landen: valregels met 30% speling. Tegen een muur of plafond: even plat als een pannenkoek, dan gewoon vallen.
+// - Rocky is zwaar: 40% minder ver. Roby en Balloony in zijn ballon pakt hij niet. Een Birdy pakken = mini-ruzie.
+// - Lage gang: nek buigen. Nog lager: eerst even nieuwsgierig kijken, dan omdraaien.
+// =====================================================================
+const BIRDY_FASEN = ['wachten', 'pakken', 'mikken', 'gooien', 'ruzie', 'kijken'];
+const isBirdy = o => o.type === 'birdy' && BIRDY_FASEN.includes(o.fase);
+const BIRDY_BEREIK = 38;            // zo ver (spelpixels, voor of achter hem) reikt zijn nek
+const BIRDY_BEREIK_Y = 16;          // ...en zoveel hoger of lager mag het doelwit staan
+const BIRDY_WACHT_FPS = 6;          // tempo van het wachten (rondkijken, trappelen); (v1.99) rustiger dan lopen
+const BIRDY_PAK_FPS = 12;           // tempo van het oppakken
+const BIRDY_HAP = 3;                // in dit beeldje (0 t/m 7) doet hij HAP
+const BIRDY_GOOI_FPS = 16;          // tempo van de zwiep
+const BIRDY_LOS = 3;                // in dit beeldje van de gooireeks gaat zijn snavel open: de o vliegt weg
+const BIRDY_KIJK_FPS = 7;           // tempo van het kijken in een te lage gang
+const BIRDY_RUZIE_FPS = 7;          // tempo van de ruzie
+const BIRDY_RUZIE_WACHT = 2/7;      // de tweede Birdy begint 2 beeldjes later...
+const BIRDY_RUZIE_TRAAG = 0.88;     // ...en iets langzamer, zodat ze nooit gelijk bewegen
+const BIRDY_WORP = 40*BLOK;         // zo hoog (recht omhoog) gaat een volle zwiep: 40 blokjes, een derde van de hoogte, zoals het bereik van Hooky
+const BIRDY_VMAX = Math.sqrt(2*BIRDY_WORP*ZWAARTEKRACHT);   // beginsnelheid bij een volle zwiep (schuin over vlakke grond komt hij zo'n 80 blokjes ver)
+const BIRDY_TREK_VOL = 2.4;         // zo ver (in o-hoogtes) wegtrekken = de hardste worp
+const BIRDY_BREED = 0.5625;         // (v1.97) zijwaarts gaat hij minder hard: een volle schuine worp komt zo'n 45 blokjes ver (40 hoog blijft)
+const BIRDY_ROCKY = 0.35;           // (v1.96) Rocky is zwaar: maar zo'n derde zo hoog en ver (ca. 14 blokjes hoog, 21 ver)
+const BIRDY_SPELING = 1.3;          // een geworpen o kan 1,3 keer zo diep vallen als normaal
+const BIRDY_GRIJP_DUUR = 0.12;      // zo snel schiet het doelwit na de HAP naar de snavel
+const PANNENKOEK_DUUR = 0.8;        // zo lang plakt een o plat tegen de muur of het plafond (v1.96: langer, Arjen zag hem niet)
+const PANNENKOEK_ZAK = 14;          // ...en zo langzaam (spelpixels per seconde) glijdt hij tegen de muur omlaag
+const GRIJPBARE_FASEN = ['lopen', 'bouwen', 'eten', 'krak'];
+
+// (v1.96) in een lage gang blijft Birdy gebukt staan (bukt-beeldje 0) tijdens pakken, mikken en gooien: dit is daar zijn snavel
+const BIRDY_SNAVEL_BUKT = [175.6, 50.3];
+const birdyGebuktBezig = o => o.type === 'birdy' && o.gebukt && (o.fase === 'pakken' || o.fase === 'mikken' || o.fase === 'gooien');
+const BIRDY_BUKT_HAP = 0.22, BIRDY_BUKT_PAK = 0.5, BIRDY_BUKT_LOS = 0.12, BIRDY_BUKT_GOOI = 0.35;   // seconden, gebukt
+// de snavel van Birdy in het spel (spelpixels); alleen tijdens pakken, mikken en gooien
+function birdySnavel(o){
+  const naam = o.fase === 'pakken' ? 'pakt' : o.fase === 'gooien' ? 'gooit' : 'mikt';
+  const gb = o.gebukt, r = gb ? BIRDY.bukt : BIRDY[naam], p = gb ? BIRDY_SNAVEL_BUKT : BIRDY_SNAVEL[naam][Math.max(0, Math.min(7, o.frame))], k = r.schaal;
+  const dy = ZACHT_FASEN.has(o.fase) ? zachtOppervlak(o.x, o.y) - o.y : 0;
+  return { x: o.x + o.richting*(p[0] - r.anker)*k, y: o.y + dy + 1 - (r.ankerY - p[1])*k };
+}
+// waar hangt een o (de bovenkant van zijn hoofd) als hij in de snavel zit, en waar zijn dan zijn voeten?
+function hangReeks(o){
+  if(o.type === 'bomby') return o.bomWeg ? OPGEPAKT.bombyLeeg : OPGEPAKT.bomby;
+  return OPGEPAKT[o.type] || OPGEPAKT.blauwdruk;
+}
+function hangVoeten(o){ const r = hangReeks(o), k = fhVan(o)/CELL_H; return (r.celH - r.ankerY - 4)*k; }
+
+// mag Birdy deze o oppakken?
+function birdyGrijpbaar(d){
+  if(!d || !staat.oelies.includes(d) || d.bevroren) return false;
+  if(d.type === 'roby' || inBallon(d)) return false;
+  if(staat.pak && staat.pak.o === d && staat.pak.actief) return false;
+  if(d.type === 'birdy') return d.fase === 'lopen' || d.fase === 'wachten';   // dat wordt ruzie
+  if(d.type === 'hooky' && d.fase !== 'lopen') return false;
+  return GRIJPBARE_FASEN.includes(d.fase);
+}
+function birdyBinnenBereik(o, d){ return d !== o && Math.abs(d.x - o.x) <= BIRDY_BEREIK && Math.abs(d.y - o.y) <= BIRDY_BEREIK_Y; }
+
+// ---- lopen: nek buigen in een lage gang, en weer rechtop als er ruimte is ----
+function birdyRechtopVrij(o, kol, voetRij){
+  for(let r = voetRij - 2; r > voetRij - 6 - 6; r--) if(muur(kol, r)) return false;
+  return true;
+}
+// (v1.96) Is dit een echte gang? Een kort nisje (na een paar blokjes al een muur) telt als muur (Arjen).
+// Echt = hij loopt minstens BIRDY_GANG_MIN blokjes door, of komt eerder uit in de open lucht of bij een rand.
+const BIRDY_GANG_MIN = 8;
+function birdyEchteGang(o, kol, voetRij){
+  for(let i = 0; i < BIRDY_GANG_MIN; i++){
+    const c = kol + i*o.richting;
+    if(c < 0 || c >= level.breed) return true;
+    if(birdyRechtopVrij(o, c, voetRij)) return true;               // de gang houdt op: weer ruimte
+    if(!vast(c, voetRij)) return true;                              // er is een rand: daar gaat het verder (naar beneden)
+    if(vast(c, voetRij - 1) && vast(c, voetRij - 1 - MAX_STAP)) return false;   // een muur: doodlopend nisje
+  }
+  return true;
+}
+// (v1.97) Birdy draait al om zodra zijn KOP bij een muur (of rots, of wat dan ook) komt, niet pas met zijn voeten (Arjen).
+// Zijn kop steekt ver voor zijn voeten uit: rechtop zo'n 36 spelpixels, gebukt zo'n 50.
+const BIRDY_KOP_RECHTOP = 36, BIRDY_KOP_GEBUKT = 50;
+function birdyGebuktVrij(c, voetRij){ for(let r = voetRij - 2; r > voetRij - 6 - 2; r--) if(muur(c, r)) return false; return true; }
+// geeft true als Birdy is gaan kijken (dan niet verder lopen).
+// Hij 'loopt in gedachten' vooruit tot waar zijn kop komt, met de trapjes op en af die een o ook neemt:
+// komt daar een muur (hoger dan een trede), dan draait hij nu al om; een lage overkapping = bukken (alleen een echte gang in);
+// gebukt en het wordt nog lager = eerst even kijken.
+function birdyBukken(o){
+  const d = o.richting, cx = Math.floor(o.x/BLOK);
+  let r = Math.round(o.y/BLOK), laag = !birdyRechtopVrij(o, cx, r);
+  for(let c = cx + d; ; c += d){
+    const afstand = d > 0 ? c*BLOK - o.x : o.x - (c + 1)*BLOK;   // tot de rand van deze kolom
+    if(afstand > (laag ? BIRDY_KOP_GEBUKT : BIRDY_KOP_RECHTOP)) break;
+    if(c < 0 || c >= level.breed) break;
+    if(!vast(c, r)){ if(vast(c, r + 1)) r += 1; else if(vast(c, r + 2)) r += 2; else break; }   // trapje af, of een rand: daar houdt het op
+    let h = 0; while(h <= KIST_STAP && vast(c, r - 1 - h)) h++;
+    const kist = objectOp(c, r - 1), max = kist && kist.soort === 'kist' ? KIST_STAP : MAX_STAP;
+    if(h > max){ draaiOm(o); return false; }                       // zijn kop komt bij een muur: omdraaien
+    r -= h;
+    if(!laag && !birdyRechtopVrij(o, c, r)){
+      if(!o.gebukt && !birdyEchteGang(o, c, r)){ draaiOm(o); return false; }   // een kort nisje: gewoon een muur
+      laag = true;
+    }
+    if(laag && !birdyGebuktVrij(c, r)){ o.gebukt = true; return birdyTeLaag(o, c, r); }
+  }
+  o.gebukt = laag;
+  return false;
+}
+// zelfs gebukt past hij er niet onder: eerst nieuwsgierig kijken, dan omdraaien. Geeft true als hij is gaan kijken.
+function birdyTeLaag(o, kol, voetRij){
+  if(voetRij == null) voetRij = Math.round(o.y/BLOK);
+  if(kol == null) kol = Math.floor((o.x + o.richting*BLOK)/BLOK);
+  if(o.gebukt === false && birdyGebuktVrij(kol, voetRij)){ o.gebukt = true; return false; }   // gebukt past het wel: nek buigen
+  // alleen kijken bij een echte opening: een heel smalle spleet of een kort nisje is gewoon een muur
+  if(muur(kol, voetRij - 2) || muur(kol, voetRij - 3) || !birdyEchteGang(o, kol, voetRij)){ draaiOm(o); return false; }
+  o.kijkGebukt = !birdyRechtopVrij(o, Math.floor(o.x/BLOK), voetRij);   // staat hij zelf al in een lage gang?
+  o.gebukt = o.kijkGebukt;
+  begin(o, 'kijken'); o.frame = 0; o.frameTijd = 0;
+  return true;
+}
+
+// ---- een o wordt Birdy ----
+function startBirdy(o){
+  begin(o, 'wachten'); o.frame = 0; o.frameTijd = 0; o.worpOp = false; o.doel = null;
+  o.gebukt = !birdyRechtopVrij(o, Math.floor(o.x/BLOK), Math.round(o.y/BLOK));
+  staat.birdyKeuze = o;   // net gemaakt: hij is meteen gekozen, tik nu een o aan
+}
+// (v1.98) Staat een o binnen het bereik van een wachtende Birdy (zonder doelwit), dan gaat oppakken vóór veranderen (Arjen).
+// De gekozen Birdy gaat voor; anders de dichtstbijzijnde.
+function birdyDieKanPakken(d){
+  if(!birdyGrijpbaar(d)) return null;
+  const k = staat.birdyKeuze;
+  if(k && k !== d && k.fase === 'wachten' && birdyBinnenBereik(k, d)) return k;
+  let beste = null, afstand = 1e9;
+  for(const b of staat.oelies){
+    if(b === d || b.type !== 'birdy' || b.fase !== 'wachten' || b.doel || !birdyBinnenBereik(b, d)) continue;
+    const a = Math.abs(b.x - d.x); if(a < afstand){ afstand = a; beste = b; }
+  }
+  return beste;
+}
+// de speler wijst een doelwit aan
+function birdyKies(o, d){
+  staat.birdyKeuze = null;
+  if(birdyBinnenBereik(o, d)){ if(d.type === 'birdy') startRuzie(o, d); else startPakken(o, d); }
+  else o.doel = d;
+}
+function birdyKlaar(o){   // zijn beurt is voorbij: vanaf nu een gewone loper in Birdy-uiterlijk
+  if(staat.richten && staat.richten.o === o) staat.richten = null;
+  if(staat.birdyKeuze === o) staat.birdyKeuze = null;
+  o.worpOp = true; o.doel = null; o.vast = null;
+  begin(o, 'lopen'); o.frame = 0; o.frameTijd = 0;
+  birdyBukken(o);
+}
+function birdyLaatVallen(o){   // de grond onder hem is weg
+  const d = o.vast; birdyKlaar(o);
+  if(d && d.fase === 'gedragen') laatHangendeVallen(d);
+  begin(o, 'vallen'); o.vy = 0; o.vx = 0; o.valStart = o.y;
+}
+
+// ---- pakken ----
+function startPakken(o, d){
+  if(Math.abs(d.x - o.x) > 1) o.richting = d.x > o.x ? 1 : -1;   // hij draait zich naar zijn doelwit
+  // een bezige o stopt met zijn klus; zijn beurt is voorbij
+  if(d.fase === 'bouwen') stopBouwen(d, false);
+  if(d.fase === 'eten'){ if(d.doelX != null){ d.x = d.doelX; d.doelX = null; } klaarMetEten(d, false); }
+  if(d.fase === 'krak') d.hapOp = true;
+  d.wilBouwen = undefined;
+  if(staat.pak && staat.pak.o === d) staat.pak = null;
+  if(staat.richten && staat.richten.o === d){ if(d.type === 'hooky') hookyKwijt(d); staat.richten = null; }
+  for(const b of staat.oelies) if(b !== o && b.doel === d) b.doel = null;   // een andere Birdy die hem ook wilde, is te laat
+  begin(d, 'gedragen'); d.drager = o; d.grijpX = d.x; d.grijpY = d.y; d.hapTijd = null; d.vx = 0; d.vy = 0;
+  o.vast = d; o.doel = null;
+  if(staat.birdyKeuze === o) staat.birdyKeuze = null;
+  begin(o, 'pakken'); o.frame = 0; o.frameTijd = 0;
+}
+// een o in de snavel volgt de snavel (na de HAP); vóór de HAP blijft hij stokstijf staan
+function gedragenStap(d){
+  const o = d.drager;
+  if(!o || !staat.oelies.includes(o) || o.vast !== d || !['pakken', 'mikken', 'gooien'].includes(o.fase)){ laatHangendeVallen(d); return; }
+  if(d.hapTijd == null) return;
+  const s = birdySnavel(o), v = Math.min(1, (staat.tijd - d.hapTijd)/BIRDY_GRIJP_DUUR);
+  const doelY = Math.min(s.y + hangVoeten(d), o.y);   // een lange o (Rocky) sleept met zijn voeten over de grond
+  d.x = d.grijpX + (s.x - d.grijpX)*v; d.y = d.grijpY + (doelY - d.grijpY)*v;
+  d.richting = o.richting;
+}
+function laatHangendeVallen(d){
+  d.drager = null; d.hapTijd = null;
+  begin(d, 'vallen'); d.vy = 0; d.vx = 0; d.valStart = d.y;
+}
+
+// ---- ruzie: Birdy probeert een Birdy op te pakken ----
+function startRuzie(a, b){
+  for(const [x, y, wacht, traag] of [[a, b, 0, 1], [b, a, BIRDY_RUZIE_WACHT, BIRDY_RUZIE_TRAAG]]){
+    if(staat.richten && staat.richten.o === x) staat.richten = null;
+    if(staat.birdyKeuze === x) staat.birdyKeuze = null;
+    if(x.vast && x.vast.fase === 'gedragen') laatHangendeVallen(x.vast);
+    x.vast = null; x.doel = null; x.ruzieMet = y;
+    if(Math.abs(y.x - x.x) > 1) x.richting = y.x > x.x ? 1 : -1;   // ze kijken elkaar aan
+    begin(x, 'ruzie'); x.frame = 0; x.ruzieStart = staat.tijd + wacht; x.ruzieFps = BIRDY_RUZIE_FPS*traag;
+  }
+}
+
+// ---- mikken (katapult, net als Hooky) ----
+function startBirdyRichten(o){
+  if(o.type !== 'birdy' || o.fase !== 'mikken') return false;
+  staat.richten = { o, id: null, p: null };
+  o.spantGehoord = false;   // (v2.0) het spangeluid klinkt één keer per keer vastpakken
+  return true;
+}
+// hoe hard (0..1) en welke kant op: van de vinger naar Birdy toe, en dan verder
+function birdyWorp(o, R){
+  const v = richtVector(R); if(!v) return null;
+  const n = Math.hypot(v.dx, v.dy), min = FIGUUR_HOOGTE*RICHT_MIN*klikFactor, vol = FIGUUR_HOOGTE*BIRDY_TREK_VOL*klikFactor;
+  const kracht = Math.max(0.06, Math.min(1, (n - min)/(vol - min)));
+  const d = o.vast, zwaar = d && d.type === 'rocky' ? Math.sqrt(BIRDY_ROCKY) : 1;
+  const sn = BIRDY_VMAX*Math.sqrt(kracht)*zwaar;
+  return { kracht, vx: v.dx/n*sn*BIRDY_BREED, vy: v.dy/n*sn, richting: Math.abs(v.dx) > 2 ? (v.dx > 0 ? 1 : -1) : o.richting };
+}
+function birdyLoslaten(R, gooien){
+  const o = R.o; if(o.fase !== 'mikken') return;
+  const w = gooien ? birdyWorp(o, R) : null;
+  if(!w){ o.frame = 0; return; }   // niet ver genoeg getrokken: hij blijft hem gewoon vasthouden
+  o.richting = w.richting; o.worpV = { vx: w.vx, vy: w.vy };
+  begin(o, 'gooien'); o.frameTijd = 0;
+  speel('birdygooit', { variatie: 0.03 });   // (v2.0) de zwiep
+  o.frame = w.kracht > 0.7 ? 0 : w.kracht > 0.35 ? 1 : 2;   // een zachte zwiep begint al wat verder in de reeks
+  o.losGelaten = false;
+}
+// waar de o loskomt: de snavel in beeldje BIRDY_LOS van de gooireeks
+function birdyLosPunt(o, richting){
+  const gb = o.gebukt, r = gb ? BIRDY.bukt : BIRDY.gooit, p = gb ? BIRDY_SNAVEL_BUKT : BIRDY_SNAVEL.gooit[BIRDY_LOS], k = r.schaal;
+  const dy = zachtOppervlak(o.x, o.y) - o.y;
+  return { x: o.x + richting*(p[0] - r.anker)*k, y: o.y + dy + 1 - (r.ankerY - p[1])*k };
+}
+
+// ---- een stap van Birdy ----
+function birdyStap(o, dt){
+  const t = staat.tijd;
+  // staat hij nog ergens op? (Bomby kan de grond onder hem wegblazen)
+  if(o.fase !== 'ruzie' && !vast(Math.floor(o.x/BLOK), Math.round(o.y/BLOK))){ birdyLaatVallen(o); return; }
+  if(o.fase === 'wachten'){
+    if(o.gebukt) o.frame = 0;
+    else { o.frameTijd += dt; while(o.frameTijd >= 1/BIRDY_WACHT_FPS){ o.frameTijd -= 1/BIRDY_WACHT_FPS; o.frame = (o.frame + 1) % 8; } }
+    if(o.doel && !birdyGrijpbaar(o.doel)) o.doel = null;
+    if(o.doel && birdyBinnenBereik(o, o.doel)){ const d = o.doel; if(d.type === 'birdy') startRuzie(o, d); else startPakken(o, d); }
+    return;
+  }
+  if(o.fase === 'pakken'){
+    const d = o.vast;
+    if(!d || d.fase !== 'gedragen'){ birdyKlaar(o); return; }
+    if(o.gebukt){   // (v1.96) in een lage gang: gebukt blijven, alleen even happen
+      const v = t - o.faseStart;
+      o.frame = v >= BIRDY_BUKT_PAK ? 8 : v >= BIRDY_BUKT_HAP ? BIRDY_HAP : 0;
+    } else {
+      o.frameTijd += dt;
+      while(o.frameTijd >= 1/BIRDY_PAK_FPS){ o.frameTijd -= 1/BIRDY_PAK_FPS; o.frame++; }
+    }
+    if(o.frame >= BIRDY_HAP && d.hapTijd == null){
+      d.hapTijd = t;
+      speel('birdypakt', { variatie: 0.05 });   // (v2.0) HAP
+      deeltjes(birdySnavel(o).x, birdySnavel(o).y, 6, { vMin: 15, vMax: 50, leven: 0.3, r: 1, fonkel: 0.6, kleur: 'rgb(255,200,90)' });
+    }
+    if(o.frame >= 8){ o.frame = 0; begin(o, 'mikken'); }
+    return;
+  }
+  if(o.fase === 'mikken'){
+    const d = o.vast;
+    if(!d || d.fase !== 'gedragen'){ birdyKlaar(o); return; }
+    const R = staat.richten && staat.richten.o === o ? staat.richten : null;
+    const w = R ? birdyWorp(o, R) : null;
+    if(w && !o.spantGehoord){ o.spantGehoord = true; speel('birdyspant', { variatie: 0.04 }); }   // (v2.0) hij spant zich op
+    if(w){ o.richting = w.richting; o.frame = o.gebukt ? 0 : Math.min(7, Math.round(w.kracht*7)); }   // hoe harder je trekt, hoe verder hij naar achteren leunt (niet in een lage gang)
+    else o.frame = 0;
+    return;
+  }
+  if(o.fase === 'gooien'){
+    if(o.gebukt){ const v = t - o.faseStart; o.frame = v >= BIRDY_BUKT_GOOI ? 8 : v >= BIRDY_BUKT_LOS ? BIRDY_LOS : 0; }   // (v1.96) gebukt: een kort zwiepje
+    else {
+      o.frameTijd += dt;
+      while(o.frameTijd >= 1/BIRDY_GOOI_FPS){ o.frameTijd -= 1/BIRDY_GOOI_FPS; o.frame++; }
+    }
+    const d = o.vast;
+    if(o.frame >= BIRDY_LOS && !o.losGelaten){
+      o.losGelaten = true;
+      if(d && d.fase === 'gedragen'){
+        const p = birdyLosPunt(o, o.richting);
+        d.drager = null; d.hapTijd = null; o.vast = null;
+        d.x = p.x; d.y = Math.min(p.y + hangVoeten(d), o.y - 1);
+        begin(d, 'geworpen'); d.vx = o.worpV.vx; d.vy = o.worpV.vy; d.topY = d.y; d.draai = 0;
+        if(Math.abs(d.vx) > 1) d.richting = d.vx > 0 ? 1 : -1;   // na de landing loopt hij verder in de richting van de worp
+        deeltjes(p.x, p.y, 8, { vMin: 20, vMax: 70, leven: 0.35, r: 1, fonkel: 0.6, kleur: 'rgb(255,226,120)' });
+      }
+    }
+    if(o.frame >= 8){ o.frame = 7; birdyKlaar(o); }
+    return;
+  }
+  if(o.fase === 'ruzie'){
+    const v = (t - o.ruzieStart)*o.ruzieFps;
+    o.frame = v < 0 ? 0 : Math.min(7, Math.floor(v));
+    if(v >= 8.6){
+      const ander = o.ruzieMet; o.ruzieMet = null;
+      birdyKlaar(o);
+      if(ander && Math.abs(ander.x - o.x) > 0.5) o.richting = o.x > ander.x ? 1 : -1;   // beledigd de andere kant op
+      else o.richting *= -1;
+    }
+    return;
+  }
+  if(o.fase === 'kijken'){
+    o.frameTijd += dt;
+    while(o.frameTijd >= 1/BIRDY_KIJK_FPS){ o.frameTijd -= 1/BIRDY_KIJK_FPS; o.frame++; }
+    const laatste = o.kijkGebukt ? 6 : 8;   // in een lage gang komt hij niet helemaal overeind (anders stoot hij zijn kop)
+    if(o.frame >= laatste){
+      o.frame = 0; begin(o, 'lopen'); o.frameTijd = 0; o.gebukt = o.kijkGebukt;
+      o.ijsDraai = true; draaiOm(o); o.ijsDraai = false;
+    } else o.frame = Math.min(o.frame, laatste - 1);
+  }
+}
+
+// ---- door de lucht: de geworpen o ----
+function geworpenStap(o, dt){
+  const fh = fhVan(o);
+  let rest = dt;
+  while(rest > 0){
+    const h = Math.min(rest, 1/240); rest -= h;
+    o.vy = Math.min(MAX_VALSNELHEID, o.vy + ZWAARTEKRACHT*h);
+    const nx = o.x + o.vx*h, ny = o.y + o.vy*h;
+    // opzij tegen een muur: pannenkoek
+    const oud = Math.floor(o.x/BLOK), nieuw = Math.floor(nx/BLOK);
+    if(nieuw !== oud) for(let r = Math.floor((o.y - 1)/BLOK); r >= Math.floor((o.y - fh + 2)/BLOK); r--) if(vast(nieuw, r)){ pannenkoek(o, o.vx > 0 ? 1 : -1, nieuw); return; }
+    o.x = nx;
+    if(o.vy < 0){
+      const kop = Math.floor((ny - fh)/BLOK);
+      if(vast(Math.floor(o.x/BLOK), kop)){ pannenkoek(o, 0, kop); return; }   // tegen het plafond
+      o.y = ny; o.topY = Math.min(o.topY, o.y);
+    } else {
+      // op de hoed van een paddenstoel: wegkaatsen
+      for(const p of staat.paddenstoelen){
+        if(p.klaar == null) continue;
+        const top = p.y - HOED_TOP;
+        if(o.y <= top && ny >= top && Math.abs(o.x - p.x) < HOED_HALF){ o.y = top; kaats(o, p); return; }
+      }
+      const cx = Math.floor(o.x/BLOK);
+      for(let r = Math.floor(o.y/BLOK) + 1; r*BLOK <= ny; r++){
+        if(blokOp(cx, r) !== LEEG || vast(cx, r)){
+          // landen (of plons, of vuur): verder als een gewone val, maar met de speling van de worp
+          o.y = r*BLOK - 0.01; o.vx = 0;
+          begin(o, 'vallen'); o.valStart = o.topY + (BIRDY_SPELING - 1)*MAX_VAL;
+          return;
+        }
+      }
+      o.y = ny;
+    }
+    if(o.y > level.H + 60){ begin(o, 'weg'); staat.af++; return; }
+  }
+  o.draai = (o.draai || 0) + (o.vx >= 0 ? 1 : -1)*dt*9;   // draaiend door de lucht
+}
+// tegen een muur (kant = 1 rechts, -1 links) of het plafond (kant = 0): even plat als een pannenkoek
+function pannenkoek(o, kant, kolOfRij){
+  begin(o, 'pannenkoek'); o.pkKant = kant; o.vx = 0; o.vy = 0;
+  const fh = fhVan(o);
+  if(kant) { const half = fh*CELL_W/CELL_H*0.25/2 + 0.5; o.x = kant > 0 ? kolOfRij*BLOK - half : (kolOfRij + 1)*BLOK + half; o.richting = -kant; }   // (v1.97) plat tégen de rand, niet erin
+  else o.y = (kolOfRij + 1)*BLOK + fh*0.35;
+  deeltjes(kant ? o.x + kant*2 : o.x, kant ? o.y - fh*0.5 : o.y - fh*0.45, 12, { vMin: 15, vMax: 65, leven: 0.45, r: 1.2, fonkel: 0.6, kleur: 'rgb(255,240,200)' });
+  staat.krakken.push({ x: o.x - kant*8, y: o.y - fh*(kant ? 0.95 : 0.2), start: staat.tijd, tekst: 'PLETS!' });   // (v1.96)
+}
+function pannenkoekStap(o, dt){
+  if(o.pkKant && staat.tijd - o.faseStart > 0.25 && !vast(Math.floor(o.x/BLOK), Math.floor((o.y + 1)/BLOK))) o.y += PANNENKOEK_ZAK*dt;   // langzaam omlaag glijden
+  if(staat.tijd - o.faseStart < PANNENKOEK_DUUR) return;
+  begin(o, 'vallen'); o.vx = 0; o.vy = 0; o.valStart = o.y;   // vanaf hier gelden de gewone valregels
+}
+
+// ---- tekenen ----
+// een o die in de snavel hangt (of door de lucht vliegt): de 'opgepakt'-reeks van zijn figuur
+function tekenHangend(o){
+  const r = hangReeks(o); if(!r.img.complete || !r.img.naturalWidth) return;
+  const k = fhVan(o)/CELL_H, t = staat.tijd, beeld = Math.floor(t*6 + (o.geboren || 0)*3) % 4;
+  ctx.save();
+  if(o.fase === 'geworpen'){
+    const midden = (r.celH*0.5 - r.ankerY)*k;
+    ctx.translate(o.x, o.y - hangVoeten(o) + midden); ctx.rotate(o.draai || 0);
+    ctx.scale(o.richting < 0 ? -k : k, k);
+    ctx.drawImage(r.img, beeld*r.cel, 0, r.cel, r.celH, -r.ankerX, -r.celH*0.5, r.cel, r.celH);
+  } else {
+    ctx.translate(o.x, o.y - hangVoeten(o)); ctx.scale(o.richting < 0 ? -k : k, k);
+    ctx.drawImage(r.img, beeld*r.cel, 0, r.cel, r.celH, -r.ankerX, -r.ankerY, r.cel, r.celH);
+  }
+  ctx.restore();
+}
+// de gekozen Birdy: zijn bereik op de grond; het doelwit: een paars pijltje boven zijn hoofd;
+// een Birdy met iets in zijn snavel: een gouden ringetje (pak mij vast!)
+function tekenBirdyHulp(){
+  const t = staat.tijd;
+  ctx.save();
+  const b = staat.birdyKeuze;
+  if(b && b.fase === 'wachten'){
+    const y = b.y + (zachtOppervlak(b.x, b.y) - b.y), pul = 0.5 + 0.5*Math.sin(t*5);
+    ctx.fillStyle = `rgba(190,120,255,${0.16 + 0.08*pul})`;
+    ctx.beginPath(); ctx.ellipse(b.x, y - 1, BIRDY_BEREIK, 4.5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = `rgba(215,160,255,${0.7 + 0.3*pul})`; ctx.lineWidth = 1.4; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.ellipse(b.x, y - 1, BIRDY_BEREIK, 4.5, 0, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+  }
+  for(const o of staat.oelies){
+    if(o.type !== 'birdy') continue;
+    if(o.fase === 'wachten' && o.doel && staat.oelies.includes(o.doel)){
+      const d = o.doel, ax = d.x, ay = d.y - fhVan(d) - 7 + Math.sin(t*6)*1.5;
+      ctx.beginPath(); ctx.moveTo(ax - 5, ay - 6); ctx.lineTo(ax + 5, ay - 6); ctx.lineTo(ax, ay); ctx.closePath();
+      ctx.fillStyle = CONTRAST.aan ? CONTRAST_KLEUR.ring : 'rgb(196,120,255)'; ctx.strokeStyle = 'rgba(40,10,60,.85)'; ctx.lineWidth = 1.2;
+      ctx.fill(); ctx.stroke();
+    }
+    if(o.fase === 'mikken' && !(staat.richten && staat.richten.o === o)){
+      const pul = 0.5 + 0.5*Math.sin(t*4), r = 9 + pul*2, cy = o.y - fhVan(o)*0.5;
+      ctx.strokeStyle = `rgba(255,214,90,${0.45 + 0.35*pul})`; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(o.x, cy, r, 0, Math.PI*2); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+// de baan van de worp alvast laten zien (zelfde natuurkunde als echt), met de plek waar hij uitkomt
+function voorspelWorp(x, y, vx, vy, fh){
+  const punten = [];
+  for(let i = 0; i < 900; i++){
+    const h = 1/120;
+    vy = Math.min(MAX_VALSNELHEID, vy + ZWAARTEKRACHT*h);
+    const nx = x + vx*h, ny = y + vy*h, oud = Math.floor(x/BLOK), nieuw = Math.floor(nx/BLOK);
+    if(nieuw !== oud) for(let r = Math.floor((y - 1)/BLOK); r >= Math.floor((y - fh + 2)/BLOK); r--) if(vast(nieuw, r)) return { punten, soort: 'muur', x, y: y - fh*0.5 };
+    x = nx;
+    if(vy < 0){ if(vast(Math.floor(x/BLOK), Math.floor((ny - fh)/BLOK))) return { punten, soort: 'muur', x, y: y - fh }; y = ny; }
+    else {
+      const cx = Math.floor(x/BLOK);
+      for(let r = Math.floor(y/BLOK) + 1; r*BLOK <= ny; r++){
+        const s = blokOp(cx, r);
+        if(s === WATER || s === VUUR) return { punten, soort: 'nat', x, y: r*BLOK };
+        if(s !== LEEG || vast(cx, r)) return { punten, soort: 'land', x, y: r*BLOK };
+      }
+      y = ny;
+    }
+    if(i % 3 === 0) punten.push([x, y - fh*0.5]);
+    if(x < 0 || x > level.B || y > level.H + 20) return { punten, soort: 'weg', x, y };
+  }
+  return { punten, soort: 'weg', x, y };
+}
+function tekenBirdyRichter(){
+  const R = staat.richten; if(!R || !R.p || !staat.oelies.includes(R.o) || R.o.type !== 'birdy' || R.o.fase !== 'mikken') return;
+  const o = R.o, d = o.vast, cx = o.x, cy = o.y - fhVan(o)*0.5;
+  ctx.save(); ctx.lineCap = 'round';
+  // het elastiekje naar de vinger
+  ctx.strokeStyle = 'rgba(255,214,90,.55)'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(R.p.x, R.p.y); ctx.stroke();
+  ctx.setLineDash([]); ctx.fillStyle = 'rgba(255,214,90,.7)'; ctx.beginPath(); ctx.arc(R.p.x, R.p.y, 2.5, 0, Math.PI*2); ctx.fill();
+  const w = birdyWorp(o, R);
+  if(w && d){
+    const p = birdyLosPunt(o, w.richting), fh = fhVan(d), voet = Math.min(p.y + hangVoeten(d), o.y - 1);
+    const baan = voorspelWorp(p.x, voet, w.vx, w.vy, fh);
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    baan.punten.forEach(([x, y], i) => { if(i % 2) return; ctx.beginPath(); ctx.arc(x, y, 1.3, 0, Math.PI*2); ctx.fill(); });
+    ctx.lineWidth = 1.6;
+    if(baan.soort === 'land'){ ctx.strokeStyle = 'rgba(120,240,140,.95)'; ctx.beginPath(); ctx.arc(baan.x, baan.y - 2, 4.5, 0, Math.PI*2); ctx.stroke(); }
+    else if(baan.soort === 'muur'){   // daar wordt het een pannenkoek: een sterretje
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.beginPath();
+      for(let i = 0; i < 4; i++){ const a = i*Math.PI/4; ctx.moveTo(baan.x - Math.cos(a)*4, baan.y - Math.sin(a)*4); ctx.lineTo(baan.x + Math.cos(a)*4, baan.y + Math.sin(a)*4); }
+      ctx.stroke();
+    } else if(baan.soort === 'nat'){   // water of vuur: een kruisje
+      ctx.strokeStyle = 'rgba(255,140,130,.95)'; ctx.beginPath();
+      ctx.moveTo(baan.x - 3.5, baan.y - 5.5); ctx.lineTo(baan.x + 3.5, baan.y + 1.5); ctx.moveTo(baan.x + 3.5, baan.y - 5.5); ctx.lineTo(baan.x - 3.5, baan.y + 1.5); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 function verander(o, type){
   if(!(staat.voorraad[type] > 0)) return false;
   if(o.type !== 'blauwdruk' || o.fase !== 'lopen') return false;
@@ -4612,13 +5154,14 @@ function verander(o, type){
   if(type === 'balloony') startBallon(o);
   if(type === 'bomby') startBomby(o);   // meteen de bom neerzetten (of weigeren, bij het hondje)
   if(type === 'roby') startRoby(o);     // opstijgen en laag gaan vliegen
+  if(type === 'birdy') startBirdy(o);   // (v1.94) blijft staan en wacht op een doelwit
   bouwTypebalk();
   return true;
 }
 
 // (v1.59) zo ver (in spelpixels) moet het midden van een o buiten het veld zijn voor hij weg is: dan is hij helemaal uit beeld
 const RAND_WEG = FIGUUR_HOOGTE*1.2;
-const RAND_UITGEZONDERD = ['weg', 'dood', 'binnen', 'springen', 'opzuigen', 'verschijnen', 'opblazen', 'stijgen', 'zweven'];
+const RAND_UITGEZONDERD = ['weg', 'dood', 'binnen', 'springen', 'opzuigen', 'verschijnen', 'opblazen', 'stijgen', 'zweven', 'gedragen'];
 function werkBij(dt){
   staat.tijd += dt;
   if(staat.pak) pakBijwerken();   // (v1.57) ingedrukt houden = vastpakken
@@ -4657,13 +5200,16 @@ function werkBij(dt){
       if(o.fase === 'kabel') o.aanKabel = null;
       begin(o, 'weg'); staat.af++; continue;
     }
-    if((o.haak || (staat.richten && staat.richten.o === o)) && !HOOKY_FASEN.includes(o.fase)) hookyKwijt(o);   // (v1.32)
+    if(o.type === 'hooky' && (o.haak || (staat.richten && staat.richten.o === o)) && !HOOKY_FASEN.includes(o.fase)) hookyKwijt(o);   // (v1.32)
     if(o.fase === 'verschijnen'){ if(t - o.geboren >= VUL_DUUR){ begin(o,'vallen'); o.valStart = o.y; } continue; }
     if(o.fase === 'opzuigen'){ zuigStap(o, t); continue; }
+    if(o.fase === 'gedragen'){ gedragenStap(o); continue; }        // (v1.94) hangt in de snavel van Birdy
+    if(o.fase === 'pannenkoek'){ pannenkoekStap(o, dt); continue; }    // (v1.94) tegen een muur of plafond gegooid
     if(isRoby(o)){ robyStap(o, dt, snelheid); continue; }   // Roby: vliegen, boren en naar de wolk
     if(!o.bevroren && VLAM_FASEN.includes(o.fase) && lijfInVlam(o)){ gaatDood(o, 'roet'); continue; }   // in de vlam
     // wie de wolk raakt (vallend, weggekaatst, glijdend of lopend), wordt opgezogen
-    if((o.fase === 'vallen' || o.fase === 'glijden' || o.fase === 'lopen' || o.fase === 'kabel') && staat.vliegStart === null && raaktWolk(o, wolk(t))){ if(o.fase === 'kabel') o.aanKabel = null; startOpzuigen(o, wolk(t)); continue; }
+    if((o.fase === 'vallen' || o.fase === 'glijden' || o.fase === 'lopen' || o.fase === 'kabel' || o.fase === 'geworpen') && staat.vliegStart === null && raaktWolk(o, wolk(t))){ if(o.fase === 'kabel') o.aanKabel = null; startOpzuigen(o, wolk(t)); continue; }
+    if(o.fase === 'geworpen'){ geworpenStap(o, dt); continue; }    // (v1.94) door Birdy weggezwierd
     if(o.fase === 'kabel'){ kabelStap(o, dt); continue; }                                         // (v1.33) glijden langs de kabelbaan
     if((o.fase === 'lopen' || o.fase === 'vallen') && staat.kabels.length && kabelPak(o)) continue;   // (v1.33) over de haak lopen: touw pakken
     if(o.fase === 'vallen'){ pakParachute(o); valStap(o, dt);
@@ -4690,6 +5236,7 @@ function werkBij(dt){
       }
       if(t - o.faseStart >= (o.doodSoort === 'pletter' ? PLETTER_DUUR : o.doodSoort === 'plons' ? PLONS_DUUR : o.doodSoort === 'leeglopen' ? LEEG_DUUR : o.doodSoort === 'slinger' ? SLINGER_DUUR : DOOD_DUUR)) o.fase = 'weg'; continue; }
     if(isHooky(o)){ hookyStap(o, dt); continue; }   // (v1.32) Hooky: mikken, gooien, trekken, oprollen
+    if(isBirdy(o)){ birdyStap(o, dt); continue; }   // (v1.94) Birdy: wachten, pakken, mikken, gooien, ruzie, kijken
     if(o.fase === 'leggen'){ leggenStap(o); continue; }
     if(o.fase === 'weigeren'){ weigerenStap(o); continue; }
     if(o.fase === 'bouwen'){ bouwStap(o, dt, per); continue; }
@@ -4718,17 +5265,54 @@ function werkBij(dt){
       // (v1.54) op ijs aan het remmen voor een muur: even stilstaan in zijn glijhouding, met wat ijsgruis
       if(o.ijsRem){
         if(o.ijsRemStart === o.faseStart && t < o.ijsRem){
+          o.frame = ijsGlijBeeld(o); o.ijsGlijdt = true;   // (v1.89) remmen in de glijhouding
           if(Math.random() < dt*30) deeltjes(o.x + o.richting*6, o.y - 1, 1, { hoek: -Math.PI/2 - o.richting*0.8, spreiding: 0.8, vMin: 20, vMax: 60, zw: 300, leven: 0.3, r: 0.8, fonkel: 0.5, kleur: 'rgb(240,250,250)', gloed: false });
           continue;
         }
         const nog = o.ijsRemStart === o.faseStart; o.ijsRem = 0;
         if(nog){ o.ijsDraai = true; draaiOm(o); o.ijsDraai = false; }
       }
-      const sn = isIjs(Math.floor(o.x/BLOK), Math.round(o.y/BLOK)) ? snelheid*IJS_SNEL : snelheid;   // (v1.54) glad: dubbel tempo
-      o.frameTijd += dt;
-      while(o.frameTijd >= per){ o.frameTijd -= per; o.frame = (o.frame+1) % LOOP_FRAMES; }
+      // (v1.89) glijden op ijs: de vaart (o.ijsF) bijhouden
+      if(o.ijsFase !== o.faseStart){ o.ijsFase = o.faseStart; o.ijsF = 1; o.ijsTerug = false; o.ijsKlim = 0; o.ijsKlimX = null; }
+      const opIjs = isIjs(Math.floor(o.x/BLOK), Math.round(o.y/BLOK));
+      if(opIjs){
+        if(o.ijsTerug) o.ijsF = Math.max(0, o.ijsF - IJS_UIT_REM*dt);                       // achteruit uitglijden
+        else if(o.ijsF < IJS_SNEL) o.ijsF = Math.min(IJS_SNEL, o.ijsF + IJS_HERSTEL*dt);   // op gang komen
+        else o.ijsF = Math.max(IJS_SNEL, o.ijsF - IJS_UITLOOP*dt);                         // vaart loopt langzaam weg
+      } else if(o.ijsF > 1) o.ijsF = Math.max(1, o.ijsF - GROND_REM*dt);                  // van het ijs af: afremmen
+      else o.ijsF = 1;
+      if(o.ijsTerug && (o.ijsF < 0.35 || !opIjs)){ o.ijsTerug = false; o.ijsF = 1; }       // uitgegleden: nu de andere kant op lopen
+      o.ijsGlijdt = o.ijsTerug || o.ijsF >= (opIjs ? IJS_GLIJ_VANAF : 1.6);
+      const sn = snelheid*Math.max(o.ijsF, o.ijsTerug ? 0.35 : 0.5);
+      if(o.ijsGlijdt){
+        o.frame = ijsGlijBeeld(o);
+        if(opIjs && Math.random() < dt*18) deeltjes(o.x - o.richting*4, o.y - 1, 1, { hoek: -Math.PI/2 - o.richting*0.9, spreiding: 0.7, vMin: 15, vMax: 45, zw: 300, leven: 0.3, r: 0.8, fonkel: 0.5, kleur: 'rgb(240,250,250)', gloed: false });
+      } else {
+        o.frameTijd += dt;
+        while(o.frameTijd >= per){ o.frameTijd -= per; o.frame = (o.frame+1) % LOOP_FRAMES; }
+      }
       if(o.type === 'rocky' && !o.hapOp && rockyKijkt(o, dt, sn)) continue;   // Rocky komt iets tegen: eten (of KRAK)
+      if(o.type === 'birdy' && birdyBukken(o)) continue;   // (v1.94) lage gang: nek buigen (of weer rechtop); (v1.97) kop bij de muur: omdraaien
+      const yVoor = o.y;
       loopStap(o, dt, sn);
+      if(o.fase === 'lopen' && opIjs && o.y !== yVoor){
+        const blokjes = (o.y - yVoor)/BLOK;   // positief = omlaag
+        if(blokjes > 0){ o.ijsF = Math.min(IJS_MAX, o.ijsF + IJS_BERGAF*blokjes); o.ijsKlim = 0; }
+        else if(!isIjs(Math.floor(o.x/BLOK), Math.round(o.y/BLOK))){}   // (v1.90) omhoog op iets anders dan ijs (een kist, een trede): dat lukt gewoon
+        else if(o.ijsTerug) o.ijsF = Math.max(0, o.ijsF + IJS_BERGOP*blokjes);
+        else {   // (v1.92) bergop op ijs: tellen hoe hoog hij achter elkaar klimt
+          if(o.ijsKlimX == null || Math.abs(o.x - o.ijsKlimX) > IJS_KLIM_VERGEET*BLOK) o.ijsKlim = 0;
+          const mag = IJS_KLIM_VRIJ + Math.max(0, o.ijsF - IJS_SNEL)*IJS_KLIM_VAART;
+          o.ijsKlim = (o.ijsKlim || 0) - blokjes; o.ijsKlimX = o.x;
+          o.ijsF = Math.max(0.8, o.ijsF + IJS_BERGOP*0.5*blokjes);   // klimmen kost wel wat vaart
+          if(o.ijsKlim > mag){   // te hoog: hij glijdt terug (en kijkt nog naar boven)
+            o.ijsKlim = 0; o.ijsTerug = true; o.ijsF = 0.8; o.richting *= -1;
+            o.draaiX = o.x; o.stapX = null; o.opX = null; o.keren = (o.keren || 0) + 1;
+          }
+        }
+      }
+      // met vaart over een rand: hij vliegt een stukje naar voren
+      if(o.fase === 'vallen' && o.faseStart === staat.tijd && (o.ijsF || 1) > 1.4) o.vx = o.richting*snelheid*o.ijsF*0.8;
       pakParachute(o);
       if(o.fase !== 'lopen') continue;
       if(bijPaddenstoel(o)) continue;
@@ -4738,6 +5322,7 @@ function werkBij(dt){
     }
   }
   staat.oelies = staat.oelies.filter(o => o.fase !== 'binnen' && o.fase !== 'weg' && o.fase !== 'paddenstoel');
+  if(staat.birdyKeuze && (staat.birdyKeuze.fase !== 'wachten' || !staat.oelies.includes(staat.birdyKeuze))) staat.birdyKeuze = null;   // (v1.94)
   for(const h of level.objecten) if(h.soort === 'hond') hondStap(h, t);
   for(const p of staat.paddenstoelen) if(p.klaar == null && (t - p.start)*GROEI_FPS >= 6) p.klaar = t;
   for(const k of staat.kussens) kussenStap(k, dt);
@@ -4922,6 +5507,7 @@ function tekenOelie(o){
   if(o.fase === 'draad' || o.fase === 'verdwaald') return; // onder de grond: alleen de draad is te zien
   if(o.fase === 'kabel') return;   // (v1.33) die tekent tekenKabelHangers, over het touw heen
   if(o.type === 'roby'){ tekenRoby(o); return; }
+  if((o.fase === 'gedragen' && o.hapTijd != null) || o.fase === 'geworpen'){ ctx.save(); ctx.globalAlpha = Math.max(0, alpha); tekenHangend(o); ctx.restore(); return; }   // (v1.94)
   if(o.fase === 'dood' && o.doodSoort === 'leeglopen'){ tekenLeeglopen(o); return; }
   if(o.type === 'balloony' && tekenBalloony(o, alpha)) return;
   let lift = 0;
@@ -4930,6 +5516,12 @@ function tekenOelie(o){
   if(o.fase === 'veren'){ const vv = veerVorm((t - o.faseStart)/VEER_DUUR); lift = vv.lift; sx = vv.sx; sy = vv.sy; }
   if(o.fase === 'opspringen') sx = Math.cos((t - o.faseStart)/OPSPRING_DUUR*Math.PI*4);
   if(o.fase === 'landen'){ const v = (t - o.faseStart)/LANDING_DUUR; sy = 1 - 0.12*Math.sin(v*Math.PI); sx = 1 + 0.08*Math.sin(v*Math.PI); }
+  let pkDx = 0;
+  if(o.fase === 'pannenkoek'){   // (v1.94) plat tegen de muur of het plafond
+    const v = Math.min(1, (t - o.faseStart)/0.08);
+    if(o.pkKant){ sx = 1 - 0.75*v; sy = 1 + 0.2*v; }   // (v1.96) platter; (v1.97) niet meer verschuiven: hij plakt tegen de rand
+    else { sy = 1 - 0.65*v; sx = 1 + 0.4*v; }
+  }
   // op een flauwe helling: de voeten netjes op het schuine vlak (de trapjes eronder zie je niet)
   let opHelling = false;
   if(o.fase === 'lopen' || isHooky(o)){
@@ -4945,17 +5537,19 @@ function tekenOelie(o){
     ctx.beginPath(); ctx.rect(o.x - fh*3, grens - fh*6, fh*6, fh*6); ctx.clip();
   }
   ctx.globalAlpha = Math.max(0, alpha);
-  ctx.translate(Math.round(o.x), Math.round(o.y + dy - lift) + 1);
+  ctx.translate(Math.round(o.x + pkDx), Math.round(o.y + dy - lift) + 1);
   if(o.fase === 'springen' || o.fase === 'opzuigen' || (o.fase === 'dood' && o.doodSoort === 'slinger')){ ctx.translate(0,-fh/2); ctx.rotate(draai); ctx.translate(0,fh/2); }
   if(o.fase === 'glijden'){ const m = objectMaat(o.helling); ctx.rotate(o.richting*Math.atan2(m.h, m.b)*0.35); }
   if(o.fase === 'dood' && o.doodSoort === 'plons'){
     // alleen het deel boven water laten zien
     ctx.beginPath(); ctx.rect(-fw, -fh*2, fw*2, fh*2 - dy); ctx.clip();
   }
-  ctx.scale(o.richting*sx, sy);
+  if(o.fase === 'lopen' && o.ijsGlijdt){ ctx.translate(0, -2); ctx.rotate(-o.richting*0.12); ctx.translate(0, 2); }   // (v1.89) glijden: een tikje achterover
+  ctx.scale((o.fase === 'lopen' && o.ijsTerug ? -1 : 1)*o.richting*sx, sy);   // (v1.89) terugglijden: hij kijkt nog naar boven
   if(filter !== 'none') ctx.filter = filter;
-  const r = reeks(o), rw = fh*r.cel/CELL_H, rh = fh*r.celH/CELL_H;
-  ctx.drawImage(CONTRAST.aan && r === REEKSEN.blauwdruk ? witteVersie(r.img) : r.img, o.frame*r.cel,0,r.cel,r.celH, -r.anker*fh/CELL_H, -rh, rw, rh);
+  const r = reeks(o), k = r.schaal || fh/CELL_H, rw = r.cel*k, rh = r.celH*k;   // (v1.94) Birdy heeft zijn eigen schaal en voethoogte
+  const beeld = birdyGebuktBezig(o) ? 0 : o.frame;   // (v1.96) gebukt pakken/mikken/gooien: stilstaand bukt-beeldje
+  ctx.drawImage(CONTRAST.aan && r === REEKSEN.blauwdruk ? witteVersie(r.img) : r.img, beeld*r.cel,0,r.cel,r.celH, -r.anker*k, -(r.ankerY ?? r.celH)*k, rw, rh);
   ctx.restore();
   if(o.fase === 'krak') tekenSterretjes(o);
 }
@@ -5029,6 +5623,17 @@ function tekenKnallen(){
   }
 }
 function reeks(o){
+  if(o.type === 'birdy'){   // (v1.94)
+    switch(o.fase){
+      case 'wachten': return o.gebukt ? BIRDY.bukt : BIRDY.wacht;
+      case 'pakken': return o.gebukt ? BIRDY.bukt : BIRDY.pakt;   // (v1.96) in een lage gang: gebukt
+      case 'mikken': return o.gebukt ? BIRDY.bukt : BIRDY.mikt;
+      case 'gooien': return o.gebukt ? BIRDY.bukt : BIRDY.gooit;
+      case 'ruzie': return BIRDY.ruzie;
+      case 'kijken': return BIRDY.kijkt;
+    }
+    return o.gebukt ? BIRDY.bukt : BIRDY.loop;
+  }
   if(o.type === 'buildy') return o.fase === 'bouwen' ? REEKSEN.bouwen : REEKSEN.buildy;
   if(o.type === 'balloony') return { img: BL_LOOP.img, cel: BL_LOOP.cel, celH: BL_LOOP.celH, anker: BL_LOOP.ankerX };
   if(o.type === 'fungy') return (o.fase === 'duiken' || o.fase === 'opspringen' || o.fase === 'landen') ? REEKSEN.duiken : REEKSEN.fungy;
@@ -5174,6 +5779,7 @@ function tekenUitspringers(){
     else if(u.type === 'rocky'){ const r = REEKSEN.rocky, f = fh*ROCKY_MAAT, bw = f*r.cel/CELL_H, bh = f*r.celH/CELL_H; ctx.drawImage(r.img, 3*r.cel, 0, r.cel, r.celH, -bw/2, -bh/2, bw, bh); }
     else if(u.type === 'roby'){ tekenRobyFiguur(ctx, 0, fh*0.45, 0, 1, 0, 0, Math.floor(t*16) % 8, fh/48); }
     else if(u.type === 'bomby'){ const r = REEKSEN.bombyLeeg, bw = fh*r.cel/CELL_H, bh = fh*r.celH/CELL_H; ctx.drawImage(r.img, 3*r.cel, 0, r.cel, r.celH, -bw/2, -bh/2, bw, bh); }
+    else if(u.type === 'birdy'){ const r = BIRDY.loop, m = fh*1.45/r.celH; ctx.drawImage(r.img, 3*r.cel, 0, r.cel, r.celH, -r.anker*m, -r.celH*m*0.55, r.cel*m, r.celH*m); }   // (v1.94)
     else if(u.type === 'hooky'){ const r = REEKSEN.hooky, bw = fh*r.cel/CELL_H, bh = fh*r.celH/CELL_H; ctx.drawImage(r.img, 3*r.cel, 0, r.cel, r.celH, -bw/2, -bh/2, bw, bh); }
     else if(u.type === 'buildy'){ const bw = fh*REEKSEN.buildy.cel/CELL_H; ctx.drawImage(buildyLoopImg, 3*REEKSEN.buildy.cel, 0, REEKSEN.buildy.cel, CELL_H, -bw/2, -fh/2, bw, fh); }
     else ctx.drawImage(gekleurd[u.kleur] || loopImg, -fw/2, -fh/2, fw, fh);
@@ -5221,6 +5827,8 @@ function tekenBladzijdeRanden(){
   }
 }
 
+// (v1.94) een o in de snavel van Birdy wordt na de andere o's getekend: zo zie je altijd wie hij vasthoudt
+function tekenVolgorde(){ const g = staat.oelies.filter(o => o.fase === 'gedragen'); return g.length ? staat.oelies.filter(o => o.fase !== 'gedragen').concat(g) : staat.oelies; }
 function teken(){
   meetStart();
   const P = METER.aan ? METER.proef : 0;   // (v1.22) proefstand van de snelheidsmeter: een onderdeel overslaan
@@ -5276,9 +5884,9 @@ function teken(){
   if(P !== 4){
     if(CONTRAST.aan){   // (v1.49) hoog contrast: elke o met een gele gloed en een donkere rand, als een sticker
       const gl = beeld.dpr*beeld.schaal;
-      ctx.save(); ctx.shadowColor = CONTRAST_KLEUR.gloed; ctx.shadowBlur = 10*gl; for(const o of staat.oelies) tekenOelie(o); for(const o of staat.oelies) tekenOelie(o); ctx.restore();
-      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 1.6*gl; for(const o of staat.oelies) tekenOelie(o); ctx.restore();
-    } else for(const o of staat.oelies) tekenOelie(o);
+      ctx.save(); ctx.shadowColor = CONTRAST_KLEUR.gloed; ctx.shadowBlur = 10*gl; for(const o of tekenVolgorde()) tekenOelie(o); for(const o of tekenVolgorde()) tekenOelie(o); ctx.restore();
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 1.6*gl; for(const o of tekenVolgorde()) tekenOelie(o); ctx.restore();
+    } else for(const o of tekenVolgorde()) tekenOelie(o);
   }
   tekenHaken();   // (v1.32) de lijn en de haak van Hooky
   tekenKabelHangers();   // (v1.33) wie langs de kabelbaan glijdt
@@ -5291,8 +5899,10 @@ function teken(){
   tekenGum();
   tekenRichtkader();
   tekenPak();   // (v1.57)
+  tekenBirdyHulp();   // (v1.94)
   tekenRobyRichter();
   tekenHookyRichter();
+  tekenBirdyRichter();   // (v1.94)
   tekenSchets();
   tekenPotlood();
   if(CONTRAST.aan && staat.getekend < level.aantal) tekenContrastRing('potlood');
@@ -5702,8 +6312,8 @@ document.querySelectorAll('.tel').forEach(t => t.addEventListener('pointerdown',
   t.classList.add('toon'); clearTimeout(t._uit); t._uit = setTimeout(() => t.classList.remove('toon'), 2200);
 }));
 // ---- de balk met figuurtypes ----
-const TYPE_IKONEN = { buildy: BUILDY_LOOP_SRC, fungy: FUNGY_LOOP_SRC, balloony: BALLOONY_LOOP_SRC, bomby: BOMBY_LOOP_SRC, rocky: ROCKY_IKOON, roby: ROBY_IKOON, hooky: HOOKY_IKOON };
-const LOS_IKOON = { rocky: true, roby: true, hooky: true };   // één los plaatje in plaats van het eerste beeldje van een loopreeks
+const TYPE_IKONEN = { buildy: BUILDY_LOOP_SRC, fungy: FUNGY_LOOP_SRC, balloony: BALLOONY_LOOP_SRC, bomby: BOMBY_LOOP_SRC, rocky: ROCKY_IKOON, roby: ROBY_IKOON, hooky: HOOKY_IKOON, birdy: BIRDY_IKOON };
+const LOS_IKOON = { rocky: true, roby: true, hooky: true, birdy: true };   // één los plaatje in plaats van het eerste beeldje van een loopreeks
 // Figuren die nog niet in het spel zitten: alleen hun silhouet is te zien (plaatje wordt in de code zwart gemaakt)
 const KOMENDE_TYPEN = {};   // (v1.32) Wolly is geparkeerd; Hooky staat nu op zijn plek
 // alle vakjes, in vaste volgorde: eerst de figuren die al werken, daarna de komende
@@ -5733,6 +6343,7 @@ function bouwTypebalk(){
   $('speelveld').classList.toggle('richten', !!staat.keuze);
 }
 function kiesType(type){
+  staat.birdyKeuze = null;   // (v1.94) een figuur kiezen = niet meer een doelwit voor Birdy aanwijzen
   staat.keuze = (staat.keuze === type || !(staat.voorraad[type] > 0)) ? null : type;
   bouwTypebalk();
 }
@@ -5749,6 +6360,9 @@ const VINGER_RUIMTE = 1.5;  // met een vinger of pen is het klikgebied anderhalf
 let klikFactor = 1;         // 1 bij de muis, VINGER_RUIMTE bij aanraken
 // doet klikken op deze oelieboelie op dit moment iets?
 function klikbaar(o){
+  if(o.type === 'birdy' && (o.fase === 'wachten' || o.fase === 'mikken')) return true;   // (v1.94) Birdy kiezen, of vastpakken om te gooien
+  if(staat.birdyKeuze && o !== staat.birdyKeuze && birdyGrijpbaar(o)) return true;     // (v1.94) een doelwit voor de gekozen Birdy
+  if(o.type !== 'birdy' && birdyDieKanPakken(o)) return true;                          // (v1.98) in het bereik van een wachtende Birdy
   return o.fase === 'bouwen'                                           // bouwende Buildy: stoppen
     || (staat.keuze && o.type === 'blauwdruk' && o.fase === 'lopen')  // figuur gekozen: veranderen
     || (o.type === 'fungy' && o.fase === 'lopen')                     // Fungy: de grond in
@@ -5763,11 +6377,20 @@ const inBallon = o => o.type === 'balloony' && (o.fase === 'opblazen' || o.fase 
 // (v1.79) Een o die al een figuur is en op een klik wacht (Fungy, Bomby, Hooky, bouwende Buildy, etende Rocky,
 // Balloony) gaat voor op een blauwdruk-o, ook als die blauwdruk dichter bij de muis staat. Zo maak je in een
 // kluitje niet per ongeluk een nieuw figuur als je je eigen figuur wilde aanklikken.
+// (v1.95) Is er een Birdy gekozen, dan gaat een doelwit vóór Birdy zelf (die heeft een groot klikgebied en
+// staat midden in zijn eigen bereik). Alleen als er geen doelwit onder de muis is, telt een tik op Birdy (= niet meer kiezen).
+// (v1.98) Ook zonder gekozen Birdy: een o in het bereik van een wachtende Birdy gaat vóór die Birdy zelf.
 function oelieOp(p){
+  const k = staat.birdyKeuze && staat.oelies.includes(staat.birdyKeuze) ? staat.birdyKeuze : null;
+  const doel = oelieOpZoek(p, o => k ? o !== k : (!(o.type === 'birdy' && o.fase === 'wachten') && !!birdyDieKanPakken(o)), true);
+  if(doel) return doel;
+  return oelieOpZoek(p, null, false);
+}
+function oelieOpZoek(p, mag, gewoonDichtst){
   let beste = null, afstand = 1e9;      // de dichtstbijzijnde blauwdruk-o
   let besteF = null, afstandF = 1e9;    // de dichtstbijzijnde o die al een figuur is
   for(const o of staat.oelies){
-    if(!klikbaar(o)) continue;
+    if(!klikbaar(o) || (mag && !mag(o))) continue;
     if(inBallon(o)){
       // de hele ballon is klikbaar
       const cx = o.x + BALLON_HUID_DX*ballonKant(o);
@@ -5779,13 +6402,13 @@ function oelieOp(p){
     }
     // ruim klikgebied: anderhalf keer zo breed als de o en wat ruimer boven en onder,
     // want de o's lopen door terwijl je mikt
-    const fo = fhVan(o), w = fo*KLIK_RUIMTE*klikFactor;
+    const fo = fhVan(o), w = (o.type === 'birdy' ? FIGUUR_HOOGTE : fo)*KLIK_RUIMTE*klikFactor;   // (v1.95) Birdy is lang maar niet breed
     const a = Math.hypot(p.x - o.x, p.y - (o.y - fo/2));
     const binnenVak = !(p.x < o.x - w || p.x > o.x + w || p.y < o.y - fo - 12*klikFactor || p.y > o.y + 10*klikFactor);
     const vlakbij = a < FIGUUR_HOOGTE*KLIK_VANGNET*klikFactor;   // vangnet: net ernaast geklikt
     if(!binnenVak && !vlakbij) continue;
     // de oelieboelie die het dichtst bij de muis is (het stippelkader laat zien welke dat is)
-    if(o.type === 'blauwdruk'){ if(a < afstand){ afstand = a; beste = o; } }
+    if(o.type === 'blauwdruk' && !gewoonDichtst){ if(a < afstand){ afstand = a; beste = o; } }
     else if(a < afstandF){ afstandF = a; besteF = o; }
   }
   return besteF || beste;
@@ -5822,6 +6445,11 @@ function klikActie(p){
   const draad = draadOp(p);
   if(draad){ uitkomen(draad); staat.draadOnderMuis = null; return true; } // klik op de draad: Fungy springt eruit
   const o = oelieOp(p); if(!o) return false;
+  // (v1.94) Birdy: vastpakken om te gooien, kiezen (of weer los), en daarna een doelwit aanwijzen
+  if(o.type === 'birdy' && o.fase === 'mikken'){ startBirdyRichten(o); return true; }
+  if(o.type === 'birdy' && o.fase === 'wachten'){ staat.birdyKeuze = staat.birdyKeuze === o ? null : o; return true; }
+  if(staat.birdyKeuze && o !== staat.birdyKeuze && birdyGrijpbaar(o)){ birdyKies(staat.birdyKeuze, o); return true; }
+  { const b = o.type !== 'birdy' ? birdyDieKanPakken(o) : null; if(b){ birdyKies(b, o); return true; } }   // (v1.98) oppakken gaat vóór veranderen
   if(o.fase === 'bouwen'){ stopBouwen(o, false); return true; }      // klik op een bouwende Buildy: stoppen
   if(o.type === 'rocky' && o.fase === 'eten'){ if(o.doelX != null){ o.x = o.doelX; o.doelX = null; } klaarMetEten(o, true); return true; }   // etende Rocky: stoppen en omdraaien
   if(inBallon(o)){ ballonKlik(o); return true; }                      // klik op de ballon van Balloony
@@ -5910,7 +6538,7 @@ doek.addEventListener('pointerdown', e => {
   e.preventDefault();
   if(loepVinger(e, 'neer')) return;   // (v1.48) tweede vinger: knijpen om te zoomen
   if(!staat.pauze && klikActie(muisNaarWereld(e))){
-    if(staat.richten && staat.richten.id === null){   // (v1.32) Hooky mikken: deze vinger of muis volgen
+    if(staat.richten && staat.richten.id === null){   // (v1.32) Hooky (en v1.94 Birdy) mikken: deze vinger of muis volgen
       staat.richten.id = e.pointerId; staat.richten.p = muisNaarWereld(e);
       try{ doek.setPointerCapture(e.pointerId); }catch(err){}
     }
@@ -5920,6 +6548,7 @@ doek.addEventListener('pointerdown', e => {
     }
     return;
   }
+  if(staat.birdyKeuze) staat.birdyKeuze = null;   // (v1.94) naast een o getikt: Birdy is niet meer gekozen
   slepen = { id: e.pointerId, x: e.clientX, y: e.clientY, cam: staat.camX, camY: staat.camY };
   try{ doek.setPointerCapture(e.pointerId); }catch(err){}
 });

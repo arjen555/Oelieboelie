@@ -175,7 +175,7 @@
   <div><button id="naamNee">Toch niet</button><button id="naamOk">Klaar</button></div></div>
 <input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek">
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af">↻ nog een keer</button>
-<div id="versie">openingsscherm v0.73</div>
+<div id="versie">openingsscherm v0.75</div>
 <script>
 // =====================================================================
 // OELIEBOELIE – OPENINGSSCHERM v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
@@ -974,9 +974,28 @@ doek.addEventListener('pointermove', e => {
   if(inPlek()){ plekWijs = plekOnder(px, py); doek.style.cursor = plekWijs !== null ? 'pointer' : 'default'; return; }
   const id = menuOnder(px, py, t);
   if(id !== menuWijs){ menuWijs = id; if(id) wijsTijd[id] = t; }
-  doek.style.cursor = id ? 'pointer' : 'default';
+  doek.style.cursor = id || (OPTIES.geluid && opGrot(px, py, t)) ? 'pointer' : 'default';
 });
 doek.addEventListener('pointerleave', () => { menuWijs = null; });
+// (v0.75) Tik op de grot (rechtsonder, onder het huisje): er bromt een beer (Sounds\beer.mp3, website\geluiden\beer.mp3).
+// Alleen als 'Geluidjes' aanstaat; zolang het brommen nog klinkt, start het niet opnieuw.
+const GROT = [1525, 595, 1672, 765];        // de opening van de grot (podiumpixels)
+const BEER = { buf: null, laden: null, tot: -9 };
+function opGrot(px, py, t){ return t > T_SCHETS + T_KLEUR && !menuKeuze && px > GROT[0] && px < GROT[2] && py > GROT[1] && py < GROT[3]; }
+function beerGeluid(){
+  if(!OPTIES.geluid) return;
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return; }
+  if(audio.state === 'suspended') audio.resume().catch(() => {});
+  const speel = () => {
+    if(!BEER.buf || audio.currentTime < BEER.tot) return;
+    const bron = audio.createBufferSource(); bron.buffer = BEER.buf; bron.connect(audio.destination); bron.start();
+    BEER.tot = audio.currentTime + BEER.buf.duration;
+  };
+  if(BEER.buf) return speel();
+  BEER.laden = BEER.laden || fetch('geluiden/beer.mp3').then(r => r.arrayBuffer())
+    .then(b => new Promise((ok, nee) => audio.decodeAudioData(b, ok, nee))).then(buf => { BEER.buf = buf; }).catch(() => {});
+  BEER.laden.then(speel);
+}
 doek.addEventListener('click', e => {
   const t = (performance.now() - start)/1000, [px, py] = podiumPunt(e);
   if(document.getElementById('toeg').classList.contains('zichtbaar')){ toegDicht(); return; }   // (v0.31) buiten het kader tikken = klaar
@@ -984,6 +1003,7 @@ doek.addEventListener('click', e => {
   if(inHuis()){ huisKlik(huisOnder(px, py), t, px, py); return; }
   if(inBoek()){ if(veegde){ veegde = false; return; } boekKlik(...boekPunt(px, py), t); return; }
   if(inPlek()){ plekKlik(plekOnder(px, py), t); return; }
+  if(opGrot(px, py, t)){ beerGeluid(); return; }   // (v0.75) de beer in de grot
   const id = menuOnder(px, py, t);
   if(!id) return;
   menuWijs = id; menuKeuze = id; keuzeTijd = t;
@@ -1563,7 +1583,7 @@ function muisje(t){
       break;
     case 'weg': {    // de diepte in rennen, steeds kleiner, en achter het zakje verdwijnen
       const u = Math.min(1, v/MUIS.duur), e = u*(1.15 - 0.15*u);
-      naam = 'rentweg'; beeld = Math.floor(v*13) % 8; spiegel = false;
+      naam = 'rentweg'; beeld = Math.floor(v*13) % 8; spiegel = MUIS_WEG.x > MUIS.van.x;   // (v0.74) de reeks rent naar links; naar rechts gespiegeld
       MUIS.x = MUIS.van.x + (MUIS_WEG.x - MUIS.van.x)*e; MUIS.y = MUIS.van.y + (MUIS_WEG.y - MUIS.van.y)*e;
       s = muisMaat(MUIS.van.y) + (MUIS_DIEP - muisMaat(MUIS.van.y))*e; achter = MUIS.y < MUIS_ZAKRAND;
       if(v > MUIS.duur + 0.25) muisFase('verstopt', t, { tot: t + tussen(2.5, 5) });
