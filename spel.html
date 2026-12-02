@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.1</title>
+<title>Oelieboelie v2.5</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -61,6 +61,17 @@
   #titelbord .maker{left:452px;top:588px;color:#fff8e6;font-size:44px;font-weight:800;
     text-shadow:0 0 3px #3a1d08,0 0 3px #3a1d08,0 3px 4px rgba(0,0,0,.6)}
   #speelveld{flex:1;min-height:300px;position:relative;overflow:hidden}
+  /* (v2.4) Grotere knoppen (Toegankelijkheid in de molen): draai je met het muiswieltje boven de knoppenbalk, dan worden
+     de bovenbalk, het titelbordje, de schuifbalk en de knoppenbalk samen groter of kleiner (ook kleiner dan normaal:
+     handig als Windows op 125% staat en de knoppen veel ruimte van het speelveld afpakken). 1 = normaal. */
+  header,#titelbord,#schuifbalk,.paneel{zoom:var(--knopZoom,1)}
+  /* (v2.3) Figuren vergroten bij aanwijzen (Toegankelijkheid): ga je met de muis over een figuurvakje,
+     dan wordt het twee keer zo groot (bovenop de gekozen knoppengrootte). Alleen met een muis, niet op een tablet. */
+  @media (hover:hover){
+    body.aanwijsGroot .type{z-index:1}
+    body.aanwijsGroot .type:hover{z-index:30}
+    body.aanwijsGroot .type:hover .vak, body.aanwijsGroot .type:not(:disabled):hover .vak{transform:scale(2);transform-origin:50% 100%}
+  }
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .paneel{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;
     padding:12px 20px 14px;background:var(--panel);border-top:1px solid #2c3a49}
@@ -254,7 +265,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v2.1 · Birdy tikt ongeduldig met zijn voet',
+  versie: 'v2.5 · Loep wordt Groter speelveld',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -6043,14 +6054,40 @@ function witteVersie(img){
 }
 
 const LOEP_STANDEN = [1, 1.5, 2, 2.5, 3], LOEP_BEGIN = 2, LOEP_MAX = 3;
-const LOEP = { aan: false, zoom: 1, doel: 1, focus: null, vingers: new Map(), knijp: null };
+// (v2.4) grotere knoppen met het muiswieltje (zie leesLoep en knopWiel)
+const KNOP_MIN = 0.5, KNOP_MAX = 1.8, KNOP = { aan: false, zoom: 1, bewaar: null };
+function knopWiel(e){
+  if(!KNOP.aan) return;
+  e.preventDefault();
+  const d = e.deltaMode === 1 ? e.deltaY*33 : e.deltaY;   // regels of pixels
+  KNOP.zoom = Math.max(KNOP_MIN, Math.min(KNOP_MAX, KNOP.zoom*Math.exp(-Math.max(-150, Math.min(150, d))*0.0012)));
+  document.documentElement.style.setProperty('--knopZoom', KNOP.zoom.toFixed(3));
+  clearTimeout(KNOP.bewaar);   // even wachten met bewaren, zodat draaien soepel blijft
+  KNOP.bewaar = setTimeout(() => { try { const o = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}'); o.knoppen = +KNOP.zoom.toFixed(3);
+    localStorage.setItem('oelieboelie_opties', JSON.stringify(o)); } catch(err){} }, 300);
+}
+for(const el of [document.querySelector('header'), document.querySelector('.paneel'), $('schuifbalk')]) if(el) el.addEventListener('wheel', knopWiel, { passive: false });
+const LOEP = { aan: false, veld: false, zoom: 1, doel: 1, focus: null, vingers: new Map(), knijp: null };
 function leesLoep(){
-  let aan = false, contrast = false;
-  try { const o = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}'); aan = !!o.loep; contrast = !!o.contrast; } catch(e){}
+  let aan = false, contrast = false, veld = false, aanwijs = false;
+  try { const o = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}'); veld = !!o.veld || !!o.loep; contrast = !!o.contrast; aanwijs = !!o.aanwijs; } catch(e){}
+  // (v2.5) de Loep is in de molen vervangen door 'Groter speelveld' (en 'Grotere landkaart'): Groter speelveld begint nu
+  // ook ingezoomd (2×), net als de Loep deed, en je kunt uitzoomen tot normaal. (o.loep telt nog mee voor oude instellingen)
+  aan = veld;
+  // (v2.3) Groter speelveld: inzoomen met het muiswiel (of knijpen) mag ook zonder Loep; je begint wel op normale grootte
+  const vorigZoomen = kanZoomen(); LOEP.veld = veld;
+  document.body.classList.toggle('aanwijsGroot', aanwijs);
   if(contrast !== CONTRAST.aan){ CONTRAST.aan = contrast; if(contrast && level) maakContrastVast(); }
   document.body.classList.toggle('loepUI', aan); paneelZoom();
+  // (v2.4) grotere knoppen: alleen als de schakelaar aanstaat geldt de gekozen maat, anders normaal
+  let kz = 1, gk = false; try { const o = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}'); gk = !!o.groteKnoppen; kz = +o.knoppen || 1; } catch(e){}
+  KNOP.aan = gk; KNOP.zoom = Math.max(KNOP_MIN, Math.min(KNOP_MAX, kz));
+  document.documentElement.style.setProperty('--knopZoom', gk ? KNOP.zoom : 1);
   if(aan !== LOEP.aan){ LOEP.aan = aan; if(!aan){ LOEP.doel = 1; LOEP.focus = null; } }
+  if(vorigZoomen && !kanZoomen()){ LOEP.doel = 1; LOEP.focus = null; }
 }
+// (v2.3) mag je zoomen? Met de Loep, of met 'Groter speelveld'
+function kanZoomen(){ return LOEP.aan || LOEP.veld; }
 // zo groot als past: de knoppenrij (ca. 1040 px breed) mag niet naar een tweede regel springen
 function paneelZoom(){ document.body.style.setProperty('--paneelZoom', Math.max(1, Math.min(1.4, (innerWidth - 10)/1040)).toFixed(3)); }
 window.addEventListener('resize', paneelZoom);
@@ -6073,7 +6110,7 @@ function zetZoom(z, fx, fy){
   staat.camY = begrensCameraY(wy - fy/beeld.schaal);
 }
 function loepStapje(richting, fx, fy){
-  if(!LOEP.aan || !staat || staat.schuifStart !== null) return;
+  if(!kanZoomen() || !staat || staat.schuifStart !== null) return;
   const nu = LOEP.doel;
   const doel = richting > 0 ? (LOEP_STANDEN.find(s => s > nu + 0.01) || LOEP_MAX) : ([...LOEP_STANDEN].reverse().find(s => s < nu - 0.01) || 1);
   LOEP.doel = doel; LOEP.focus = fx == null ? null : [fx, fy];
@@ -6094,7 +6131,7 @@ function loepBij(dt){
 function schermPunt(e){ const r = doek.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 // twee vingers op het speelveld = knijpen: zoomen rond het midden tussen je vingers, en meeschuiven
 function loepVinger(e, wat){
-  if(!LOEP.aan || e.pointerType === 'mouse'){ return false; }
+  if(!kanZoomen() || e.pointerType === 'mouse'){ return false; }
   if(wat === 'neer'){
     LOEP.vingers.set(e.pointerId, schermPunt(e));
     if(LOEP.vingers.size === 2 && staat.schuifStart === null){
@@ -6128,7 +6165,7 @@ function loepVinger(e, wat){
 }
 // (v1.52) de knoppen + en − zijn weg (Arjen: zoomen doe je met de muis of door te knijpen)
 doek.addEventListener('wheel', e => {   // muiswieltje: zoomen rond de muis
-  if(!LOEP.aan || !staat) return;
+  if(!kanZoomen() || !staat) return;
   e.preventDefault();
   const [fx, fy] = schermPunt(e);
   loepStapje(e.deltaY < 0 ? 1 : -1, fx, fy);
@@ -6584,9 +6621,9 @@ window.addEventListener('keydown', e => {
   if(e.code === 'KeyR'){ opnieuwKnop(); }   // (v1.58) ook met R: twee keer drukken
   if(/^Digit[1-9]$/.test(e.code)){ const type = ALLE_VAKJES[+e.code.slice(5)-1]; if(type && zichtbareTypen().includes(type)) kiesType(type); }
   if(e.code === 'ArrowLeft' || e.code === 'ArrowRight') e.preventDefault();
-  if(LOEP.aan && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) e.preventDefault();
-  if(LOEP.aan && (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd')) loepStapje(1);
-  if(LOEP.aan && (e.key === '-' || e.code === 'NumpadSubtract')) loepStapje(-1);
+  if(kanZoomen() && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) e.preventDefault();
+  if(kanZoomen() && (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd')) loepStapje(1);
+  if(kanZoomen() && (e.key === '-' || e.code === 'NumpadSubtract')) loepStapje(-1);
 });
 window.addEventListener('keyup', e => { toetsen[e.code] = false; });
 

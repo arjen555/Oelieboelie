@@ -28,8 +28,8 @@
   #kaartTekst{font-size:26px;font-weight:700;margin-bottom:8px} #kaartTekst small{display:block;font-size:16px;font-weight:400;margin-top:8px;color:#8a5a2a}
   #terug{margin-top:16px;font:700 16px "Trebuchet MS",system-ui,sans-serif;color:#fff;background:#1f9e9a;border:0;border-radius:20px;padding:10px 20px;cursor:pointer;box-shadow:0 4px 0 #167a77}
   #toeg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;
-    background:linear-gradient(#fff6de,#f3dfb0);border:5px solid #1f9e9a;border-radius:28px;padding:22px 30px;width:min(520px,86vw);
-    box-shadow:0 0 0 3px #f6e2b5 inset,0 0 0 6px rgba(31,158,154,.35) inset,0 14px 40px rgba(0,0,0,.5);font-family:"Trebuchet MS",system-ui,sans-serif;color:#7a3d12}
+    background:linear-gradient(#fff6de,#f3dfb0);border:5px solid #1f9e9a;border-radius:28px;padding:26px 38px;width:min(860px,94vw);
+    box-shadow:0 0 0 3px #f6e2b5 inset,0 0 0 6px rgba(31,158,154,.35) inset,0 14px 40px rgba(0,0,0,.5);font-family:"Trebuchet MS",system-ui,sans-serif;color:#000}
   #toeg.zichtbaar{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
   /* (v0.59) melding bij het aanzetten van de geluidjes: zelfde vilten kader als Toegankelijkheid */
   #geluidMelding{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;
@@ -38,14 +38,15 @@
   #geluidMelding.zichtbaar{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
   #geluidMelding .kop{font-size:26px;font-weight:700;margin-bottom:10px}
   #geluidMelding p{font-size:19px;line-height:1.4;margin:0}
-  #toeg .kop{font-size:26px;font-weight:700;text-align:center;margin-bottom:12px}
-  #toeg .rij{display:flex;align-items:center;gap:16px;padding:12px 6px;border-top:2px dashed rgba(122,61,18,.25);cursor:pointer}
-  #toeg .rij span{flex:1} #toeg .rij b{font-size:21px;display:block} #toeg .rij small{font-size:15px;color:#8a5a2a}
+  #toeg .kop{font-size:38px;font-weight:700;text-align:center;margin-bottom:14px}
+  #toeg .rij{display:flex;align-items:center;gap:20px;padding:16px 8px;border-top:2px dashed rgba(0,0,0,.3);cursor:pointer}
+  #toeg .rij span{flex:1} #toeg .rij b{font-size:30px;display:block} #toeg .rij small{font-size:21px;color:#000;display:block;margin-top:2px}
   #toeg input[type=checkbox]{display:none}
-  #toeg .rij i{width:64px;height:34px;border-radius:17px;background:#c9b89a;position:relative;flex:none;transition:background .2s;box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}
-  #toeg .rij i::after{content:'';position:absolute;left:3px;top:3px;width:28px;height:28px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 2px 4px rgba(0,0,0,.3)}
-  #toeg input:checked + i{background:#2aa36b} #toeg input:checked + i::after{left:33px}
-  #toeg .noot{font-size:14px;color:#8a5a2a;text-align:center;margin-top:8px}
+  #toeg .rij i{width:84px;height:44px;border-radius:22px;background:#c9b89a;position:relative;flex:none;transition:background .2s;box-shadow:inset 0 2px 4px rgba(0,0,0,.25)}
+  #toeg .rij i::after{content:'';position:absolute;left:4px;top:4px;width:36px;height:36px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+  #toeg input:checked + i{background:#2aa36b} #toeg input:checked + i::after{left:44px}
+  #toeg .noot{font-size:19px;color:#000;text-align:center;margin-top:10px}
+  #toeg{max-height:94vh;overflow-y:auto}   /* (v0.77) op lage schermen kun je in het kader scrollen */
   #toegKlaar,#geluidOke{display:block;margin:14px auto 0;font:700 18px "Trebuchet MS",system-ui,sans-serif;color:#fff;background:#1f9e9a;border:0;border-radius:20px;padding:10px 34px;cursor:pointer;box-shadow:0 4px 0 #167a77}
   #lvlKaart{position:fixed;width:260px;opacity:0;pointer-events:none;transform:scale(.9);transition:opacity .15s,transform .15s;
     background:linear-gradient(#fff8e6,#f3e2b8);border:4px solid #1f9e9a;border-radius:18px;padding:10px 12px 12px;text-align:center;
@@ -151,10 +152,13 @@
 <body>
 <canvas id="doek"></canvas>
 <div id="kaart"><div id="kaartTekst"></div><button id="terug">← terug naar Oelieboelieland</button></div>
-<div id="geluidMelding" role="dialog" aria-live="polite"><div class="kop">🔔 Geluidjes</div><p>Als je wilt is er deels geluid in het spel, dit onderdeel is dus nog in aanbouw.</p><button id="geluidOke">Oké</button></div>
+<div id="geluidMelding" role="dialog" aria-live="polite"><div class="kop" id="meldingKop">🔔 Geluidjes</div><p id="meldingTekst">Als je wilt is er deels geluid in het spel, dit onderdeel is dus nog in aanbouw.</p><button id="geluidOke">Oké</button></div>
 <div id="toeg"><div class="kop">🔍 Toegankelijkheid</div>
-  <label class="rij"><span><b>Loep</b><small>maakt het speelveld groter; zoomen met het muiswieltje of door te knijpen</small></span><input type="checkbox" id="optLoep"><i></i></label>
   <label class="rij"><span><b>Hoog contrast</b><small>rustige achtergrond, de oelieboelies en gevaren duidelijk omlijnd</small></span><input type="checkbox" id="optContrast"><i></i></label>
+  <label class="rij"><span><b>Grotere knoppen</b><small>maak de knoppen groter door met het muiswieltje te draaien</small></span><input type="checkbox" id="optKnoppen"><i></i></label>
+  <label class="rij"><span><b>Groter speelveld</b><small>het speelveld begint ingezoomd; met het muiswieltje of door te knijpen zoom je verder in of weer uit</small></span><input type="checkbox" id="optVeld"><i></i></label>
+  <label class="rij"><span><b>Grotere landkaart</b><small>alles op de landkaart is groter; met het muiswieltje of door te knijpen zoom je in en uit op de kaart</small></span><input type="checkbox" id="optLandkaart"><i></i></label>
+  <label class="rij"><span><b>Figuren vergroten bij aanwijzen</b><small>wijs je met de muis een figuurvakje aan, dan wordt het twee keer zo groot</small></span><input type="checkbox" id="optAanwijs"><i></i></label>
   <div class="noot">Tik buiten dit kader om verder te gaan.</div></div>
 <svg id="lvlTouw" aria-hidden="true"><path class="onder"/><path class="boven"/><circle r="8"/></svg>
 <div id="lvlKaart"><button id="lvlDicht" aria-label="Sluiten">✕</button><img id="lvlPlaatje" alt=""><div id="lvlNr"></div><div id="lvlNaam"></div><div id="lvlMaker"></div><div id="lvlStand"></div><div id="lvlKnoppen"><button id="lvlSpeel">▶ Speel</button></div><div id="lvlZeker"><span id="zekerTekst">Dit level overslaan met het toverkrijtje? Op deze kaart heb je er maar één.</span><br><button id="zekerNee">Nee</button><button id="zekerJa">Ja, overslaan</button></div></div>
@@ -175,7 +179,7 @@
   <div><button id="naamNee">Toch niet</button><button id="naamOk">Klaar</button></div></div>
 <input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek">
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af">↻ nog een keer</button>
-<div id="versie">openingsscherm v0.75</div>
+<div id="versie">openingsscherm v0.81</div>
 <script>
 // =====================================================================
 // OELIEBOELIE – OPENINGSSCHERM v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
@@ -237,7 +241,8 @@ function golf1(){ return GOLF1.map(k => IMG[k]); }
 function golf2(){ return [...GOLF2_EERST.map(k => IMG[k]), ...Object.keys(IMG).filter(k => !GOLF1.includes(k) && !GOLF2_EERST.includes(k)).map(k => IMG[k]), ...PB.map(b => b.im)]; }
 const IMG = { vlagpaal: laad('plaatjes/opening/vlagpaal.webp'), vlag0: laad('plaatjes/opening/vlag0.webp'), vlag1: laad('plaatjes/opening/vlag1.webp'), vlag2: laad('plaatjes/opening/vlag2.webp'),   // (v0.66)
               kleur: laad(D.A.kleur), schets: laad(D.A.schets), logo: laad(D.A.logo), O: laad(D.A.O),
-              sch: laad(D.A.sch), los: laad(D.A.los), bal: laad(D.A.bal), lach: laad(D.A.lach), kruip: laad(D.A.kruip), vlinder: laad(D.A.vlinder), vlinder2: laad(D.A.vlinder2), wegwijzer: laad(D.A.wegwijzer), wieken: laad(D.A.wieken), kamer: laad(D.A.kamer), plek: laad(D.A.plek), hkPrik: laad(D.A.hk_prik), hkMaak: laad(D.A.hk_maak), hkMijn: laad(D.A.hk_mijn), hkSpeel: laad(D.A.hk_speel), hkBouw: laad(D.A.hk_bouw), hkStuur: laad(D.A.hk_stuur), hkEerst: laad(D.A.hk_eerst), okGA: laad(D.A.ok_geluidAan), okGU: laad(D.A.ok_geluidUit), okMA: laad(D.A.ok_muziekAan), okMU: laad(D.A.ok_muziekUit), okT: laad(D.A.ok_toeg), okBalk: laad(D.A.ok_balk), okKnop: laad(D.A.ok_knop), krijt: laad(D.A.krijt), huis: laad(D.A.huis), gum: laad(D.A.gum), kaart1: laad(D.A.kaart1), kaart2: laad(D.A.kaart2), kaart3: laad(D.A.kaart3), kaart4: laad(D.A.kaart4), knG: laad(D.A.knG), knV: laad(D.A.knV), knT: laad(D.A.knT), knS: laad(D.A.knS), belS: laad(D.A.belS), belP: laad(D.A.belP), pluis: laad(D.A.pluis), ooglid: laad(D.A.ooglid), kijk: laad(D.A.kijk), bordStart: laad(D.A.bord_start), fungy: laad(D.A.fungy) };
+              sch: laad(D.A.sch), los: laad(D.A.los), bal: laad(D.A.bal), lach: laad(D.A.lach), kruip: laad(D.A.kruip), vlinder: laad(D.A.vlinder), vlinder2: laad(D.A.vlinder2), wegwijzer: laad(D.A.wegwijzer), wieken: laad(D.A.wieken), kamer: laad(D.A.kamer), plek: laad(D.A.plek), hkPrik: laad(D.A.hk_prik), hkMaak: laad(D.A.hk_maak), hkMijn: laad(D.A.hk_mijn), hkSpeel: laad(D.A.hk_speel), hkBouw: laad(D.A.hk_bouw), hkStuur: laad(D.A.hk_stuur), hkEerst: laad(D.A.hk_eerst), okGA: laad(D.A.ok_geluidAan), okGU: laad(D.A.ok_geluidUit), okMA: laad(D.A.ok_muziekAan), okMU: laad(D.A.ok_muziekUit), okT: laad(D.A.ok_toeg), okBalk: laad(D.A.ok_balk), okKnop: laad(D.A.ok_knop), krijt: laad(D.A.krijt), huis: laad(D.A.huis), gum: laad(D.A.gum), kaart1: laad(D.A.kaart1), kaart2: laad(D.A.kaart2), kaart3: laad(D.A.kaart3), kaart4: laad(D.A.kaart4), knG: laad(D.A.knG), knV: laad(D.A.knV), knT: laad(D.A.knT), knS: laad(D.A.knS), belS: laad(D.A.belS), belP: laad(D.A.belP), pluis: laad(D.A.pluis), ooglid: laad(D.A.ooglid), kijk: laad(D.A.kijk), bordStart: laad(D.A.bord_start), fungy: laad(D.A.fungy),
+              birdyGl: laad('plaatjes/opening/birdy_gluurt.webp'), birdySch: laad('plaatjes/opening/birdy_schrikt.webp') };   // (v0.81)
 
 // ---- podium ----
 const doek = document.getElementById('doek'), ctx = doek.getContext('2d');
@@ -282,7 +287,7 @@ function maat(){
   if(document.body) document.body.classList.toggle('loepUI', loepAan());
 }
 // (v0.58) staat de Loep aan? (OPTIES bestaat pas iets verderop, vandaar de try)
-function loepAan(){ try { return !!OPTIES.loep; } catch(e){ return false; } }
+function loepAan(){ try { return !!OPTIES.landkaart; } catch(e){ return false; } }   // (v0.80) 'Grotere landkaart' (was de Loep)
 addEventListener('resize', maat); maat();
 
 // ---- logo en O op het podium ----
@@ -663,6 +668,89 @@ function fungy(t){
   ctx.restore();
 }
 
+// ---- (v0.81) Birdy gluurt af en toe om de boomstam (links) ----
+// Alleen zijn kop en een stuk nek komen van achter de stam vandaan (Images\birdy_gluurt.png en birdy_schrikt.png).
+// De tekeningen staan al 'buiten'; de code schuift hem naar buiten en terug. Alles links van de rand van de stam
+// wordt niet getekend (net als bij Fungy in het gras), zo verdwijnt zijn nek achter de boom.
+// Gluren: 0 lege blik, 1 kijkt omhoog, 2 kop scheef, 3 nog schever en slaperig, 4 ogen dicht, 5 'huh?', 6 dom lachje, 7 = 0.
+// Tik je op hem, dan schrikt hij (0 normaal, 1 schrik, 2 kuif rechtop met veertjes, 3 trekt terug) en schiet hij weg.
+M.birdyGluur = { w: 324, h: 405, n: 8, ax: 13.5, ay: 319.9 };   // beeldjes naast elkaar; anker = de afgesneden nek
+const BIRDY_S = 0.4533;                // 1 opgeslagen pixel = zoveel podiumpixels (kop ca. 100 podiumpixels breed)
+const BIRDY_NEK = [32, 470];           // waar het afgesneden stuk nek zit als hij helemaal buiten is (achter de stam)
+const BIRDY_IN = -112;                 // zoveel schuift hij naar links om helemaal achter de stam te zitten
+const BIRDY_EERST = [5, 40];           // eerste keer: zoveel seconden nadat Balloony er is (soms snel, soms laat)
+const BIRDY_RUST_KORT = [4, 10];       // soms komt hij al snel weer kijken...
+const BIRDY_RUST_LANG = [25, 60];      // ...maar meestal pas na een hele tijd
+const BIRDY_KANS_KORT = 0.25;
+// de rand van de stam (gemeten op de achtergrond): [hoogte, x van de rand]
+const STAM_RAND = [[300,66],[310,63],[330,57],[340,55],[350,52],[360,49],[370,46],[380,45],[390,43],[400,42],[410,41],
+  [420,40],[440,40],[450,39],[460,40],[470,40],[480,42],[490,44],[500,45],[510,47],[520,49],[530,51],[540,56],[550,60],[560,60],[570,62]];
+let birdyPlan = [], birdySchrik = null, birdyNu = null;
+function maakBirdyReeks(){
+  const r = [];   // [duur, hoe ver buiten (0..1), beeldje]
+  if(Math.random() < 0.35){   // eerst een beetje aarzelend: half naar buiten, even wachten, dan helemaal
+    r.push([0.6, 0.45, 0], [rnd(0.4, 1.0), 0.45, 0]); }
+  r.push([0.9, 1, 0], [rnd(0.6, 1.3), 1, 0], [rnd(0.7, 1.4), 1, 1], [rnd(0.4, 0.8), 1, 0]);
+  if(Math.random() < 0.8){   // kop langzaam scheef, traag knipperen, 'huh?'
+    r.push([0.55, 1, 2], [0.6, 1, 3], [0.22, 1, 4], [0.35, 1, 3], [0.18, 1, 4], [rnd(0.9, 1.5), 1, 5]); }
+  r.push([rnd(0.8, 1.4), 1, 6], [rnd(0.4, 0.8), 1, 0], [0.8, 0, 0]);
+  return r;
+}
+function maakBirdyPlan(){
+  // nooit tegelijk met Rocky: valt hij erin, dan wacht Birdy tot Rocky weer weg is
+  const plan = []; let t = rnd(BIRDY_EERST[0], BIRDY_EERST[1]);
+  while(t < 900){
+    const reeks = maakBirdyReeks(), duur = reeks.reduce((a,x)=>a+x[0],0);
+    const bezet = t => rockyPlan.find(q => t < q.t0 + q.duur + 1.5 && t + duur + 1.5 > q.t0);
+    let q; while((q = bezet(t))) t = q.t0 + q.duur + 1.5;
+    plan.push({ t0: t, reeks, duur });
+    t += duur + (Math.random() < BIRDY_KANS_KORT ? rnd(BIRDY_RUST_KORT[0], BIRDY_RUST_KORT[1]) : rnd(BIRDY_RUST_LANG[0], BIRDY_RUST_LANG[1]));
+  }
+  birdyPlan = plan; birdySchrik = null;
+}
+maakBirdyPlan();
+function stamRand(y){
+  const R = STAM_RAND; if(y <= R[0][0]) return R[0][1]; if(y >= R[R.length-1][0]) return R[R.length-1][1];
+  for(let i = 1; i < R.length; i++) if(y <= R[i][0]){ const [y0,x0] = R[i-1], [y1,x1] = R[i]; return x0 + (x1-x0)*(y-y0)/(y1-y0); }
+}
+function birdy(t){
+  birdyNu = null;
+  if(balloonyTijd === null) return;
+  const tt = t - balloonyTijd;
+  let K, img, f;
+  if(birdySchrik){   // geschrokken: snel de vier schrikbeeldjes en dan pijlsnel terug achter de stam
+    const d = t - birdySchrik.t, S = [[0.06, 0], [0.12, 1], [0.4, 2], [0.12, 3]];
+    let rest = d, b = -1;
+    for(const [du, bb] of S){ if(rest < du){ b = bb; break; } rest -= du; }
+    if(b >= 0) K = birdySchrik.K; else { b = 3; K = birdySchrik.K*(1 - glad(rest/0.28)); }
+    if(K <= 0.001 && b === 3 && rest >= 0.28){ birdySchrik.p.klaar = true; birdySchrik = null; return; }
+    img = IMG.birdySch; f = b;
+  } else {
+    const p = birdyPlan.find(q => !q.klaar && tt >= q.t0 && tt < q.t0 + q.duur); if(!p) return;
+    let d = tt - p.t0, vorig = [0, 0, 0], nu = p.reeks[0], v = 0;
+    for(const st of p.reeks){ if(d < st[0]){ nu = st; v = d/st[0]; break; } d -= st[0]; vorig = st; }
+    K = vorig[1] + (nu[1] - vorig[1])*glad(v); img = IMG.birdyGl; f = nu[2];
+    birdyNu = { p, K };
+  }
+  if(K <= 0.001) return;
+  const G = M.birdyGluur, S = BIRDY_S;
+  const nx = BIRDY_NEK[0] + (1 - K)*BIRDY_IN, ny = BIRDY_NEK[1] + Math.sin(K*Math.PI)*2;   // een heel klein boogje
+  if(birdyNu) birdyNu.nx = nx, birdyNu.ny = ny;
+  ctx.save(); ctx.beginPath();
+  ctx.moveTo(PW, STAM_RAND[0][0] - 200); ctx.lineTo(stamRand(STAM_RAND[0][0]) - 1, STAM_RAND[0][0] - 200);
+  for(const [y, x] of STAM_RAND) ctx.lineTo(x - 1, y);
+  ctx.lineTo(stamRand(570) - 1, 700); ctx.lineTo(PW, 700); ctx.closePath(); ctx.clip();
+  ctx.drawImage(img, f*G.w, 0, G.w, G.h, nx - G.ax*S, ny - G.ay*S, G.w*S, G.h*S);
+  ctx.restore();
+}
+// raak je zijn kop? (alleen als hij echt een eind buiten is)
+function birdyGeraakt(px, py, t){
+  if(!birdyNu || birdySchrik || birdyNu.K < 0.35) return false;
+  const { nx, ny } = birdyNu;
+  return px > Math.max(nx + 10, stamRand(py)) && px < nx + 145 && py > ny - 125 && py < ny - 5;
+}
+function birdySchrikt(t){ birdySchrik = { t, K: birdyNu.K, p: birdyNu.p }; birdyNu = null; }
+
 // ---- (v0.9) een paardenbloempluisje dwarrelt door het beeld ----
 // (v0.10) Getekend door ChatGPT (Images\pluisje.png), losgeknipt van de donkerblauwe achtergrond.
 // Het waait van links naar rechts, op en neer deinend en zachtjes wiegend rond het knooppunt bovenaan het steeltje.
@@ -974,7 +1062,7 @@ doek.addEventListener('pointermove', e => {
   if(inPlek()){ plekWijs = plekOnder(px, py); doek.style.cursor = plekWijs !== null ? 'pointer' : 'default'; return; }
   const id = menuOnder(px, py, t);
   if(id !== menuWijs){ menuWijs = id; if(id) wijsTijd[id] = t; }
-  doek.style.cursor = id || (OPTIES.geluid && opGrot(px, py, t)) ? 'pointer' : 'default';
+  doek.style.cursor = id || (OPTIES.geluid && opGrot(px, py, t)) || birdyGeraakt(px, py, t) ? 'pointer' : 'default';
 });
 doek.addEventListener('pointerleave', () => { menuWijs = null; });
 // (v0.75) Tik op de grot (rechtsonder, onder het huisje): er bromt een beer (Sounds\beer.mp3, website\geluiden\beer.mp3).
@@ -1004,6 +1092,7 @@ doek.addEventListener('click', e => {
   if(inBoek()){ if(veegde){ veegde = false; return; } boekKlik(...boekPunt(px, py), t); return; }
   if(inPlek()){ plekKlik(plekOnder(px, py), t); return; }
   if(opGrot(px, py, t)){ beerGeluid(); return; }   // (v0.75) de beer in de grot
+  if(birdyGeraakt(px, py, t)){ birdySchrikt(t); return; }   // (v0.81) Birdy achter de boom schrikt
   const id = menuOnder(px, py, t);
   if(!id) return;
   menuWijs = id; menuKeuze = id; keuzeTijd = t;
@@ -1021,9 +1110,11 @@ document.getElementById('terug').onclick = () => { document.getElementById('kaar
 // =====================================================================
 // (v0.59) De geluidjes staan standaard uit (er komen nu echte geluiden in het spel). Wie ze al eens aan had,
 // begint één keer opnieuw met uit (geluidV: 2). Zet de speler ze aan, dan verschijnt een melding.
-const OPTIES = (() => { const st = { muziek: true, volume: 60, geluid: false, geluidV: 2, loep: false, contrast: false };
+const OPTIES = (() => { const st = { muziek: true, volume: 60, geluid: false, geluidV: 2, loep: false, contrast: false, knoppen: 1, groteKnoppen: false, veld: false, landkaart: false, aanwijs: false };
   try { const oud = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}');
     if(oud.geluidV !== 2){ oud.geluid = false; oud.geluidV = 2; }
+    // (v0.80) de Loep is opgesplitst: wie hem aan had, krijgt Groter speelveld en Grotere landkaart
+    if(oud.loep){ oud.veld = true; oud.landkaart = true; } oud.loep = false;
     Object.assign(st, oud); localStorage.setItem('oelieboelie_opties', JSON.stringify(st)); } catch(e){}
   return st; })();
 maat();   // (v0.58) nu OPTIES er is: Hooky en het levelkaartje meteen op de goede maat
@@ -1066,20 +1157,31 @@ function toon(freq, wanneer, duur, sterk, soort = 'sine'){
 function belGeluid(){ toon(1568, 0, 1.2, 0.18); toon(2093, 0, 0.9, 0.08); toon(3136, 0, 0.5, 0.04); }
 function doosGeluid(){ const v = OPTIES.volume/100*0.22; [784, 988, 1175, 1568, 1175, 988].forEach((f, i) => toon(f, i*0.16, 0.7, v, 'triangle')); }
 document.getElementById('geluidOke').onclick = () => document.getElementById('geluidMelding').classList.remove('zichtbaar');
+// (v0.80) hetzelfde vilten kader, met een eigen kop en tekst (geluidjes of muziek)
+function toonMelding(kop, tekst){ document.getElementById('meldingKop').textContent = kop; document.getElementById('meldingTekst').textContent = tekst;
+  document.getElementById('geluidMelding').classList.add('zichtbaar'); }
 function kamerKlik(id, t){
   if(!id) return;
   if(id === 'muis'){ muisTik(t); return; }   // (v0.70) het muisje rent weg
   if(id === 'spin'){ spinTik(t); return; }   // (v0.73) het spinnetje schrikt en schiet omhoog
-  if(id === 'geluid'){ OPTIES.geluid = !OPTIES.geluid; belSchud = t; if(OPTIES.geluid){ belGeluid(); document.getElementById('geluidMelding').classList.add('zichtbaar'); } }
-  if(id === 'muziek'){ OPTIES.muziek = !OPTIES.muziek; if(OPTIES.muziek){ doosSpeelt = t; doosGeluid(); } }
-  if(id === 'toeg'){ document.getElementById('optLoep').checked = OPTIES.loep; document.getElementById('optContrast').checked = OPTIES.contrast;
+  if(id === 'geluid'){ OPTIES.geluid = !OPTIES.geluid; belSchud = t; if(OPTIES.geluid){ belGeluid(); toonMelding('🔔 Geluidjes', 'Als je wilt is er deels geluid in het spel, dit onderdeel is dus nog in aanbouw.'); } }
+  if(id === 'muziek'){ OPTIES.muziek = !OPTIES.muziek; if(OPTIES.muziek){ doosSpeelt = t; doosGeluid(); toonMelding('🎵 Muziek', 'Er zit nog geen muziek in het spel. Daar wordt later aan gewerkt.'); } }   // (v0.80)
+  if(id === 'toeg'){ document.getElementById('optLandkaart').checked = OPTIES.landkaart; document.getElementById('optContrast').checked = OPTIES.contrast;
+    document.getElementById('optVeld').checked = OPTIES.veld; document.getElementById('optAanwijs').checked = OPTIES.aanwijs;
+    document.getElementById('optKnoppen').checked = OPTIES.groteKnoppen;
     document.getElementById('toeg').classList.add('zichtbaar'); }
   if(id === 'deur'){ kamerUit = t; kamerWijs = null; doek.style.cursor = 'default'; }
   bewaarOpties();
 }
 function toegDicht(){ document.getElementById('toeg').classList.remove('zichtbaar'); }
-document.getElementById('optLoep').onchange = e => { OPTIES.loep = e.target.checked; bewaarOpties(); maat(); if(!OPTIES.loep) boekZoomReset(); };
+document.getElementById('optLandkaart').onchange = e => { OPTIES.landkaart = e.target.checked; bewaarOpties(); maat(); if(!OPTIES.landkaart) boekZoomReset(); };
 document.getElementById('optContrast').onchange = e => { OPTIES.contrast = e.target.checked; bewaarOpties(); };
+// (v0.77) Groter speelveld (zoomen met het muiswiel, ook zonder Loep) en Figuren vergroten bij aanwijzen
+document.getElementById('optVeld').onchange = e => { OPTIES.veld = e.target.checked; bewaarOpties(); };
+document.getElementById('optAanwijs').onchange = e => { OPTIES.aanwijs = e.target.checked; bewaarOpties(); };
+// (v0.78) Grotere knoppen: in het spel maak je de knoppen groter (of kleiner) door met het muiswieltje boven de
+// knoppenbalk te draaien. De gekozen maat bewaart het spel zelf in OPTIES.knoppen.
+document.getElementById('optKnoppen').onchange = e => { OPTIES.groteKnoppen = e.target.checked; bewaarOpties(); };
 window.addEventListener('keydown', e => { if(e.key === 'Escape') toegDicht(); });
 const vol = document.getElementById('volume');
 vol.style.opacity = '0';   // (v0.35) onzichtbaar: het vilten balkje wordt getekend
@@ -1485,11 +1587,12 @@ function muisPiepLaden(){
   MUIS_PIEP.laden = Promise.all([1, 2].map(n => fetch('geluiden/muispiep' + n + '.mp3').then(r => r.arrayBuffer())
     .then(b => new Promise((ok, nee) => audio.decodeAudioData(b, ok, nee))).then(buf => { MUIS_PIEP.bufs[n - 1] = buf; }).catch(() => {})));
 }
-function muisPiep(t){
+// (v0.79) een: true = altijd precies één piepje (als je op het muisje tikt)
+function muisPiep(t, een){
   if(!OPTIES.geluid || !audio || MUIS_PIEP.bufs.length < 2) return;
   if(audio.state === 'suspended') audio.resume().catch(() => {});
   MUIS_PIEP.laatst = t;
-  const twee = Math.random() < 0.5, eerste = Math.random() < 0.5 ? 0 : 1;
+  const twee = !een && Math.random() < 0.5, eerste = Math.random() < 0.5 ? 0 : 1;
   for(let i = 0; i < (twee ? 2 : 1); i++){
     const bron = audio.createBufferSource(), g = audio.createGain();
     bron.buffer = MUIS_PIEP.bufs[i ? 1 - eerste : eerste]; bron.playbackRate.value = 1 + (Math.random()*2 - 1)*0.06;
@@ -1530,7 +1633,7 @@ function muisOnder(px, py){
   const s = muisMaat(MUIS.y);
   return Math.abs(px - MUIS.x) < 62*s && py > MUIS.y - 112*s && py < MUIS.y + 10;
 }
-function muisTik(t){ if(muisPlek()) muisFase('draaitom', t, { van: { x: MUIS.x, y: MUIS.y } }); }
+function muisTik(t){ if(muisPlek()){ muisFase('draaitom', t, { van: { x: MUIS.x, y: MUIS.y } }); muisPiep(t, true); } }   // (v0.79) één piepje als het wegrent
 function muisje(t){
   if(!MUIS){ MUIS = { plek: MUIS_PLEKKEN[0], x: MUIS_PLEKKEN[0].x, y: MUIS_PLEKKEN[0].y, rechts: false, doos: doosSpeelt, bel: belSchud };
     muisFase('knabbelt', t, { tot: t + tussen(3, 6) }); }
@@ -2699,6 +2802,7 @@ function teken(nu){
   egel(t);
   rocky(t);
   fungy(t);
+  birdy(t);   // (v0.81)
   if(hc()){ hcWereld(t); wieken(t); }
 
   if(!hc()) vlinder(t, 'achter');
@@ -2765,7 +2869,7 @@ function teken(nu){
   requestAnimationFrame(teken);
 }
 const oudOpnieuw = opnieuw;
-opnieuw = function(){ oudOpnieuw(); landTijd = null; balloonyTijd = null; fonkelGedaan = false; flitsGedaan = false; maakPlan(); maakRockyPlan(); maakFungyPlan(); maakPluisPlan(); maakEgelPlan(); menuReset(); };
+opnieuw = function(){ oudOpnieuw(); landTijd = null; balloonyTijd = null; fonkelGedaan = false; flitsGedaan = false; maakPlan(); maakRockyPlan(); maakFungyPlan(); maakBirdyPlan(); maakPluisPlan(); maakEgelPlan(); menuReset(); };
 document.getElementById('opnieuw').onclick = () => opnieuw();
 maakPluisPlan();
 // (v0.45) Opstarten. Kom je terug uit het spel (spel.html), dan staat in 'oelieboelie_uitkomst' welk level je hebt

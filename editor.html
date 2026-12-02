@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v1.83</title>
+<title>Oelieboelie Editor v1.85</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
     font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:14px}
-  body{display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:230px 1fr;height:100vh}
+  body{display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:calc(230px*var(--ez,1)) 1fr;height:100vh}
   header{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:10px 16px;
     background:var(--panel);border-bottom:1px solid var(--rand);flex-wrap:wrap}
   header h1{margin:0;font-size:18px;font-weight:700;white-space:nowrap}
@@ -68,7 +68,7 @@
   aside h2:first-child, .zkol > h2:first-child{margin-top:0}
   /* (v1.63) brede schermen: de linkerkolom wordt twee kolommen naast elkaar (minder scrollen); laptops houden er één */
   @media (min-width:1600px){
-    body{grid-template-columns:480px 1fr}
+    body{grid-template-columns:calc(480px*var(--ez,1)) 1fr}
     aside{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
     #blokkeuzes .keuze{padding:4px 8px}
     #blokkeuzes{gap:3px}
@@ -88,6 +88,26 @@
   .rij button.aan{background:var(--panel2);border-color:var(--accent)}
   kbd{background:#2b3b4d;border:1px solid #3a4d63;border-radius:4px;padding:0 5px;font-size:11px;color:var(--muted);font-family:inherit}
   #werkvlak{position:relative;overflow-x:auto;overflow-y:hidden;background:#0f161e}
+  /* (v1.84) TOEGANKELIJKHEID IN DE EDITOR: dezelfde schakelaars als in de molen
+     - Grotere knoppen: bovenbalk, linkerkolom en onderbalk samen groter of kleiner (eigen maat: editorKnoppen)
+     - Groter speelveld: inzoomen op het tekenveld met het muiswieltje (dan kun je ook omhoog en omlaag schuiven)
+     - Hoog contrast: zwart met witte letters, witte randen, en wat aanstaat geel */
+  header,aside,footer{zoom:var(--ez,1)}
+  body.edZoom #werkvlak{overflow:auto}
+  body.hc{--bg:#000;--panel:#000;--panel2:#1c1c1c;--rand:#fff;--text:#fff;--muted:#fff;--accent:#ffd400}
+  body.hc header,body.hc aside,body.hc footer{border-color:#fff;border-width:2px}
+  body.hc button{background:#000;color:#fff;border:2px solid #fff;font-weight:600}
+  body.hc button:hover{background:#333}
+  body.hc button.aan,body.hc .rij button.aan,body.hc .keuze.aan,body.hc #objKnop.aan,body.hc .objoptie.aan,body.hc button.hoofd{background:#ffd400;color:#000;border-color:#ffd400}
+  body.hc .keuze{border:2px solid transparent} body.hc .keuze.aan, body.hc .keuze.aan *{color:#000} body.hc .keuze.aan kbd{border-color:#000;background:#ffd400}
+  body.hc .veld{font-weight:600}
+  body.hc .veld input,body.hc .veld select{background:#000;color:#fff;border:2px solid #fff;font-weight:600}
+  body.hc kbd{background:#000;color:#fff;border-color:#fff}
+  body.hc .uitleg,body.hc aside h2,body.hc #objPaneel h3,body.hc .objrij .naam small{color:#fff}
+  body.hc #melding{color:#ffd400}
+  body.hc button.proefknop{background:#0b5a1c;border-color:#fff}
+  body.hc .objoptie{background:#1c1c1c;border:2px solid #fff;color:#fff}
+  body.hc #werkvlak{background:#000}
   #werkvlak canvas{display:block}
   footer{grid-column:1/3;display:flex;gap:18px;align-items:center;padding:7px 16px;background:var(--panel);
     border-top:1px solid var(--rand);font-size:12px;color:var(--muted);flex-wrap:wrap}
@@ -150,7 +170,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop">Opgeslagen!</div><div class="uitleg"></div></div>
 <header>
-  <h1>Oelieboelie Editor<span>v1.83</span><span id="stand"></span></h1>
+  <h1>Oelieboelie Editor<span>v1.85</span><span id="stand"></span></h1>
   <label class="veld">Levelnummer<input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld">Naam<input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)">Klaar<input id="klaar" type="checkbox"></label>
@@ -406,6 +426,7 @@ function pasMaatAan(){
   const beschikbaar = vlak.clientHeight - 16; // ruimte voor schuifbalk
   // zo groot mogelijk, maar één scherm breed past altijd helemaal in beeld
   schaal = Math.max(0.3, Math.min(beschikbaar / (HOOGTE*BLOK), (vlak.clientWidth - 4) / (SCHERM_BREED*BLOK)));
+  schaal *= window.EDITOR_ZOOM || 1;   // (v1.84) Groter speelveld: ingezoomd met het muiswieltje
   const dpr = window.devicePixelRatio || 1;
   const bw = level.breed*BLOK*schaal, bh = HOOGTE*BLOK*schaal;
   doek.style.width = bw+'px'; doek.style.height = bh+'px';
@@ -2265,6 +2286,59 @@ if(!MAKER) $('opslaan').title = 'Bewaar je levels in deze browser (Ctrl+S)';
   boek = []; huidigNr = 1; level = leegLevel(1); $('naam').value = 'Level 1'; bewaarHuidig(); toonLevel(boek[0]);
 })();
 requestAnimationFrame(teken);
+
+// =====================================================================
+// (v1.84) TOEGANKELIJKHEID IN DE EDITOR
+// De editor volgt de schakelaars uit de molen (localStorage 'oelieboelie_opties'):
+//  Hoog contrast  -> body.hc (zie de stijlen bovenaan)
+//  Grotere knoppen -> draai met het muiswieltje boven de bovenbalk, de linkerkolom of de onderbalk: alles wordt groter
+//                     of kleiner. (v1.85) Ook boven de linkerkolom; die scrol je dan met zijn schuifbalk.
+//                     De editor heeft een eigen maat (editorKnoppen), los van het spel.
+//  Groter speelveld -> draai met het muiswieltje boven het tekenveld: inzoomen rond de muis (1× tot 3×).
+//                     Met Shift draaien schuift het veld nog steeds opzij.
+// =====================================================================
+const ED_TOEG = { kn: false, kz: 1, veld: false, bewaar: null };
+function edOpties(){ try { return JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}'); } catch(e){ return {}; } }
+function edBewaar(sleutel, waarde){ try { const o = edOpties(); o[sleutel] = waarde; localStorage.setItem('oelieboelie_opties', JSON.stringify(o)); } catch(e){} }
+let edMaatWacht = false;
+function edMaatOpnieuw(){ if(edMaatWacht) return; edMaatWacht = true; requestAnimationFrame(() => { edMaatWacht = false; if(level) pasMaatAan(); }); }
+function edLeesToeg(){
+  const o = edOpties();
+  document.body.classList.toggle('hc', !!o.contrast);
+  ED_TOEG.kn = !!o.groteKnoppen; ED_TOEG.kz = Math.max(0.6, Math.min(1.8, +o.editorKnoppen || 1));
+  document.documentElement.style.setProperty('--ez', ED_TOEG.kn ? ED_TOEG.kz : 1);
+  const veld = !!(o.veld || o.loep);
+  if(veld !== ED_TOEG.veld){ ED_TOEG.veld = veld; if(!veld){ window.EDITOR_ZOOM = 1; document.body.classList.remove('edZoom'); } }
+  edMaatOpnieuw();
+}
+edLeesToeg();
+window.addEventListener('storage', e => { if(e.key === 'oelieboelie_opties') edLeesToeg(); });
+window.addEventListener('focus', edLeesToeg);
+// de balken veranderen van maat: het tekenveld opnieuw passend maken
+if(window.ResizeObserver) new ResizeObserver(edMaatOpnieuw).observe($('werkvlak'));
+function edWielStap(e){ const d = e.deltaMode === 1 ? e.deltaY*33 : e.deltaY; return Math.exp(-Math.max(-150, Math.min(150, d))*0.0012); }
+// Grotere knoppen: wieltje boven de bovenbalk, de linkerkolom of de onderbalk (v1.85: ook de linkerkolom)
+for(const el of [document.querySelector('header'), document.querySelector('aside'), document.querySelector('footer')]) el.addEventListener('wheel', e => {
+  if(!ED_TOEG.kn || $('objPaneel').contains(e.target)) return;
+  e.preventDefault();
+  ED_TOEG.kz = Math.max(0.6, Math.min(1.8, ED_TOEG.kz*edWielStap(e)));
+  document.documentElement.style.setProperty('--ez', ED_TOEG.kz.toFixed(3));
+  clearTimeout(ED_TOEG.bewaar); ED_TOEG.bewaar = setTimeout(() => edBewaar('editorKnoppen', +ED_TOEG.kz.toFixed(3)), 300);
+}, { passive: false });
+// Groter speelveld: wieltje boven het tekenveld = inzoomen rond de muis
+$('werkvlak').addEventListener('wheel', e => {
+  if(!ED_TOEG.veld || e.shiftKey || !level) return;
+  e.preventDefault();
+  const vlak = $('werkvlak'), r = vlak.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  const fx = (vlak.scrollLeft + mx)/(doek.offsetWidth || 1), fy = (vlak.scrollTop + my)/(doek.offsetHeight || 1);
+  const oud = window.EDITOR_ZOOM || 1, nieuw = Math.max(1, Math.min(3, oud*edWielStap(e)));
+  if(Math.abs(nieuw - oud) < 0.001) return;
+  window.EDITOR_ZOOM = nieuw < 1.01 ? 1 : nieuw;
+  document.body.classList.toggle('edZoom', window.EDITOR_ZOOM > 1);
+  pasMaatAan();
+  vlak.scrollLeft = fx*doek.offsetWidth - mx; vlak.scrollTop = fy*doek.offsetHeight - my;
+}, { passive: false });
 </script>
 </body>
 </html>
