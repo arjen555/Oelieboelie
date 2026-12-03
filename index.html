@@ -179,7 +179,7 @@
   <div><button id="naamNee">Toch niet</button><button id="naamOk">Klaar</button></div></div>
 <input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek">
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af">↻ nog een keer</button>
-<div id="versie">openingsscherm v0.81</div>
+<div id="versie">openingsscherm v0.83</div>
 <script>
 // =====================================================================
 // OELIEBOELIE – OPENINGSSCHERM v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
@@ -504,6 +504,35 @@ function oelieboelie(t, oRot, oSq){
   }
 }
 
+// ---- (v0.83) Tik op Balloony in de O: ze zegt 'Oelieboelie' ----
+// Drie uitspraken (Sounds\oelieboelie2.mp3, losgeknipt en even hard gemaakt: geluiden\oelieboelie1/2/3.mp3),
+// om de beurt: 1, 2, 3, 1, ... Zolang er nog een uitspraak klinkt, doet een nieuwe tik niets.
+// Alleen als 'Geluidjes' aanstaat.
+const OELIE_ZEGT = { bufs: null, laden: null, beurt: 0, tot: -9 };
+function balloonyGeraakt(px, py, t){
+  if(balloonyTijd === null || t - balloonyTijd < 0.5 || menuKeuze) return false;
+  const sB = FIGUUR_SCHAAL * BAL_SCHAAL, b = M.bal[0];
+  const x = gatBot.x, y = gatBot.y - BAL_HOOGTE;
+  return px > x - b.ax*sB && px < x + (b.w - b.ax)*sB && py > y - b.ay*sB && py < y + (b.h - b.ay)*sB;
+}
+function oelieboelieZegt(){
+  if(!OPTIES.geluid) return;
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return; }
+  if(audio.state === 'suspended') audio.resume().catch(() => {});
+  const G = OELIE_ZEGT;
+  if(audio.currentTime < G.tot) return;                 // de vorige is nog niet uitgesproken
+  const speel = () => {
+    if(!G.bufs || audio.currentTime < G.tot) return;
+    const buf = G.bufs[G.beurt]; G.beurt = (G.beurt + 1) % G.bufs.length;
+    const bron = audio.createBufferSource(); bron.buffer = buf; bron.connect(audio.destination); bron.start();
+    G.tot = audio.currentTime + buf.duration;
+  };
+  if(G.bufs) return speel();
+  G.laden = G.laden || Promise.all([1, 2, 3].map(n => fetch('geluiden/oelieboelie' + n + '.mp3').then(r => r.arrayBuffer())
+    .then(b => new Promise((ok, nee) => audio.decodeAudioData(b, ok, nee))))).then(bufs => { G.bufs = bufs; }).catch(() => {});
+  G.laden.then(speel);
+}
+
 // ---- (v0.2) Balloony: eerst even wild, daarna vooral rust ----
 // Beeldje 0 is de rusthouding. Af en toe: één trappeltje (beeldje 1, 3 of 7), de ogen even dicht (beeldje 5),
 // of een kort dubbel trappeltje. (v0.3) Heel soms kijkt ze de speler recht aan en lacht ze liefdevol
@@ -749,7 +778,24 @@ function birdyGeraakt(px, py, t){
   const { nx, ny } = birdyNu;
   return px > Math.max(nx + 10, stamRand(py)) && px < nx + 145 && py > ny - 125 && py < ny - 5;
 }
-function birdySchrikt(t){ birdySchrik = { t, K: birdyNu.K, p: birdyNu.p }; birdyNu = null; }
+function birdySchrikt(t){ birdySchrik = { t, K: birdyNu.K, p: birdyNu.p }; birdyNu = null; birdySchrikGeluid(); }
+// (v0.82) Bij het schrikken klinkt Birdy's schrikgeluidje (Sounds\birdyschrikt.mp3, zachter gezet: website\geluiden\birdyschrikt.mp3).
+// Alleen als 'Geluidjes' aanstaat. Werkt net als het brommen van de beer.
+const BIRDY_SCHRIK_GELUID = { buf: null, laden: null };
+function birdySchrikGeluid(){
+  if(!OPTIES.geluid) return;
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return; }
+  if(audio.state === 'suspended') audio.resume().catch(() => {});
+  const G = BIRDY_SCHRIK_GELUID;
+  const speel = () => {
+    if(!G.buf) return;
+    const bron = audio.createBufferSource(); bron.buffer = G.buf; bron.connect(audio.destination); bron.start();
+  };
+  if(G.buf) return speel();
+  G.laden = G.laden || fetch('geluiden/birdyschrikt.mp3').then(r => r.arrayBuffer())
+    .then(b => new Promise((ok, nee) => audio.decodeAudioData(b, ok, nee))).then(buf => { G.buf = buf; }).catch(() => {});
+  G.laden.then(speel);
+}
 
 // ---- (v0.9) een paardenbloempluisje dwarrelt door het beeld ----
 // (v0.10) Getekend door ChatGPT (Images\pluisje.png), losgeknipt van de donkerblauwe achtergrond.
@@ -1062,7 +1108,7 @@ doek.addEventListener('pointermove', e => {
   if(inPlek()){ plekWijs = plekOnder(px, py); doek.style.cursor = plekWijs !== null ? 'pointer' : 'default'; return; }
   const id = menuOnder(px, py, t);
   if(id !== menuWijs){ menuWijs = id; if(id) wijsTijd[id] = t; }
-  doek.style.cursor = id || (OPTIES.geluid && opGrot(px, py, t)) || birdyGeraakt(px, py, t) ? 'pointer' : 'default';
+  doek.style.cursor = id || (OPTIES.geluid && opGrot(px, py, t)) || birdyGeraakt(px, py, t) || (OPTIES.geluid && balloonyGeraakt(px, py, t)) ? 'pointer' : 'default';
 });
 doek.addEventListener('pointerleave', () => { menuWijs = null; });
 // (v0.75) Tik op de grot (rechtsonder, onder het huisje): er bromt een beer (Sounds\beer.mp3, website\geluiden\beer.mp3).
@@ -1093,6 +1139,7 @@ doek.addEventListener('click', e => {
   if(inPlek()){ plekKlik(plekOnder(px, py), t); return; }
   if(opGrot(px, py, t)){ beerGeluid(); return; }   // (v0.75) de beer in de grot
   if(birdyGeraakt(px, py, t)){ birdySchrikt(t); return; }   // (v0.81) Birdy achter de boom schrikt
+  if(balloonyGeraakt(px, py, t)){ oelieboelieZegt(); return; }   // (v0.83) Balloony zegt 'Oelieboelie'
   const id = menuOnder(px, py, t);
   if(!id) return;
   menuWijs = id; menuKeuze = id; keuzeTijd = t;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v1.85</title>
+<title>Oelieboelie Editor v1.86</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -170,7 +170,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop">Opgeslagen!</div><div class="uitleg"></div></div>
 <header>
-  <h1>Oelieboelie Editor<span>v1.85</span><span id="stand"></span></h1>
+  <h1>Oelieboelie Editor<span>v1.86</span><span id="stand"></span></h1>
   <label class="veld">Levelnummer<input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld">Naam<input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)">Klaar<input id="klaar" type="checkbox"></label>
@@ -432,8 +432,11 @@ function pasMaatAan(){
   doek.style.width = bw+'px'; doek.style.height = bh+'px';
   doek.width = Math.round(bw*dpr); doek.height = Math.round(bh*dpr);
   ctx.setTransform(dpr*schaal,0,0,dpr*schaal,0,0);
-  vast.width = level.breed*BLOK*VAST_SCHAAL; vast.height = HOOGTE*BLOK*VAST_SCHAAL;
-  vctx.setTransform(VAST_SCHAAL,0,0,VAST_SCHAAL,0,0);
+  // (v1.86) Het tekenvel met de grond (vast) alleen opnieuw maken als het level echt van maat verandert.
+  // Een canvas een nieuwe maat geven wist hem helemaal leeg. Sinds v1.84 wordt pasMaatAan ook aangeroepen
+  // als je terugkomt naar dit tabblad (focus), en dan verdween de grond tot je de pagina ververste.
+  const vw = level.breed*BLOK*VAST_SCHAAL, vh = HOOGTE*BLOK*VAST_SCHAAL;
+  if(vast.width !== vw || vast.height !== vh){ vast.width = vw; vast.height = vh; vctx.setTransform(VAST_SCHAAL,0,0,VAST_SCHAAL,0,0); }
   if(muurImg.complete && muurImg.width && !muurPatroon) maakMuurPatroon(vctx);
   if(grondImg.complete && grondImg.width && !grondPatroon) maakGrondPatroon(vctx);
   if(steenImg.complete && steenImg.width && !steenPatroon) maakSteenPatroon(vctx);
