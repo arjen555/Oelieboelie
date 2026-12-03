@@ -179,7 +179,7 @@
   <div><button id="naamNee">Toch niet</button><button id="naamOk">Klaar</button></div></div>
 <input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek">
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af">↻ nog een keer</button>
-<div id="versie">openingsscherm v0.84</div>
+<div id="versie">openingsscherm v0.85</div>
 <script>
 // =====================================================================
 // OELIEBOELIE – OPENINGSSCHERM v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
@@ -1130,6 +1130,56 @@ function beerGeluid(){
     .then(b => new Promise((ok, nee) => audio.decodeAudioData(b, ok, nee))).then(buf => { BEER.buf = buf; }).catch(() => {});
   BEER.laden.then(speel);
 }
+// =====================================================================
+// (v0.85) NATUURGELUID EN HOUTEN KLIKJE
+// Natuurgeluid (Sounds\natuur.mp3 -> geluiden/natuur.mp3): klinkt eindeloos op de achtergrond. Browsers laten
+// pas geluid toe na de eerste klik of tik; bij die eerste tik (waar dan ook) komt de natuur zachtjes op.
+// Buiten (ook bij de boeken en de landkaart) gewoon, in de molen en het huisje zachter. Hoort bij 'Geluid'.
+// Het bestand is een naadloze lus: van NATUUR.LUS[0] tot NATUUR.LUS[1] seconden (de stukjes ervoor en erna
+// zijn alleen marge, zodat er geen tikje of stilte in de naad zit).
+// Houten klikje (Sounds\klikhout.mp3 -> geluiden/klikhout.mp3): bij de bordjes van de wegwijzer (Start,
+// Opties, Maak je eigen level) en bij de houten bordjes op de landkaarten (verder / terug / Naar huis).
+// =====================================================================
+const NATUUR = { buf: null, laden: null, bron: null, gain: null, doel: null, LUS: [0.1, 100.656] };
+const NATUUR_BUITEN = 0.55, NATUUR_BINNEN = 0.18;   // hoe hard (0 = stil, 1 = zoals het bestand)
+function geluidLaden(pad){ return fetch(pad).then(r => r.arrayBuffer()).then(b => new Promise((ok, nee) => audio.decodeAudioData(b, ok, nee))); }
+function natuurStart(){
+  if(!OPTIES.geluid) return;
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return; }
+  if(audio.state === 'suspended') audio.resume().catch(() => {});
+  if(!HOUT.laden) HOUT.laden = geluidLaden('geluiden/klikhout.mp3').then(buf => { HOUT.buf = buf; }).catch(() => {});
+  if(NATUUR.bron) return;
+  const speel = () => {
+    if(!NATUUR.buf || NATUUR.bron) return;
+    const g = audio.createGain(); g.gain.value = 0; g.connect(audio.destination);
+    const b = audio.createBufferSource(); b.buffer = NATUUR.buf; b.loop = true; b.loopStart = NATUUR.LUS[0]; b.loopEnd = NATUUR.LUS[1];
+    b.connect(g); b.start(0, NATUUR.LUS[0]); NATUUR.bron = b; NATUUR.gain = g; NATUUR.doel = null;
+  };
+  NATUUR.laden = NATUUR.laden || geluidLaden('geluiden/natuur.mp3').then(buf => { NATUUR.buf = buf; }).catch(() => {});
+  NATUUR.laden.then(speel);
+}
+function natuurBijwerk(t){   // elke beeldje: hoe hard moet de natuur nu klinken?
+  if(!NATUUR.gain) return;
+  const binnen = kamerAlpha(t) > 0.5 || huisAlpha(t) > 0.5;
+  const doel = !OPTIES.geluid ? 0 : binnen ? NATUUR_BINNEN : NATUUR_BUITEN;
+  if(doel === NATUUR.doel) return;
+  const eerste = NATUUR.doel === null; NATUUR.doel = doel;
+  NATUUR.gain.gain.setTargetAtTime(doel, audio.currentTime, eerste ? 1.0 : doel === 0 ? 0.25 : 0.6);   // eerste keer: rustig opkomen
+}
+['pointerdown', 'click', 'keydown'].forEach(soort => document.addEventListener(soort, natuurStart, true));
+document.addEventListener('visibilitychange', () => {   // tabblad op de achtergrond: stil
+  if(!audio || !NATUUR.bron) return;
+  if(document.hidden) audio.suspend().catch(() => {}); else audio.resume().catch(() => {});
+});
+const HOUT = { buf: null, laden: null };
+function houtKlik(){
+  if(!OPTIES.geluid) return;
+  natuurStart();
+  const speel = () => { if(!HOUT.buf) return; const b = audio.createBufferSource(), g = audio.createGain(); g.gain.value = 0.8;
+    b.buffer = HOUT.buf; b.connect(g); g.connect(audio.destination); b.start(); };
+  if(HOUT.buf) return speel();
+  if(HOUT.laden) HOUT.laden.then(speel);
+}
 doek.addEventListener('click', e => {
   const t = (performance.now() - start)/1000, [px, py] = podiumPunt(e);
   if(document.getElementById('toeg').classList.contains('zichtbaar')){ toegDicht(); return; }   // (v0.31) buiten het kader tikken = klaar
@@ -1142,6 +1192,7 @@ doek.addEventListener('click', e => {
   if(balloonyGeraakt(px, py, t)){ oelieboelieZegt(); return; }   // (v0.83) Balloony zegt 'Oelieboelie'
   const id = menuOnder(px, py, t);
   if(!id) return;
+  if(MENU.some(m => m.id === id && opWijzer(px, py, m, t))) houtKlik();   // (v0.85) houten klikje bij de bordjes van de wegwijzer
   menuWijs = id; menuKeuze = id; keuzeTijd = t;
   document.getElementById('kaartTekst').innerHTML = MENU.find(x => x.id === id).kaart;
 });
@@ -1157,9 +1208,9 @@ document.getElementById('terug').onclick = () => { document.getElementById('kaar
 // =====================================================================
 // (v0.59) De geluidjes staan standaard uit (er komen nu echte geluiden in het spel). Wie ze al eens aan had,
 // begint één keer opnieuw met uit (geluidV: 2). Zet de speler ze aan, dan verschijnt een melding.
-const OPTIES = (() => { const st = { muziek: true, volume: 60, geluid: false, geluidV: 2, loep: false, contrast: false, knoppen: 1, groteKnoppen: false, veld: false, landkaart: false, aanwijs: false };
+const OPTIES = (() => { const st = { muziek: true, volume: 60, geluid: true, geluidV: 3, loep: false, contrast: false, knoppen: 1, groteKnoppen: false, veld: false, landkaart: false, aanwijs: false };
   try { const oud = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}');
-    if(oud.geluidV !== 2){ oud.geluid = false; oud.geluidV = 2; }
+    if(oud.geluidV !== 3){ oud.geluid = true; oud.geluidV = 3; }   // (v0.85) geluid staat voortaan standaard aan (één keer voor iedereen aangezet)
     // (v0.80) de Loep is opgesplitst: wie hem aan had, krijgt Groter speelveld en Grotere landkaart
     if(oud.loep){ oud.veld = true; oud.landkaart = true; } oud.loep = false;
     Object.assign(st, oud); localStorage.setItem('oelieboelie_opties', JSON.stringify(st)); } catch(e){}
@@ -1211,7 +1262,7 @@ function kamerKlik(id, t){
   if(!id) return;
   if(id === 'muis'){ muisTik(t); return; }   // (v0.70) het muisje rent weg
   if(id === 'spin'){ spinTik(t); return; }   // (v0.73) het spinnetje schrikt en schiet omhoog
-  if(id === 'geluid'){ OPTIES.geluid = !OPTIES.geluid; belSchud = t; if(OPTIES.geluid){ belGeluid(); toonMelding('🔔 Geluidjes', 'Als je wilt is er deels geluid in het spel, dit onderdeel is dus nog in aanbouw.'); } }
+  if(id === 'geluid'){ OPTIES.geluid = !OPTIES.geluid; belSchud = t; if(OPTIES.geluid){ belGeluid(); natuurStart(); } }   // (v0.85) geen melding meer
   if(id === 'muziek'){ OPTIES.muziek = !OPTIES.muziek; if(OPTIES.muziek){ doosSpeelt = t; doosGeluid(); toonMelding('🎵 Muziek', 'Er zit nog geen muziek in het spel. Daar wordt later aan gewerkt.'); } }   // (v0.80)
   if(id === 'toeg'){ document.getElementById('optLandkaart').checked = OPTIES.landkaart; document.getElementById('optContrast').checked = OPTIES.contrast;
     document.getElementById('optVeld').checked = OPTIES.veld; document.getElementById('optAanwijs').checked = OPTIES.aanwijs;
@@ -2461,12 +2512,12 @@ let lvlDichtTimer = null, opKaartje = false;
 function boekKlik(px, py, t){
   if(wisVoor !== null) return;   // (v0.66) de wis-vraag staat open
   if(schik.aan){ const b = bordOnder(px, py);   // (v0.67) tijdens het verschuiven kun je wel bladeren met de bordjes
-    if(b === 'verder') sla(kaartNr + 1); else if(b === 'terug' && kaartNr > 0) sla(kaartNr - 1); return; }
+    if(b === 'verder'){ houtKlik(); sla(kaartNr + 1); } else if(b === 'terug' && kaartNr > 0){ houtKlik(); sla(kaartNr - 1); } return; }
   const v = vlagOnder(px, py);
   if(v){ if(v.soort === 'kruis') openWis(v.i); else if(BOEKEN[v.i].naam) kiesSpeler(v.i); else startBewerk(v.i); return; }
   const b = bordOnder(px, py);
-  if(b === 'verder'){ sla(kaartNr + 1); return; }
-  if(b === 'terug'){ if(kaartNr === 0) naarHuis(); else sla(kaartNr - 1); return; }
+  if(b === 'verder'){ houtKlik(); sla(kaartNr + 1); return; }   // (v0.85) houten klikje
+  if(b === 'terug'){ houtKlik(); if(kaartNr === 0) naarHuis(); else sla(kaartNr - 1); return; }
   if(kistOnder(px, py)){ kistKlik(); return; }
   const nr = bereikt(kaartNr) ? bolletjeOnder(px, py) : null;
   if(nr && !spelerActief()){ bordWiebel = t; if(OPTIES.geluid) toon(330, 0, 0.18, 0.08); return; }   // (v0.66) eerst je naam op een vlaggetje
@@ -2845,6 +2896,7 @@ function teken(nu){
   ctx.setTransform(dpr*schaal, 0, 0, dpr*schaal, dpr*ox, dpr*oy);
   ctx.imageSmoothingQuality = 'high';
   camera(t);
+  natuurBijwerk(t);   // (v0.85)
   tekenWereld(t);
   wieken(t);
   egel(t);
