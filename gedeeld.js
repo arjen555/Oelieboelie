@@ -69,6 +69,7 @@ function hellingOppervlak(o, x){
 // geladen is, tekenen we een nette grijze vorm.
 const OBJ_BRON = {"boog": "plaatjes/boog.webp", "balk": "plaatjes/balk.webp", "plank": "plaatjes/plank.webp", "parachute_pakket": "plaatjes/parachute_pakket.webp", "parachute_rugzak": "plaatjes/parachute_rugzak.webp", "parachute_open": "plaatjes/parachute_open.webp"};
 Object.assign(OBJ_BRON, {"boom": "plaatjes/boom.webp", "put": "plaatjes/put.webp", "kist": "plaatjes/kist.webp", "hond": "plaatjes/hond.webp", "cactus": "plaatjes/cactus.webp", "leeglopen": "plaatjes/leeglopen.webp", "molenkern": "plaatjes/molenkern.webp", "molenkruis": "plaatjes/molenkruis.webp", "huis": "plaatjes/huis.webp", "struik1": "plaatjes/struik1.webp", "struik2": "plaatjes/struik2.webp", "struik3": "plaatjes/struik3.webp", "lantaarn": "plaatjes/lantaarn.webp", "bank": "plaatjes/bank.webp"});
+Object.assign(OBJ_BRON, {"slee": "plaatjes/slee.webp", "metaalkist": "plaatjes/metaalkist.webp", "zeemanskist": "plaatjes/zeemanskist.webp"});   // (v2.7)
 Object.assign(OBJ_BRON, {"boeken": "plaatjes/boeken.webp", "blokken": "plaatjes/blokken.webp", "stronk": "plaatjes/stronk.webp", "ton": "plaatjes/ton.webp", "cadeau": "plaatjes/cadeau.webp", "theepot": "plaatjes/theepot.webp"});
 Object.assign(OBJ_BRON, {"boom_spar": "plaatjes/boom_spar.webp", "boom_appel": "plaatjes/boom_appel.webp", "boom_berk": "plaatjes/boom_berk.webp", "vogelverschrikker": "plaatjes/vogelverschrikker.webp", "wegwijzer": "plaatjes/wegwijzer.webp", "brievenbus": "plaatjes/brievenbus.webp", "vogelhuisje": "plaatjes/vogelhuisje.webp", "kruiwagen": "plaatjes/kruiwagen.webp"});
 Object.assign(OBJ_BRON, {"ufo": "plaatjes/ufo.webp", "struisvogel_staan": "plaatjes/struisvogel_staan.webp", "struisvogel_pik": "plaatjes/struisvogel_pik.webp", "struisvogel_kijk": "plaatjes/struisvogel_kijk.webp", "glijbaan": "plaatjes/glijbaan.webp", "molentje_stok": "plaatjes/molentje_stok.webp", "molentje_wiel": "plaatjes/molentje_wiel.webp", "banaan": "plaatjes/banaan.webp"});
@@ -79,13 +80,17 @@ Object.assign(OBJ_BRON, {"betonmolen": "plaatjes/betonmolen.webp", "bouwvakker":
 // DINGEN: daar reageren de o's op (scherp, met een schaduwplekje op de grond).
 // DECOR: achtergrond, de o's lopen erlangs (vervaagd, lichter en blauwiger, en de voet zakt achter de graslijn).
 // Een ding is altijd een ding en decor is altijd decor: zo leert de speler het maar één keer.
-const DINGEN = ['boom', 'put', 'kist', 'hond', 'cactus', 'boeken', 'blokken', 'stronk', 'ton', 'cadeau', 'theepot', 'computer'];   // (v1.76) computer: nu een stevig ding (Arjen)
+const DINGEN = ['boom', 'put', 'kist', 'hond', 'cactus', 'boeken', 'blokken', 'stronk', 'ton', 'cadeau', 'theepot', 'computer', 'slee', 'metaalkist', 'zeemanskist'];   // (v1.76) computer: nu een stevig ding (Arjen); (v2.7) slee, metalen kist en zeemanskist
 // Stevige spullen (v0.89, interactief.png): vast blok. Ertegenaan lopen = omdraaien; erop vallen = erop landen, eroverheen lopen en er weer af.
 // b x h = het stevige blok in blokjes. boven = het deel van het plaatje dat boven dat blok uitsteekt en alleen getekend wordt
 // (hengsel van de ton, knopje van de theepot, strik van het cadeau): daar lopen de o's gewoon langs.
 const STEVIG = { boeken: { b:8,  h:7,  boven:0.03 }, blokken: { b:6,  h:6,  boven:0 },    stronk:  { b:12, h:8,  boven:0.04 },
                  ton:    { b:13, h:12, boven:0.10 }, cadeau:  { b:10, h:8,  boven:0.29 }, theepot: { b:9,  h:11, boven:0.16, midden:0.47 },
-                 computer: { b:9, h:10, boven:0.02 } };   // (v1.76) het hele kastje is vast; alleen de ronde bovenrand steekt een heel klein beetje uit
+                 computer: { b:9, h:10, boven:0.02 },
+                 // (v2.7) items8.png en item9.png (Arjen): slee en metalen kist 1,5 keer zo hoog als de houten kist (5 blokjes;
+                 // je komt erop via een houten kist). De zeemanskist even hoog maar lang (12 breed): valt hij in een kuil
+                 // van 12 breed en 5 diep, dan is hij een brug.
+                 slee: { b:10, h:5, boven:0.08 }, metaalkist: { b:6, h:5, boven:0.08 }, zeemanskist: { b:12, h:5, boven:0.04 } };   // (v1.76) het hele kastje is vast; alleen de ronde bovenrand steekt een heel klein beetje uit
 // (v1.12) theepot: alleen de buik is vast (9 breed); tuit, oor en het rechterstuk van het kopje worden alleen getekend.
 // midden = waar het midden van het vaste blok in het plaatje zit (0.47 = net links van het midden van het plaatje)
 Object.assign(OBJ_BRON, {"planeetplant": "plaatjes/planeetplant.webp", "raketje": "plaatjes/raketje.webp", "kristal": "plaatjes/kristal.webp"});   // (v1.56) decor voor de vreemde planeet (planeetplant.png, raketje.png, kristal.png)
@@ -196,7 +201,7 @@ const STOOM_DRAAI = 1.6;            // draaisnelheid van het vliegwiel
 const STOOM_PIJP = [0.33, 0.02];    // bovenkant van de hoge schoorsteen: daar komen de stoomwolkjes uit
 const VLAG_TEMPO = 5;              // zoveel standen per seconde wappert de vlag (de wind wisselt een beetje)
 const SCHOORSTEEN = [0.75, 0.05];  // bovenkant van de schoorsteen, als deel van het huis
-const SCHADUW_BREED = { boom:0.5, put:0.85, kist:1.0, hond:0.8, cactus:0.8, boeken:0.95, blokken:1.0, stronk:0.9, ton:0.85, cadeau:1.0, theepot:1.25, computer:0.95 };
+const SCHADUW_BREED = { boom:0.5, put:0.85, kist:1.0, hond:0.8, cactus:0.8, boeken:0.95, blokken:1.0, stronk:0.9, ton:0.85, cadeau:1.0, theepot:1.25, computer:0.95, slee:0.9, metaalkist:1.0, zeemanskist:1.0 };
 // de hond (8 beeldjes: 1-2 slapen, 3-4 wakker schrikken en opspringen, 5-8 blaffen)
 const HOND_CEL = 110, HOND_CH = 130, HOND_ANKER_Y = 125.3, HOND_SCHAAL = 1/3, HOND_FPS = 8;
 function hondBeeld(o, t){

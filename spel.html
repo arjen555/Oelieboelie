@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.6</title>
+<title>Oelieboelie v2.12</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -265,7 +265,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v2.6 · Kisten glijden op ijs',
+  versie: 'v2.12 · Glijdende kist klimt niet meer op een andere kist',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -3758,9 +3758,11 @@ function startAfglijden(o){
 }
 // =====================================================================
 // (v2.6) KISTEN EN STEVIGE SPULLEN GLIJDEN OP IJS (Arjens keuzes van 03-12-2026)
-// - Een kist of een stevig ding (boeken, blokken, stronk, ton, cadeau, theepot, computer) op een ijshelling
+// - Een kist of een stevig ding (boeken, blokken, stronk, ton, cadeau, theepot, computer, slee, metalen kist, zeemanskist) op een ijshelling
 //   glijdt naar beneden, ook al bij het begin van het level. 'Ijshelling': hij staat alleen op ijs en de grond
 //   onder hem loopt naar één kant geleidelijk omlaag (hoogstens 2 blokjes per kolom; een steile rand telt niet).
+//   (v2.8) Arjen: een platliggende zeemanskist met alleen zijn rand boven een schuin stuk gleed al weg. Nu moet de
+//   grond onder zijn midden lager liggen dan onder de hoge kant.
 // - Bergaf komt hij op vaart; op vlak ijs glijdt hij uit; op gewone grond remt hij snel af; over een rand valt hij
 //   (Newton). Met genoeg vaart komt hij een trapje van 1-2 blokjes op (en glijdt dan weer terug).
 // - Tegen een muur of een ander voorwerp: stoppen.
@@ -3790,17 +3792,36 @@ function dingOndergrond(d){
 }
 // staat hij op een ijshelling? 1 = omlaag naar rechts, -1 = naar links, 0 = nee
 function ijsHelling(d){
-  if(dingOndergrond(d) !== 'ijs') return 0;
+  // (v2.10) Natuurkundiger (Arjen): waar rust hij echt op? Hangt zijn midden (zwaartepunt) aan één kant voorbij het
+  // laatste steunpunt, dan kiept hij die kant op en glijdt hij. Zo glijdt hij ook door als hij half over het eind
+  // van een ijsplaat hangt (daarvoor bleef hij daar liggen). Ligt zijn midden tussen de steunpunten in, dan blijft hij liggen.
+  // (v2.11) Ook niet op ijs (Arjen: de zeemanskist bleef met één hoekje op een houten kist liggen), maar dan alleen als hij
+  // echt over een rand hangt: onder zijn midden is het dieper dan DING_ZAK. Dan kiept hij eraf. Zonder ijs glijdt hij
+  // niet van een gewone (trapsgewijze) helling af.
+  const onder = dingOndergrond(d); if(!onder) return 0;
+  const m = objectMaat(d), r = d.y + m.h; let L = -1, R = -1;
+  for(let i = 0; i < m.b; i++) if(vast(d.x + i, r)){ if(L < 0) L = i; R = i; }
+  if(L < 0) return 0;
+  const c = (m.b - 1)/2, s = R < c ? 1 : L > c ? -1 : 0;
+  if(!s || onder === 'ijs') return s;
+  const kol = d.x + (s > 0 ? Math.ceil(c) : Math.floor(c));
+  let k = 0; while(k <= DING_ZAK && r + k < LEVEL_HOOGTE && !vast(kol, r + k)) k++;
+  return k > DING_ZAK ? s : 0;
+}
+// (v2.9) Hoe schuin ligt de grond onder hem? Voor het tekenen: een glijdend ding kantelt mee met de helling.
+// Geeft [hoek, zak]: hoek in radialen (positief = rechts lager, hoogstens 45 graden) en hoeveel spelpixels zijn
+// midden lager komt te liggen, zodat zijn onderkant op de helling ligt (in het raster rust hij op de hoge kant).
+const DING_KANTEL_MAX = Math.PI/4;
+function dingSchuinte(d){
   const m = objectMaat(d), r = d.y + m.h, g = [];
-  for(let bx = d.x; bx < d.x + m.b; bx++){ let k = 0; while(k < 8 && r + k < LEVEL_HOOGTE && !vast(bx, r + k)) k++; g.push(k); }
-  const kant = s => {   // loopt de grond onder hem naar kant s geleidelijk omlaag?
-    const rij = s > 0 ? g : [...g].reverse();
-    if(!(rij[rij.length - 1] > 0)) return 0;
-    for(let i = 1; i < rij.length; i++){ const st = rij[i] - rij[i - 1]; if(st < 0 || st > DING_ZAK) return 0; }
-    return rij[rij.length - 1];
-  };
-  const R = kant(1), L = kant(-1);
-  return R > L ? 1 : L > R ? -1 : 0;
+  if(m.b < 2) return [0, 0];
+  for(let bx = d.x; bx < d.x + m.b; bx++){ let k = 0; while(k < m.b*DING_ZAK + 1 && r + k < LEVEL_HOOGTE && !vast(bx, r + k)) k++; g.push(k); }
+  const op = g.every((v, i) => !i || (v - g[i - 1] >= 0 && v - g[i - 1] <= DING_ZAK));
+  const af = g.every((v, i) => !i || (g[i - 1] - v >= 0 && g[i - 1] - v <= DING_ZAK));
+  if(!op && !af) return [0, 0];
+  const D = g[g.length - 1] - g[0];
+  const hoek = Math.max(-DING_KANTEL_MAX, Math.min(DING_KANTEL_MAX, Math.atan2(D, m.b - 1)));
+  return [hoek, Math.abs(Math.tan(hoek))*m.b*BLOK/2];
 }
 // past hij op (nx, ny)? Zijn eigen blokjes tellen niet mee.
 function dingPast(d, nx, ny){
@@ -3835,7 +3856,7 @@ function dingMeeglijders(d, g){
   for(const o of staat.oelies){
     if(o.meeGlij && o.meeGlij.d !== d) continue;
     if(!o.meeGlij && o.fase === 'lopen' && Math.abs(o.y - top) < 2.5 && o.x >= x0 && o.x <= x0 + m.b*BLOK) o.meeGlij = { d, rol: 'rijder', dx: o.x - x0 };
-    if(o.meeGlij && o.meeGlij.rol === 'rijder'){ o.x = x0 + o.meeGlij.dx; o.y = top; }
+    if(o.meeGlij && o.meeGlij.rol === 'rijder'){ o.x = x0 + o.meeGlij.dx; o.y = top + (g.zak || 0) + (o.x - (x0 + m.b*BLOK/2))*Math.tan(g.hoek || 0); }   // (v2.9) op de schuine bovenkant
   }
   if(!s) return;
   // ervoor: duwen (van dichtbij naar ver, zodat er ook een rijtje o's voor de kist uit kan gaan)
@@ -3874,7 +3895,13 @@ function dingStap(d, g, s, loop){
   let ny = d.y;
   if(!dingPast(d, d.x + s, ny)){
     let klom = false;
-    if(Math.abs(g.v) >= DING_KLIM_VANAF*loop) for(let h = 1; h <= DING_ZAK; h++) if(dingPast(d, d.x + s, ny - h)){
+    // (v2.12) Alleen een trapje van grond of ijs op, nooit op een ander voorwerp (Arjen: een kist die tegen een andere
+    // kist gleed, schoot erop, kiepte er weer af en gleed opnieuw terug: eindeloos). Tegen een voorwerp: gewoon stoppen.
+    const i = level.objecten.indexOf(d), kol = s > 0 ? d.x + m.b : d.x - 1;
+    let tegenDing = false;
+    for(let by = ny; by < ny + m.h && !tegenDing; by++){ const ob = objectOp(kol, by); if(ob && ob !== d && level.objecten.indexOf(ob) !== i) tegenDing = true; }
+    for(const z of dingZones) if(!tegenDing && z.o !== d && (kol + 1)*BLOK > z.x0 && kol*BLOK < z.x1 && (ny + m.h)*BLOK > z.y0 && ny*BLOK < z.y1) tegenDing = true;
+    if(!tegenDing && Math.abs(g.v) >= DING_KLIM_VANAF*loop) for(let h = 1; h <= DING_ZAK; h++) if(dingPast(d, d.x + s, ny - h)){
       ny -= h; klom = true; g.v -= s*h*DING_KLIM_KOST*loop; if(g.v*s < 0) g.v = 0; break;
     }
     if(!klom){
@@ -3906,7 +3933,7 @@ function ijsGlijStap(dt, loop){
     let g = staat.glij.get(d);
     if(staat.oelies.some(o => o.haak && o.haak.ding === d)){ if(g) dingGlijKlaar(d); continue; }   // Hooky trekt eraan
     const helling = ijsHelling(d);
-    if(!helling && !(g && (g.v || g.y))){ if(g) dingGlijKlaar(d); continue; }
+    if(!helling && !(g && (g.v || g.y || g.hoek || g.zak))){ if(g) dingGlijKlaar(d); continue; }
     if(helling && !(g && g.v) && !dingPast(d, d.x + helling, d.y) && !dingPast(d, d.x + helling, d.y + 1)){ if(g) dingGlijKlaar(d); continue; }   // staat op een helling, maar zit klem
     const onder = dingOndergrond(d);
     if(!onder) continue;   // zweeft: Newton laat hem vallen
@@ -3915,7 +3942,11 @@ function ijsGlijStap(dt, loop){
     else { const rem = (onder === 'ijs' ? DING_IJS_UITLOOP : DING_GROND_REM)*loop*dt; g.v = Math.abs(g.v) <= rem ? 0 : g.v - Math.sign(g.v)*rem; }
     g.v = Math.max(-DING_IJS_MAX*loop, Math.min(DING_IJS_MAX*loop, g.v));
     if(g.y) g.y = Math.abs(g.y) <= Math.max(60, Math.abs(g.v))*dt ? 0 : g.y - Math.sign(g.y)*Math.max(60, Math.abs(g.v))*dt;
-    if(!g.v){ g.x = 0; dingLaatLos(d); if(!g.y) staat.glij.delete(d); continue; }
+    // (v2.9) meekantelen met de helling (alleen getekend), vloeiend
+    const [doelHoek, doelZak] = g.v ? dingSchuinte(d) : [0, 0], f = Math.min(1, dt*8);
+    g.hoek = (g.hoek || 0) + (doelHoek - (g.hoek || 0))*f; g.zak = (g.zak || 0) + (doelZak - (g.zak || 0))*f;
+    if(Math.abs(g.hoek) < 0.003 && Math.abs(g.zak) < 0.3 && !doelHoek){ g.hoek = 0; g.zak = 0; }
+    if(!g.v){ g.x = 0; dingLaatLos(d); if(!g.y && !g.hoek && !g.zak) staat.glij.delete(d); continue; }
     dingMeeglijders(d, g);   // wie er nu bovenop staat of ervoor loopt, gaat mee
     g.x += g.v*dt;
     let gevallen = false;
@@ -4254,7 +4285,7 @@ const TREK_FPS = 9;                // tempo van het trekken (hand over hand)
 const OPROL_FPS = 16;              // bij het oprollen gaan zijn handen sneller
 const RICHT_MIN = 0.55;            // zo ver (in o-hoogtes) moet je hem minstens wegtrekken; minder = niet gooien
 const HOOKY_STOP = 0.3;            // een getrokken voorwerp stopt zo ver (in o-hoogtes) voor zijn midden
-const TREKBAAR = new Set(['kist', 'boeken', 'blokken', 'cadeau', 'theepot', 'ton', 'computer']);   // kleine losse voorwerpen
+const TREKBAAR = new Set(['kist', 'boeken', 'blokken', 'cadeau', 'theepot', 'ton', 'computer', 'slee', 'metaalkist', 'zeemanskist']);   // (v2.7) ook de slee en de nieuwe kisten   // kleine losse voorwerpen
 // (v1.41) ook een LOSSE balk of plank kan hij naar zich toe trekken (ook een gekantelde). Los = hij rust niet op
 // een andere balk of plank, en er rust ook geen balk of plank op hem. Een balk uit een bouwwerk blijft dus vast
 // (en daar kan de haak wel in vastslaan, voor een kabelbaan).
@@ -6062,7 +6093,11 @@ function teken(){
   for(const o of latGetrokken) if(level.objecten.includes(o)){ ctx.save(); ctx.translate(o.schuif || 0, 0); tekenObject(ctx, o, staat.tijd); ctx.restore(); }   // (v1.41) door Hooky getrokken balk
   for(const o of kistenOpVolgorde(level.objecten)) if(isDing(o)){   // (v1.35) onderste kisten eerst
     const g = staat.glij && staat.glij.get(o);   // (v2.6) een glijdende kist: soepel tussen twee blokjes in getekend
-    if(g && (g.x || g.y)){ ctx.save(); ctx.translate(g.x, g.y); tekenObject(ctx, o, staat.tijd); ctx.restore(); }
+    if(g && (g.x || g.y || g.hoek || g.zak)){
+      ctx.save(); ctx.translate(g.x, g.y + (g.zak || 0));
+      if(g.hoek){ const m = objectMaat(o), px = (o.x + m.b/2)*BLOK, py = (o.y + m.h)*BLOK; ctx.translate(px, py); ctx.rotate(g.hoek); ctx.translate(-px, -py); }   // (v2.9) meekantelen met de helling
+      tekenObject(ctx, o, staat.tijd); ctx.restore();
+    }
     else tekenObject(ctx, o, staat.tijd);
   }
   for(const p of staat.parachutes) if(!p.op) tekenObject(ctx, p, staat.tijd);

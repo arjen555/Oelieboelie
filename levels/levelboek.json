@@ -6370,7 +6370,8 @@
     "bomby": 1,
     "rocky": 0,
     "roby": 1,
-    "hooky": 14
+    "hooky": 14,
+    "birdy": 0
    },
    "achtergrond": "level20",
    "blokGrootte": 8,
@@ -7087,7 +7088,8 @@
     "bomby": 10,
     "rocky": 5,
     "roby": 5,
-    "hooky": 2
+    "hooky": 2,
+    "birdy": 0
    },
    "achtergrond": null,
    "blokGrootte": 8,
@@ -8296,8 +8298,8 @@
    "hoogte": 112,
    "schermen": 1.5,
    "potlood": {
-    "x": 1024,
-    "y": 640
+    "x": 1288,
+    "y": 696
    },
    "toverwolk": {
     "x": 2312,
@@ -8306,18 +8308,43 @@
    "objecten": [
     {
      "soort": "kist",
-     "x": 173,
-     "y": 57
+     "x": 166,
+     "y": 61
+    },
+    {
+     "soort": "zeemanskist",
+     "x": 159,
+     "y": 68
+    },
+    {
+     "soort": "slee",
+     "x": 161,
+     "y": 64
     },
     {
      "soort": "kist",
-     "x": 169,
-     "y": 57
+     "x": 215,
+     "y": 63
     },
     {
      "soort": "kist",
-     "x": 143,
-     "y": 86
+     "x": 178,
+     "y": 44
+    },
+    {
+     "soort": "kist",
+     "x": 174,
+     "y": 44
+    },
+    {
+     "soort": "zeemanskist",
+     "x": 172,
+     "y": 47
+    },
+    {
+     "soort": "zeemanskist",
+     "x": 172,
+     "y": 52
     }
    ],
    "tekens": {
@@ -8391,41 +8418,41 @@
     "IIIIIIIIIIIIIIIIIIIIIIIIIIII................................................................................................................................................................................................................................................................................",
     "IIIIIIIIIIIIIIIIIIIIIIIIIIIIII..............................................................................................................................................................................................................................................................................",
     "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...........................................................................................................................................................................................................................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...........................................................................................................................................................................................................................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.........................................................................................................................................................................................................................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII........................................................................................................................................................................................................................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII................................................................................................................................IIIIIIIIIIII...........................................................................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII..............................................................................................................................IIIIIIIIIIIIII.........................................................................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................................................................................................IIIIIIIIIIIIIIIII......................................................................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII..........................................................................................................................IIIIIIIIIIIIIIIIIII...................................II...............................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.........................................................................................................................IIIIIIIIIIIIIIIIIIIIII................................III..............................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII......................................................................................................................IIIIIIIIIIIIIIIIIIIIIIIII.............................IIII.............................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII....................................................................................................................IIIIIIIIIIIIIIIIIIIIIIIII...........................IIIIIII............................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...................................................................................................................IIIIIIIIIIIIIIIIIIIIII....................IIIIIIIIIIIIIIIIIII..........................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII..........................................................................................................................................................IIIIIIIIIIIIIIIIIIIII.........................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII......................................................................................................................................................IIIIIIIIIIIIIIIIIIIIII.........................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.....................................................................................................................................................IIIIIIIIIIIIIIIIIIIIIII........................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.................................................................................................................................................IIIIIIIIIIIIIIIIIIIIIIIIII......................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...............................................................................................................................................IIIIIIIIIIIIIIIIIIIIIIIIII......................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...............................................................................................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIII....................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................................................................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIII...................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.........................................................................................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIII...................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.......................................................................................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIII...................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII......................................................................................................................................IIIIIIIIIIIIIIIIIIIIII..IIIIII...................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...........................................................................................................................................IIIIIIIIIIII....................................................................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.........................................................................................................................................IIIIIIIIIIIIII..................................................................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII........................................................................................................................................IIIIIIIIIIIIIIIII...............................................................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.......................................................................................................................................IIIIIIIIIIIIIIIIIII.............................................................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.....................................................................................................................................IIIIIIIIIIIIIIIIIIIIII..........................................................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...................................................................................................................................IIIIIIIIIIIIIIIIIIIIIIIII.......................................................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.................................................................................................................................IIIIIIIIIIIIIIIIIIIIIIIII......................II...............................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...............................................................................................................................................................................II...............................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................................................................................................................................................III..............................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII......................................................................................................................................................................IIIIIIIII............................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII..............................................................................................................................................................IIIIIIIIIIIIIIIIII..........................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................................................................................................................................IIIIIIIIIIIIIIIIIII.........................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.........................................................................................................................................................IIIIIIIIIIIIIIIIIII.........................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII........................................................................................................................................................IIIIIIIIIIIIIIIIIIII........................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.....................................................................................................................................................IIIIIIIIIIIIIIIIIIIIII......................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...................................................................................................................................................IIIIIIIIIIIIIIIIIIIIII......................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...............................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII....................................IIIIIIIIIIIIIIIIIIIIIIII....................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.............................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII....................................IIIIIIIIIIIIIIIIIIIIIIIII...................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII..........................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII....................................IIIIIIIIIIIIIIIIIIIIIIIII...................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII........................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII....................................IIIIIIIIIIIIIIIIIIIIIIIII...................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...........................................................................................................................................IIIIIIIIIIIIIIIII..IIIIII...................................................................",
     "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...................................................................................................................................IIIIIIIIIIIIIIIIIIIIII...IIIII...................................................................",
     "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII..................................................................................................................................IIIIIIIIIIIIIIIIIIIIII....IIII...................................................................",
     "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII................................................................................................................................IIIIIIIIIIIIIIIIIIIIII...........................................................................",
     "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII..............................................................................................................................IIIIIIIIIIIIIIIIIIIIII...........................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...........................................................................................................................IIIIIIIIIIIIIIIIIIIIIII...........................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...................................................................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIII...........................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...............................................................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIII...........................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.............................................................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII........................................................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...................................................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.................................................IIIIIIII..........................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...............................................IIIIIIII........................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...........................................................................",
-    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................IIIIIIII.....................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...........................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................................................................................................IIIIIIIIIIIIIIIIIIIIII...........................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.........................................................................................................................IIIIIIIIIIIIIIIIIIIIII...........................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.......................................................................................................................IIIIIIIIIIIIIIIIIIIIII...........................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.....................................................................................................................IIIIIIIIIIIIIIIIIIIII............................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII..................................................................................................................IIIIIIIIIIIIIIIIIIIII............................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.................................................................................................................IIIIIIIIIIIIIIIIIIIII............................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII................................................................................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.................................................IIIIIIII.....................IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...............................................IIIIIIII...................RRIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...........................................................................",
+    "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII............................................IIIIIIII...................RRIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...........................................................................",
     "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII..........................................IIIIIIII..............IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII...........................................................................",
     "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII........................................IIIIIIII...........IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII..........................................................................",
     "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.......................................IIIIIIII......IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII.........................................................................",
