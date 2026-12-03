@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.12</title>
+<title>Oelieboelie v2.13</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -265,7 +265,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v2.12 · Glijdende kist klimt niet meer op een andere kist',
+  versie: 'v2.13 · Birdy gooit langs voorwerpen vlak bij hem',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -5180,6 +5180,7 @@ function birdyStap(o, dt){
         d.drager = null; d.hapTijd = null; o.vast = null;
         d.x = p.x; d.y = Math.min(p.y + hangVoeten(d), o.y - 1);
         begin(d, 'geworpen'); d.vx = o.worpV.vx; d.vy = o.worpV.vy; d.topY = d.y; d.draai = 0;
+        d.worpNegeer = worpNegeer(d.x, d.y);   // (v2.13) voorwerpen vlak bij Birdy zitten niet in de weg
         if(Math.abs(d.vx) > 1) d.richting = d.vx > 0 ? 1 : -1;   // na de landing loopt hij verder in de richting van de worp
         deeltjes(p.x, p.y, 8, { vMin: 20, vMax: 70, leven: 0.35, r: 1, fonkel: 0.6, kleur: 'rgb(255,226,120)' });
       }
@@ -5210,6 +5211,30 @@ function birdyStap(o, dt){
 }
 
 // ---- door de lucht: de geworpen o ----
+// (v2.13) Versoepeling (Arjen, optie 2): voorwerpen vlak bij Birdy (kisten, stevige spullen...) zitten een worp niet in
+// de weg. Welke dat zijn, wordt bij het loslaten bepaald: alles wat binnen het bereik van zijn nek begint (BIRDY_BEREIK +
+// 1 blokje) en ongeveer op dezelfde hoogte staat. De o vliegt erlangs en eroverheen; landen bovenop mag wel.
+// Grond, steen en muren blijven gewoon in de weg zitten.
+function worpNegeer(x, y){
+  const set = new Set();
+  for(const ob of level.objecten){
+    if(!objectIsVast(ob)) continue;
+    const m = objectMaat(ob), x0 = ob.x*BLOK, x1 = (ob.x + m.b)*BLOK, y0 = ob.y*BLOK, y1 = (ob.y + m.h)*BLOK;
+    const dx = x < x0 ? x0 - x : x > x1 ? x - x1 : 0;
+    if(dx <= BIRDY_BEREIK + BLOK && y > y0 - FIGUUR_HOOGTE*2 && y - FIGUUR_HOOGTE*2 < y1) set.add(ob);
+  }
+  return set;
+}
+function worpVast(bx, by, negeer){
+  if(!vast(bx, by)) return false;
+  if(!negeer || !negeer.size) return true;
+  const ob = objectOp(bx, by); return !(ob && negeer.has(ob));
+}
+// landen op een genegeerd voorwerp mag alleen op zijn bovenkant (niet ergens halverwege erin)
+function worpLandtNiet(cx, r, negeer){
+  if(!negeer || !negeer.size) return false;
+  const ob = objectOp(cx, r); return !!(ob && negeer.has(ob) && r !== ob.y);
+}
 function geworpenStap(o, dt){
   const fh = fhVan(o);
   let rest = dt;
@@ -5219,11 +5244,11 @@ function geworpenStap(o, dt){
     const nx = o.x + o.vx*h, ny = o.y + o.vy*h;
     // opzij tegen een muur: pannenkoek
     const oud = Math.floor(o.x/BLOK), nieuw = Math.floor(nx/BLOK);
-    if(nieuw !== oud) for(let r = Math.floor((o.y - 1)/BLOK); r >= Math.floor((o.y - fh + 2)/BLOK); r--) if(vast(nieuw, r)){ pannenkoek(o, o.vx > 0 ? 1 : -1, nieuw); return; }
+    if(nieuw !== oud) for(let r = Math.floor((o.y - 1)/BLOK); r >= Math.floor((o.y - fh + 2)/BLOK); r--) if(worpVast(nieuw, r, o.worpNegeer)){ pannenkoek(o, o.vx > 0 ? 1 : -1, nieuw); return; }
     o.x = nx;
     if(o.vy < 0){
       const kop = Math.floor((ny - fh)/BLOK);
-      if(vast(Math.floor(o.x/BLOK), kop)){ pannenkoek(o, 0, kop); return; }   // tegen het plafond
+      if(worpVast(Math.floor(o.x/BLOK), kop, o.worpNegeer)){ pannenkoek(o, 0, kop); return; }   // tegen het plafond
       o.y = ny; o.topY = Math.min(o.topY, o.y);
     } else {
       // op de hoed van een paddenstoel: wegkaatsen
@@ -5234,6 +5259,7 @@ function geworpenStap(o, dt){
       }
       const cx = Math.floor(o.x/BLOK);
       for(let r = Math.floor(o.y/BLOK) + 1; r*BLOK <= ny; r++){
+        if(worpLandtNiet(cx, r, o.worpNegeer)) continue;   // (v2.13) door een voorwerp vlak bij Birdy heen
         if(blokOp(cx, r) !== LEEG || vast(cx, r)){
           // landen (of plons, of vuur): verder als een gewone val, maar met de speling van de worp
           o.y = r*BLOK - 0.01; o.vx = 0;
@@ -5310,17 +5336,18 @@ function tekenBirdyHulp(){
 }
 // de baan van de worp alvast laten zien (zelfde natuurkunde als echt), met de plek waar hij uitkomt
 function voorspelWorp(x, y, vx, vy, fh){
-  const punten = [];
+  const punten = [], negeer = worpNegeer(x, y);   // (v2.13) precies zoals de echte worp
   for(let i = 0; i < 900; i++){
     const h = 1/120;
     vy = Math.min(MAX_VALSNELHEID, vy + ZWAARTEKRACHT*h);
     const nx = x + vx*h, ny = y + vy*h, oud = Math.floor(x/BLOK), nieuw = Math.floor(nx/BLOK);
-    if(nieuw !== oud) for(let r = Math.floor((y - 1)/BLOK); r >= Math.floor((y - fh + 2)/BLOK); r--) if(vast(nieuw, r)) return { punten, soort: 'muur', x, y: y - fh*0.5 };
+    if(nieuw !== oud) for(let r = Math.floor((y - 1)/BLOK); r >= Math.floor((y - fh + 2)/BLOK); r--) if(worpVast(nieuw, r, negeer)) return { punten, soort: 'muur', x, y: y - fh*0.5 };
     x = nx;
-    if(vy < 0){ if(vast(Math.floor(x/BLOK), Math.floor((ny - fh)/BLOK))) return { punten, soort: 'muur', x, y: y - fh }; y = ny; }
+    if(vy < 0){ if(worpVast(Math.floor(x/BLOK), Math.floor((ny - fh)/BLOK), negeer)) return { punten, soort: 'muur', x, y: y - fh }; y = ny; }
     else {
       const cx = Math.floor(x/BLOK);
       for(let r = Math.floor(y/BLOK) + 1; r*BLOK <= ny; r++){
+        if(worpLandtNiet(cx, r, negeer)) continue;
         const s = blokOp(cx, r);
         if(s === WATER || s === VUUR) return { punten, soort: 'nat', x, y: r*BLOK };
         if(s !== LEEG || vast(cx, r)) return { punten, soort: 'land', x, y: r*BLOK };
