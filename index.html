@@ -179,7 +179,7 @@
   <div><button id="naamNee">Toch niet</button><button id="naamOk">Klaar</button></div></div>
 <input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek">
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af">↻ nog een keer</button>
-<div id="versie">openingsscherm v0.85</div>
+<div id="versie">openingsscherm v0.89</div>
 <script>
 // =====================================================================
 // OELIEBOELIE – OPENINGSSCHERM v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
@@ -584,6 +584,7 @@ function balloonyBeeld(tt){
 // Beeldjes: 2 kijkt links, 3 kijkt rechts, 4 kijkt jou aan, 5 geschrokken, 6 wegduiken, 7 knippert.
 const rnd = (a, b) => a + Math.random()*(b - a);
 let rockyPlan = [];
+let rockyVlakken = [], rockyNu = null;   // (v0.87) rockyNu: welk plan nu loopt, hoe ver, en zijn stand   // (v0.86) waar Rocky nu getekend is (hoofd en handen), om een tik op hem te herkennen
 function maakRockyReeks(){
   const eerst = Math.random() < 0.5 ? [2, 3] : [3, 2];
   const r = [];   // [duur, L, R, hoofd, beeldje]
@@ -603,6 +604,7 @@ function maakRockyPlan(){
 }
 maakRockyPlan();
 function rocky(t){
+  rockyVlakken = []; rockyNu = null;
   if(balloonyTijd === null) return;
   const tt = t - balloonyTijd;
   const p = rockyPlan.find(q => tt >= q.t0 && tt < q.t0 + q.duur); if(!p) return;
@@ -611,6 +613,7 @@ function rocky(t){
   for(const st of p.reeks){ if(d < st[0]){ nu = st; v = d/st[0]; break; } d -= st[0]; vorig = st; }
   const meng = i => vorig[i] + (nu[i] - vorig[i])*glad(v);
   const L = meng(1), R = meng(2), K = meng(3), kb = nu[4];
+  rockyNu = { p, d: tt - p.t0, L, R, K, kb };   // (v0.87)
   // de onderrand van wat je echt ziet (ook bij zijbalken of extra ondergrond)
   const rand = (innerHeight - oy)/schaal;
   const S = ROCKY_SCHAAL, hoofd = M.kruip[kb], hw = 420*S;
@@ -619,13 +622,52 @@ function rocky(t){
   if(K > 0.001){
     const zicht = K*ROCKY_ZICHT*hoofd.h*S;
     ctx.drawImage(IMG.kruip, hoofd.x, 0, hoofd.w, hoofd.h, ROCKY_X - hoofd.ax*S, rand - zicht - (1-ROCKY_ZICHT)*0, hoofd.w*S, hoofd.h*S);
+    if(zicht > 20) rockyVlakken.push([ROCKY_X - hoofd.ax*S, rand - zicht, ROCKY_X + (hoofd.w - hoofd.ax)*S, rand]);   // (v0.86)
   }
   for(const [k, u, kant] of [[0, L, -1], [1, R, 1]]){
     if(u <= 0.001) continue;
     const f = M.kruip[k], hx = ROCKY_X + kant*ROCKY_HAND*hw, HS = S*ROCKY_HANDMAAT;
     ctx.drawImage(IMG.kruip, f.x, 0, f.w, f.h, hx - f.w*HS/2, rand - u*f.h*HS + 2, f.w*HS, f.h*HS);
+    if(u > 0.3) rockyVlakken.push([hx - f.w*HS/2, rand - u*f.h*HS + 2, hx + f.w*HS/2, rand]);   // (v0.86)
   }
   ctx.restore();
+}
+// (v0.86) Tik op Rocky (hoofd of handen): zijn schrikgeluidje klinkt (Sounds\rockyschrikt.mp3, mono en even
+// hard als Birdy gemaakt: website\geluiden\rockyschrikt.mp3). Aan de animatie verandert niets.
+// Alleen als 'Geluidjes' aanstaat; zolang het geluidje nog klinkt, start het niet opnieuw.
+const ROCKY_SCHRIK_GELUID = { buf: null, laden: null, tot: -9 };
+function rockyGeraakt(px, py){
+  if(menuKeuze) return false;
+  return rockyVlakken.some(([x0, y0, x1, y1]) => px > x0 && px < x1 && py > y0 && py < y1);
+}
+// (v0.87) Tik je op Rocky voordat hij geschrokken is, dan gaat hij snel naar zijn schrikbeeldje en duikt weg.
+// Is hij al aan het schrikken of wegduiken, dan klinkt alleen het geluidje.
+function rockySchrikt(){
+  rockySchrikGeluid();
+  if(!rockyNu) return;
+  const { p, d, L, R, K, kb } = rockyNu;
+  let a = 0, i = 0;
+  for(; i < p.reeks.length; i++){ if(d < a + p.reeks[i][0]) break; a += p.reeks[i][0]; }
+  if(p.reeks.slice(0, i + 1).some(st => st[4] === 5 || st[4] === 6)) return;   // al geschrokken
+  p.reeks = [[Math.max(d, 0.001), L, R, K, kb],
+    [0.12, 1, 1, 1.08, 5], [rnd(0.6, 1.0), 1, 1, 1.08, 5], [0.3, 1, 1, 1, 6],
+    [0.25, 1, 1, 0, 6], [rnd(0.2, 0.5), 1, 1, 0, 6], [0.25, 1, 0, 0, 6], [0.2, 1, 0, 0, 6], [0.25, 0, 0, 0, 6]];
+  p.duur = p.reeks.reduce((s, x) => s + x[0], 0);
+}
+function rockySchrikGeluid(){
+  if(!OPTIES.geluid) return;
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return; }
+  if(audio.state === 'suspended') audio.resume().catch(() => {});
+  const G = ROCKY_SCHRIK_GELUID;
+  const speel = () => {
+    if(!G.buf || audio.currentTime < G.tot) return;
+    const bron = audio.createBufferSource(); bron.buffer = G.buf; bron.connect(audio.destination); bron.start();
+    G.tot = audio.currentTime + G.buf.duration;
+  };
+  if(G.buf) return speel();
+  G.laden = G.laden || fetch('geluiden/rockyschrikt.mp3').then(r => r.arrayBuffer())
+    .then(b => new Promise((ok, nee) => audio.decodeAudioData(b, ok, nee))).then(buf => { G.buf = buf; }).catch(() => {});
+  G.laden.then(speel);
 }
 
 // ---- (v0.44) Fungy gluurt linksonder uit het gras bij de paddenstoelen ----
@@ -780,6 +822,7 @@ function birdyGeraakt(px, py, t){
 }
 function birdySchrikt(t){ birdySchrik = { t, K: birdyNu.K, p: birdyNu.p }; birdyNu = null; birdySchrikGeluid(); }
 // (v0.82) Bij het schrikken klinkt Birdy's schrikgeluidje (Sounds\birdyschrikt.mp3, zachter gezet: website\geluiden\birdyschrikt.mp3).
+// (v0.89) Het bestand nog eens ca. 9 dB zachter gemaakt, met zachtere hoge tonen (Arjen: de speaker kraakte).
 // Alleen als 'Geluidjes' aanstaat. Werkt net als het brommen van de beer.
 const BIRDY_SCHRIK_GELUID = { buf: null, laden: null };
 function birdySchrikGeluid(){
@@ -1108,7 +1151,7 @@ doek.addEventListener('pointermove', e => {
   if(inPlek()){ plekWijs = plekOnder(px, py); doek.style.cursor = plekWijs !== null ? 'pointer' : 'default'; return; }
   const id = menuOnder(px, py, t);
   if(id !== menuWijs){ menuWijs = id; if(id) wijsTijd[id] = t; }
-  doek.style.cursor = id || (OPTIES.geluid && opGrot(px, py, t)) || birdyGeraakt(px, py, t) || (OPTIES.geluid && balloonyGeraakt(px, py, t)) ? 'pointer' : 'default';
+  doek.style.cursor = id || (OPTIES.geluid && (opGrot(px, py, t) || opWaterval(px, py, t))) || birdyGeraakt(px, py, t) || (OPTIES.geluid && balloonyGeraakt(px, py, t)) ? 'pointer' : 'default';
 });
 doek.addEventListener('pointerleave', () => { menuWijs = null; });
 // (v0.75) Tik op de grot (rechtsonder, onder het huisje): er bromt een beer (Sounds\beer.mp3, website\geluiden\beer.mp3).
@@ -1167,6 +1210,37 @@ function natuurBijwerk(t){   // elke beeldje: hoe hard moet de natuur nu klinken
   NATUUR.gain.gain.setTargetAtTime(doel, audio.currentTime, eerste ? 1.0 : doel === 0 ? 0.25 : 0.6);   // eerste keer: rustig opkomen
 }
 ['pointerdown', 'click', 'keydown'].forEach(soort => document.addEventListener(soort, natuurStart, true));
+// (v0.89) WATERVAL: tik op de waterval (rechts van het midden, tussen de rotsen) en het geruis van de waterval komt
+// zachtjes op, bovenop de natuur (Sounds\waterval.mp3, 41 s: een naadloze lus van 20 s gemaakt, even luid als
+// natuur.mp3, 64 kbit/s: geluiden/waterval.mp3). Het blijft klinken zolang je in het startscherm bent; in de molen,
+// het huisje, de boeken en op de landkaart ebt het weg, en terug in het startscherm komt het weer op.
+// Nog een keer tikken doet niets. Alleen als 'Geluid' aanstaat.
+const WATERVAL_VAK = [1175, 550, 1300, 735];   // de vallende waterstroom met het schuim (podiumpixels)
+const WATERVAL = { buf: null, laden: null, bron: null, gain: null, doel: null, aan: false, LUS: [0.15, 20.15] };
+const WATERVAL_HARD = 0.4;   // hoe hard (0 = stil, 1 = zoals het bestand); de natuur buiten staat op 0,55
+function opWaterval(px, py, t){ return t > T_SCHETS + T_KLEUR && !menuKeuze && px > WATERVAL_VAK[0] && px < WATERVAL_VAK[2] && py > WATERVAL_VAK[1] && py < WATERVAL_VAK[3]; }
+function watervalStart(){
+  if(!OPTIES.geluid) return;
+  natuurStart();
+  WATERVAL.aan = true;
+  if(WATERVAL.bron) return;
+  const speel = () => {
+    if(!WATERVAL.buf || WATERVAL.bron) return;
+    const g = audio.createGain(); g.gain.value = 0; g.connect(audio.destination);
+    const b = audio.createBufferSource(); b.buffer = WATERVAL.buf; b.loop = true; b.loopStart = WATERVAL.LUS[0]; b.loopEnd = WATERVAL.LUS[1];
+    b.connect(g); b.start(0, WATERVAL.LUS[0]); WATERVAL.bron = b; WATERVAL.gain = g; WATERVAL.doel = null;
+  };
+  WATERVAL.laden = WATERVAL.laden || geluidLaden('geluiden/waterval.mp3').then(buf => { WATERVAL.buf = buf; }).catch(() => {});
+  WATERVAL.laden.then(speel);
+}
+function watervalBijwerk(t){   // elk beeldje: alleen hoorbaar in het startscherm zelf
+  if(!WATERVAL.gain) return;
+  const weg = kamerAlpha(t) > 0.5 || huisAlpha(t) > 0.5 || inBoek() || inPlek();
+  const doel = !OPTIES.geluid || !WATERVAL.aan || weg ? 0 : WATERVAL_HARD;
+  if(doel === WATERVAL.doel) return;
+  const eerste = WATERVAL.doel === null; WATERVAL.doel = doel;
+  WATERVAL.gain.gain.setTargetAtTime(doel, audio.currentTime, eerste ? 0.8 : doel === 0 ? 0.3 : 0.6);   // rustig opkomen en wegebben
+}
 document.addEventListener('visibilitychange', () => {   // tabblad op de achtergrond: stil
   if(!audio || !NATUUR.bron) return;
   if(document.hidden) audio.suspend().catch(() => {}); else audio.resume().catch(() => {});
@@ -1180,6 +1254,38 @@ function houtKlik(){
   if(HOUT.buf) return speel();
   if(HOUT.laden) HOUT.laden.then(speel);
 }
+// (v0.88) MOLENGELUIDEN
+// Molen buiten (Sounds\molenbuiten.mp3, het beste stukje van 4,5 tot 6,4 s eruit geknipt: geluiden/molenbuiten.mp3):
+// klinkt één keer als je vanaf het startscherm de molen (of het bordje Opties) kiest, tijdens het inzoomen.
+// Molen binnen (Sounds\molenbinnen.mp3, 96 s, ingekort tot een naadloze lus van ruim 27 s, mono: geluiden/molenbinnen.mp3):
+// een draaiend houten tandwiel, zolang je in de molen (het optiemenu) bent. Komt zacht op en ebt weg bij het weggaan.
+// Allebei alleen als 'Geluid' aanstaat.
+const MOLEN_BUITEN = { buf: null, laden: null };
+const MOLEN_BINNEN = { buf: null, laden: null, bron: null, gain: null, doel: null, stil: 0, LUS: [0.15, 27.80996] };
+const MOLEN_BUITEN_HARD = 1.0, MOLEN_BINNEN_HARD = 0.45;   // hoe hard (0 = stil, 1 = zoals het bestand)
+function molenBuitenGeluid(){
+  if(!OPTIES.geluid) return;
+  natuurStart();
+  const speel = () => { if(!MOLEN_BUITEN.buf) return; const b = audio.createBufferSource(), g = audio.createGain(); g.gain.value = MOLEN_BUITEN_HARD;
+    b.buffer = MOLEN_BUITEN.buf; b.connect(g); g.connect(audio.destination); b.start(); };
+  MOLEN_BINNEN.laden = MOLEN_BINNEN.laden || geluidLaden('geluiden/molenbinnen.mp3').then(buf => { MOLEN_BINNEN.buf = buf; }).catch(() => {});   // alvast laden
+  if(MOLEN_BUITEN.buf) return speel();
+  MOLEN_BUITEN.laden = MOLEN_BUITEN.laden || geluidLaden('geluiden/molenbuiten.mp3').then(buf => { MOLEN_BUITEN.buf = buf; }).catch(() => {});
+  MOLEN_BUITEN.laden.then(speel);
+}
+function molenBinnenBijwerk(t){   // elk beeldje: moet het tandwiel klinken, en hoe hard?
+  const G = MOLEN_BINNEN;
+  const doel = (OPTIES.geluid && audio && kamerAlpha(t) > 0.5) ? MOLEN_BINNEN_HARD : 0;
+  if(doel > 0 && !G.bron){
+    if(!G.buf){ G.laden = G.laden || geluidLaden('geluiden/molenbinnen.mp3').then(buf => { G.buf = buf; }).catch(() => {}); return; }
+    const g = audio.createGain(); g.gain.value = 0; g.connect(audio.destination);
+    const b = audio.createBufferSource(); b.buffer = G.buf; b.loop = true; b.loopStart = G.LUS[0]; b.loopEnd = G.LUS[1];
+    b.connect(g); b.start(0, G.LUS[0]); G.bron = b; G.gain = g; G.doel = null;
+  }
+  if(!G.bron) return;
+  if(doel !== G.doel){ G.doel = doel; G.stil = t; G.gain.gain.setTargetAtTime(doel, audio.currentTime, doel > 0 ? 0.4 : 0.25); }
+  if(doel === 0 && t - G.stil > 2){ try { G.bron.stop(); } catch(e){} G.bron.disconnect(); G.gain.disconnect(); G.bron = null; G.gain = null; G.doel = null; }   // weggeëbd: stoppen
+}
 doek.addEventListener('click', e => {
   const t = (performance.now() - start)/1000, [px, py] = podiumPunt(e);
   if(document.getElementById('toeg').classList.contains('zichtbaar')){ toegDicht(); return; }   // (v0.31) buiten het kader tikken = klaar
@@ -1189,11 +1295,14 @@ doek.addEventListener('click', e => {
   if(inPlek()){ plekKlik(plekOnder(px, py), t); return; }
   if(opGrot(px, py, t)){ beerGeluid(); return; }   // (v0.75) de beer in de grot
   if(birdyGeraakt(px, py, t)){ birdySchrikt(t); return; }   // (v0.81) Birdy achter de boom schrikt
+  if(OPTIES.geluid && opWaterval(px, py, t)){ watervalStart(); return; }   // (v0.89) het geruis van de waterval
   if(balloonyGeraakt(px, py, t)){ oelieboelieZegt(); return; }   // (v0.83) Balloony zegt 'Oelieboelie'
+  if(rockyGeraakt(px, py)){ rockySchrikt(); return; }   // (v0.86) Rocky's schrikgeluidje, (v0.87) en hij schrikt meteen
   const id = menuOnder(px, py, t);
   if(!id) return;
   if(MENU.some(m => m.id === id && opWijzer(px, py, m, t))) houtKlik();   // (v0.85) houten klikje bij de bordjes van de wegwijzer
   menuWijs = id; menuKeuze = id; keuzeTijd = t;
+  if(id === 'opties') molenBuitenGeluid();   // (v0.88)
   document.getElementById('kaartTekst').innerHTML = MENU.find(x => x.id === id).kaart;
 });
 document.getElementById('terug').onclick = () => { document.getElementById('kaart').classList.remove('zichtbaar'); menuUit = (performance.now() - start)/1000; };
@@ -2897,6 +3006,8 @@ function teken(nu){
   ctx.imageSmoothingQuality = 'high';
   camera(t);
   natuurBijwerk(t);   // (v0.85)
+  watervalBijwerk(t);   // (v0.89)
+  molenBinnenBijwerk(t);   // (v0.88)
   tekenWereld(t);
   wieken(t);
   egel(t);

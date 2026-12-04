@@ -70,6 +70,12 @@ function hellingOppervlak(o, x){
 const OBJ_BRON = {"boog": "plaatjes/boog.webp", "balk": "plaatjes/balk.webp", "plank": "plaatjes/plank.webp", "parachute_pakket": "plaatjes/parachute_pakket.webp", "parachute_rugzak": "plaatjes/parachute_rugzak.webp", "parachute_open": "plaatjes/parachute_open.webp"};
 Object.assign(OBJ_BRON, {"boom": "plaatjes/boom.webp", "put": "plaatjes/put.webp", "kist": "plaatjes/kist.webp", "hond": "plaatjes/hond.webp", "cactus": "plaatjes/cactus.webp", "leeglopen": "plaatjes/leeglopen.webp", "molenkern": "plaatjes/molenkern.webp", "molenkruis": "plaatjes/molenkruis.webp", "huis": "plaatjes/huis.webp", "struik1": "plaatjes/struik1.webp", "struik2": "plaatjes/struik2.webp", "struik3": "plaatjes/struik3.webp", "lantaarn": "plaatjes/lantaarn.webp", "bank": "plaatjes/bank.webp"});
 Object.assign(OBJ_BRON, {"slee": "plaatjes/slee.webp", "metaalkist": "plaatjes/metaalkist.webp", "zeemanskist": "plaatjes/zeemanskist.webp"});   // (v2.7)
+// (v2.20) Kisten uit een andere wereld (Images\kistenanderewereld.png): een variant (maat 'buitenaards') van de houten kist
+// en van de zeemanskist. Ze gedragen zich daardoor precies hetzelfde (opstapje en stapelen; brug, glijden, Hooky, stuiteren);
+// alleen het plaatje is anders. VARIANT_BOVEN: het deel van het plaatje dat boven het vaste blok uitsteekt (antennes en koepel).
+Object.assign(OBJ_BRON, {"kist_buitenaards": "plaatjes/kist_buitenaards.webp", "zeemanskist_buitenaards": "plaatjes/zeemanskist_buitenaards.webp"});
+const VARIANT_BOVEN = { zeemanskist_buitenaards: 0.18 };
+const variantSleutel = o => (o.maat && OBJ_BRON[o.soort + '_' + o.maat]) ? o.soort + '_' + o.maat : null;
 Object.assign(OBJ_BRON, {"boeken": "plaatjes/boeken.webp", "blokken": "plaatjes/blokken.webp", "stronk": "plaatjes/stronk.webp", "ton": "plaatjes/ton.webp", "cadeau": "plaatjes/cadeau.webp", "theepot": "plaatjes/theepot.webp"});
 Object.assign(OBJ_BRON, {"boom_spar": "plaatjes/boom_spar.webp", "boom_appel": "plaatjes/boom_appel.webp", "boom_berk": "plaatjes/boom_berk.webp", "vogelverschrikker": "plaatjes/vogelverschrikker.webp", "wegwijzer": "plaatjes/wegwijzer.webp", "brievenbus": "plaatjes/brievenbus.webp", "vogelhuisje": "plaatjes/vogelhuisje.webp", "kruiwagen": "plaatjes/kruiwagen.webp"});
 Object.assign(OBJ_BRON, {"ufo": "plaatjes/ufo.webp", "struisvogel_staan": "plaatjes/struisvogel_staan.webp", "struisvogel_pik": "plaatjes/struisvogel_pik.webp", "struisvogel_kijk": "plaatjes/struisvogel_kijk.webp", "glijbaan": "plaatjes/glijbaan.webp", "molentje_stok": "plaatjes/molentje_stok.webp", "molentje_wiel": "plaatjes/molentje_wiel.webp", "banaan": "plaatjes/banaan.webp"});
@@ -406,11 +412,13 @@ function tekenDing(c, o, t){
     }
     c.restore(); return;
   }
-  const img = objPlaatje(o.soort === 'boom' && BOMEN[o.maat] ? BOMEN[o.maat].img : o.soort);
+  const vs = variantSleutel(o);   // (v2.20) een variant met een eigen plaatje (kisten uit een andere wereld)
+  const img = objPlaatje(o.soort === 'boom' && BOMEN[o.maat] ? BOMEN[o.maat].img : vs || o.soort);
   if(!img){ c.fillStyle = '#8a929c'; c.fillRect(x, y, b, h); c.restore(); return; }
   let ib, ih;
   if(o.soort === 'kist'){ ib = b; ih = ib*img.naturalHeight/img.naturalWidth; }   // de bovenkant steekt een stukje uit: daar staan ze op
-  else { ih = h/(1 - (STEVIG[o.soort] ? STEVIG[o.soort].boven : 0)); ib = ih*img.naturalWidth/img.naturalHeight; }   // bij stevige spullen steekt het 'boven'-deel uit
+  else { const bov = vs && VARIANT_BOVEN[vs] !== undefined ? VARIANT_BOVEN[vs] : STEVIG[o.soort] ? STEVIG[o.soort].boven : 0;
+    ih = h/(1 - bov); ib = ih*img.naturalWidth/img.naturalHeight; }   // bij stevige spullen steekt het 'boven'-deel uit
   const mid = (STEVIG[o.soort] && STEVIG[o.soort].midden) || 0.5;   // (v1.12) plaatje kan opzij uitsteken (theepot)
   c.drawImage(img, mx - ib*mid, onder - ih + 1, ib, ih);
   c.restore();

@@ -151,6 +151,15 @@
   #terugKnop:hover{transform:scale(1.06) rotate(-2deg);filter:drop-shadow(0 5px 5px rgba(0,0,0,.4)) brightness(1.06)}
   #terugKnop:active{transform:scale(.94)}
   #terugKnop:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:30px}
+  /* (v2.15) Past de knoppenbalk niet met de brede terugknop, dan komt er een ronde knop met een T (plaatjes/terug-t.webp)
+     voor in de plaats, op elk apparaat (pasPaneel() zet dan de klasse 'smal'). Is er genoeg ruimte, dan blijft de brede knop. */
+  #terugKnop .kort{display:none}
+  #terugKnop.smal:not(.geenKort){height:66px}
+  #terugKnop.smal:not(.geenKort) .breed{display:none}
+  #terugKnop.smal:not(.geenKort) .kort{display:block}
+  /* (v2.14) De knoppenbalk springt nooit meer naar een tweede regel: past hij niet, dan maakt pasPaneel() hem kleiner */
+  .paneel{flex-wrap:nowrap}
+  .paneel > *, .typen > .type{flex-shrink:0}
   button.rond{width:66px;height:66px;padding:0;border:none;border-radius:50%;background-color:transparent;background-position:center;background-size:contain;background-repeat:no-repeat;
     filter:drop-shadow(0 3px 3px rgba(0,0,0,.35));transition:transform .12s ease, filter .12s ease}
   button.rond:hover{background-color:transparent;transform:scale(1.08) rotate(-3deg);filter:drop-shadow(0 5px 5px rgba(0,0,0,.4)) brightness(1.06)}
@@ -255,7 +264,7 @@
     <button id="snelheid" class="rond k-snel1"></button>
     <button id="gum" class="rond k-gum"></button>
   </div>
-  <button id="terugKnop"><img alt="" draggable="false" src="plaatjes/terug.webp"></button>
+  <button id="terugKnop"><img class="breed" alt="" draggable="false" src="plaatjes/terug.webp"><img class="kort" alt="" draggable="false" src="plaatjes/terug-t.webp" onerror="this.parentNode.classList.add('geenKort')" onload="if(window.pasPaneel)pasPaneel()"></button>
 </div>
 <div id="snelTip" role="status" aria-live="polite"><div class="ballon"></div></div>
 
@@ -265,7 +274,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v2.13 · Birdy gooit langs voorwerpen vlak bij hem',
+  versie: 'v2.20 · Kisten uit een andere wereld',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -447,7 +456,8 @@ const OBJECT = 7;               // vast blokje van een object (boog, helling, ba
 // Objecten in het spel
 const GLIJ_SNELHEID = 150;      // zo snel glijdt een o van een steile helling (lopen is ongeveer 53)
 const STUITER_MIN = 24;         // (v1.54) planeet: vanaf deze valhoogte (spelpixels, een halve o) stuitert hij op
-const STUITER = 0.45;           // zo hard stuitert hij terug (0,45 = ongeveer een vijfde van de valhoogte)
+const STUITER = 0.58;           // zo hard stuitert hij terug: (v2.19, Arjen: minder zwaartekracht op de planeet) 0,58 = ongeveer
+                                // een derde van de valhoogte (was 0,45 = een vijfde). Geldt ook voor geworpen o's en (sinds v2.19) voor spullen.
 const IJS_SNEL = 2;             // (v1.54) op ijs glijden ze in dubbel tempo
 const IJS_REM = 0.35;           // ...en bij een muur glijden ze nog even door voordat ze omdraaien (seconden)
 // (v1.89) Glijden op ijs (Arjen). o.ijsF = hoe hard hij gaat, als veelvoud van gewoon lopen.
@@ -3573,6 +3583,7 @@ function controleerSteun(){
       if(steunOnder(o, i) !== 'vast'){ startVal(o); iets = true; }
       continue;
     }
+    if(latOpIjsHelling(o)) continue;   // (v2.17) op een ijshelling glijdt hij (ijsGlijStap) in plaats van te kantelen
     const steun = [];
     for(let bx = o.x; bx < o.x + m.b; bx++) if(vast(bx, onder) || vallerOp(bx, onder)) steun.push(bx);
     if(!steun.length || steun.every(bx => !vast(bx, onder))){ startVal(o); iets = true; continue; }   // niets eronder, of alleen iets dat zelf valt
@@ -3632,6 +3643,9 @@ function tekenStenen(){
 // een object een stuk omlaag schuiven (bij een gekantelde balk ook zijn hoekpunten)
 function verschoven(o, dBlok){
   const e = {...o, y: o.y + dBlok};
+  // (v2.18) de schuinte en het opstapje van het trekken door Hooky gaan niet mee naar de nieuwe plek
+  // (Arjen: een zeemanskist die van een plateau werd getrokken, lag na de val schuin op een vlakke vloer)
+  delete e.trekHoek; delete e.trekZak; delete e.trekY; delete e.trekSpoor; delete e.schuif;
   if(o.soort === 'schuin'){ const d = dBlok*BLOK, s = p => [p[0], p[1] + d];
     e.hoeken = o.hoeken.map(s); e.boven = o.boven.map(s); e.midden = s(o.midden);
     if(o.P){ e.P = s(o.P); e.bron = {...o.bron, y: o.bron.y + dBlok}; } }
@@ -3773,6 +3787,31 @@ function startAfglijden(o){
 // Het verschuiven gaat (net als bij Hooky) blokje voor blokje in het raster; getekend wordt het soepel (staat.glij).
 // =====================================================================
 const isGlijbaar = o => !!o && (o.soort === 'kist' || !!STEVIG[o.soort]);
+// (v2.17) Ook een rechte balk of plank (liggend of staand als paal) glijdt van een ijshelling (Arjen: keuze A).
+// Een al gekantelde balk ('schuin') niet: die heeft zijn eigen kantelregels.
+const isRechteLat = o => !!o && (o.soort === 'balk' || o.soort === 'plank');
+const kanGlijden = o => isGlijbaar(o) || isRechteLat(o);
+// ligt een liggende balk of plank op een ijshelling? (alleen ijs eronder en de grond loopt geleidelijk één kant op)
+// Dan laat Newton hem niet kantelen, maar glijdt hij. Over een echte rand (een plotselinge diepte) kantelt hij zoals altijd.
+function latOpIjsHelling(d){ return dingOndergrond(d) === 'ijs' && dingSchuinte(d)[0] !== 0; }
+// (v2.17) staat een paal op een ijshelling? Kijk naast zijn voet: is het aan één kant 1-2 blokjes lager en aan de
+// andere kant niet, dan glijdt hij die kant op (een paal is maar 2 blokjes breed, dus onder hem zie je de helling niet goed).
+function paalHelling(d){
+  if(dingOndergrond(d) !== 'ijs') return 0;
+  const m = objectMaat(d), r = d.y + m.h, diep = c => { let k = 0; while(k <= DING_ZAK && r + k < LEVEL_HOOGTE && !vast(c, r + k)) k++; return k; };
+  const L = diep(d.x - 1), R = diep(d.x + m.b);
+  if(L >= 1 && L <= DING_ZAK && R === 0 && isIjs(d.x - 1, r + L)) return -1;
+  if(R >= 1 && R <= DING_ZAK && L === 0 && isIjs(d.x + m.b, r + R)) return 1;
+  return 0;
+}
+// welke kant glijdt hij op? (1 = rechts, -1 = links, 0 = niet)
+function glijHelling(d){
+  if(isGlijbaar(d)) return ijsHelling(d);
+  if(isPaal(d)) return ijsHelling(d) || paalHelling(d);
+  return latOpIjsHelling(d) ? ijsHelling(d) : 0;
+}
+// een paal blijft rechtop (hij kantelt niet mee met de helling)
+const dingKantelt = d => !isPaal(d);
 const DING_IJS_VERSNEL = 2.4;      // bergaf: zoveel keer de loopsnelheid extra vaart per seconde
 const DING_IJS_UITLOOP = 1.2;      // vlak ijs: zo snel loopt de vaart weg (x loopsnelheid per seconde)
 const DING_GROND_REM = 4;          // gewone grond: zo snel remt hij af (x loopsnelheid per seconde)
@@ -3848,7 +3887,10 @@ function dingLaatLos(d){
     o.meeGlij = null; o.ijsF = 1; o.ijsGlijdt = false;
   }
 }
-function dingGlijKlaar(d){ dingLaatLos(d); staat.glij.delete(d); }
+function dingGlijKlaar(d){
+  dingLaatLos(d); staat.glij.delete(d);
+  if(isRechteLat(d) && !staat.oelies.some(o => o.haak && o.haak.ding === d)) latTrekKlaar(d);   // (v2.17) weer in het terrein
+}
 // de o's bovenop (sleetje) en ervoor (duwen) bijhouden en neerzetten
 function dingMeeglijders(d, g){
   const m = objectMaat(d), x0 = d.x*BLOK + g.x, top = d.y*BLOK + g.y, s = Math.sign(g.v);
@@ -3929,24 +3971,26 @@ function dingStap(d, g, s, loop){
 function ijsGlijStap(dt, loop){
   if(!level || !staat) return;
   for(const d of [...level.objecten]){
-    if(!isGlijbaar(d) || !level.objecten.includes(d)) continue;
+    if(!kanGlijden(d) || !level.objecten.includes(d)) continue;
     let g = staat.glij.get(d);
     if(staat.oelies.some(o => o.haak && o.haak.ding === d)){ if(g) dingGlijKlaar(d); continue; }   // Hooky trekt eraan
-    const helling = ijsHelling(d);
+    if(d.trekHoek || d.trekZak || d.trekY){ trekDingKlaar(d); g = staat.glij.get(d); }   // (v2.18) vangnet: niemand trekt meer, maar hij ligt nog schuin
+    const helling = glijHelling(d);
     if(!helling && !(g && (g.v || g.y || g.hoek || g.zak))){ if(g) dingGlijKlaar(d); continue; }
     if(helling && !(g && g.v) && !dingPast(d, d.x + helling, d.y) && !dingPast(d, d.x + helling, d.y + 1)){ if(g) dingGlijKlaar(d); continue; }   // staat op een helling, maar zit klem
     const onder = dingOndergrond(d);
     if(!onder) continue;   // zweeft: Newton laat hem vallen
     g = dingGlij(d);
+    if(isRechteLat(d) && !latGetrokken.has(d)) latTrekStart(d);   // (v2.17) een glijdende balk wordt los getekend
     if(helling) g.v += helling*DING_IJS_VERSNEL*loop*dt;
     else { const rem = (onder === 'ijs' ? DING_IJS_UITLOOP : DING_GROND_REM)*loop*dt; g.v = Math.abs(g.v) <= rem ? 0 : g.v - Math.sign(g.v)*rem; }
     g.v = Math.max(-DING_IJS_MAX*loop, Math.min(DING_IJS_MAX*loop, g.v));
     if(g.y) g.y = Math.abs(g.y) <= Math.max(60, Math.abs(g.v))*dt ? 0 : g.y - Math.sign(g.y)*Math.max(60, Math.abs(g.v))*dt;
     // (v2.9) meekantelen met de helling (alleen getekend), vloeiend
-    const [doelHoek, doelZak] = g.v ? dingSchuinte(d) : [0, 0], f = Math.min(1, dt*8);
+    const [doelHoek, doelZak] = g.v && dingKantelt(d) ? dingSchuinte(d) : [0, 0], f = Math.min(1, dt*8);
     g.hoek = (g.hoek || 0) + (doelHoek - (g.hoek || 0))*f; g.zak = (g.zak || 0) + (doelZak - (g.zak || 0))*f;
     if(Math.abs(g.hoek) < 0.003 && Math.abs(g.zak) < 0.3 && !doelHoek){ g.hoek = 0; g.zak = 0; }
-    if(!g.v){ g.x = 0; dingLaatLos(d); if(!g.y && !g.hoek && !g.zak) staat.glij.delete(d); continue; }
+    if(!g.v){ g.x = 0; dingLaatLos(d); if(!g.y && !g.hoek && !g.zak){ staat.glij.delete(d); latTrekKlaar(d); } continue; }
     dingMeeglijders(d, g);   // wie er nu bovenop staat of ervoor loopt, gaat mee
     g.x += g.v*dt;
     let gevallen = false;
@@ -4043,6 +4087,13 @@ function pletOnder(ob, af){
     if(o.x > x0 + 2 && o.x < x1 - 2 && o.y > boven + 4 && o.y - FIGUUR_HOOGTE*0.6 < onder) gaatDood(o, 'plof');
   }
 }
+// (v2.19) ligt een (gevallen) ding met zijn onderkant alleen op planeetbodem? (op een kist op de planeet: nee)
+function opPlaneetBodem(e){
+  const m = objectMaat(e), r = e.y + m.h; let steun = 0;
+  if(r >= LEVEL_HOOGTE) return false;
+  for(let bx = e.x; bx < e.x + m.b; bx++) if(vast(bx, r)){ if(!isPlaneet(bx, r)) return false; steun++; }
+  return steun > 0;
+}
 function vallerStap(f, dt){
   const t = staat.tijd;
   if(f.wiebel !== undefined){   // staat al, wiebelt nog even na
@@ -4057,9 +4108,18 @@ function vallerStap(f, dt){
   } else if(f.soort === 'val'){
     f.vy = Math.min(MAX_VALSNELHEID, f.vy + ZWAARTEKRACHT*dt); f.af += f.vy*dt;
     if(f.af > f.dy) f.af = f.dy;
+    f.top = Math.min(f.top === undefined ? 0 : f.top, f.af);   // (v2.19) het hoogste punt (na een stuiter)
     if(isZwaar(f.o)) zwaarBreekt(f);   // (v1.55) door de trap heen zakken
     pletOnder(f.o, f.af);   // (v1.77) wie eronder staat, wordt geplet
     if(f.af < f.dy) return;
+    // (v2.19) Op de planeetbodem stuiteren spullen op, net als de o's (Arjen: minder zwaartekracht daar)
+    const h = f.dy - f.top;
+    if(h > STUITER_MIN && opPlaneetBodem(f.eind)){
+      f.vy = -Math.sqrt(2*ZWAARTEKRACHT*h)*STUITER; f.top = f.dy;
+      const m = objectMaat(f.eind);
+      deeltjes((f.eind.x + m.b/2)*BLOK, (f.eind.y + m.h)*BLOK - 2, 9, { hoek: -Math.PI/2, spreiding: 2.6, vMin: 20, vMax: 70, leven: 0.4, r: 1, fonkel: 0.6, breed: m.b*BLOK*0.7, kleur: () => Math.random() < 0.5 ? 'rgb(255,170,250)' : 'rgb(200,255,120)' });
+      return;
+    }
   } else {
     const v = Math.min(1, (t - f.start)/(f.duur || KANTEL_DUUR)); f.hoek = (f.hoekVan || 0) + (f.hoekEind - (f.hoekVan || 0))*v*v; f.v = v;
     if(v < 1) return;
@@ -4403,7 +4463,8 @@ function hookyStap(o, dt){
       begin(o, 'trekken'); o.frame = 0; o.frameTijd = 0; latTrekStart(d.o);
       // (v1.53) een staande paal: bovenste derde = hij kantelt naar Hooky toe, onderste derde = van hem af; middelste derde = schuiven
       if(isPaal(d.o)){ const deel = paalDeel(d.o, d.y); if(deel !== 'midden' && startPaalKantel(o, deel)) return; }
-      if(Math.abs(o.x - mid) < m.b*BLOK/2 + FIGUUR_HOOGTE*HOOKY_STOP){ eindTrekken(o); }   // het staat al vlak bij hem
+      d.o.trekSpoor = [];   // (v2.16) hoeveel blokjes het de laatste stappen omhoog ging (voor de steilte van een ijshelling)
+      if(hookyNaast(o, d.o) ? Math.abs(o.x - mid) < m.b*BLOK/2 + FIGUUR_HOOGTE*HOOKY_STOP : Math.abs(o.x - mid) < m.b*BLOK/2){ eindTrekken(o); }   // het staat al vlak bij (of recht onder/boven) hem
       return;
     }
     // (v1.33) vast in muur, steen, rots, balk, plank, boog of boom: hij houdt het touw vast (over een rand: kabelbaan)
@@ -4440,8 +4501,9 @@ function trekStap(o, dt){
   const m = objectMaat(d), s = h.kant;
   d.schuif = (d.schuif || 0) + s*TREK_SNELHEID*dt;
   while(Math.abs(d.schuif) >= BLOK){
-    // al bij Hooky?
-    const voorkant = (s > 0 ? d.x + m.b : d.x)*BLOK, tot = o.x - s*FIGUUR_HOOGTE*HOOKY_STOP;
+    // al bij Hooky? (v2.16) Alleen als Hooky en het voorwerp op dezelfde hoogte staan: staat hij hoger of lager,
+    // dan schuift het door tot er iets in de weg zit (zoals een muur), of tot het recht onder of boven hem is.
+    const voorkant = (s > 0 ? d.x + m.b : d.x)*BLOK, tot = hookyNaast(o, d) ? o.x - s*FIGUUR_HOOGTE*HOOKY_STOP : o.x;
     if((voorkant + s*BLOK - tot)*s > 0){ eindTrekken(o); return; }
     // zit er iets in de weg (grond, muur, een trede, een ander voorwerp, een boom)?
     const kol = s > 0 ? d.x + m.b : d.x - 1;
@@ -4457,7 +4519,17 @@ function trekStap(o, dt){
     }
     else for(let r = d.y; r < d.y + m.h && vrij; r++) if(vast(kol, r)) vrij = false;
     for(const z of dingZones) if(vrij && z.o !== d && kol*BLOK + BLOK > z.x0 && kol*BLOK < z.x1 && (d.y + m.h)*BLOK > z.y0 && d.y*BLOK < z.y1) vrij = false;
+    // (v2.16) een ijshelling op (Arjen): alleen kisten en stevige spullen, alleen over ijs en hoogstens ca. 34 graden
+    let op = 0;
+    if(!vrij && trekKanOmhoog(d, s)) { vrij = true; op = 1; }
     if(!vrij){ eindTrekken(o); return; }
+    if(op){
+      // wie bovenop staat, gaat mee omhoog
+      const top = d.y*BLOK, x0 = d.x*BLOK, x1 = (d.x + m.b)*BLOK;
+      for(const f of staat.oelies) if(Math.abs(f.y - top) < 2.5 && f.x >= x0 && f.x <= x1 && !f.meeGlij) f.y -= BLOK;
+      d.y -= 1; d.trekY = (d.trekY || 0) + BLOK;
+    }
+    if(d.trekSpoor){ d.trekSpoor.push(op); if(d.trekSpoor.length > 3) d.trekSpoor.shift(); }
     d.x += s; d.schuif -= s*BLOK;
     if(d.soort === 'schuin'){   // (v1.41) een gekantelde balk: ook zijn hoekpunten een blokje opschuiven
       const dx = s*BLOK, sx = p => [p[0] + dx, p[1]];
@@ -4465,18 +4537,66 @@ function trekStap(o, dt){
       if(d.P){ d.P = sx(d.P); d.bron = {...d.bron, x: d.bron.x + s}; }
     }
     herstempel(); maakDingZones(); grondWeg();   // wie erop stond en nu niets meer onder zich heeft, valt
-    vernieuwVak(d.x - 2, d.y - 1, d.x + m.b + 2, d.y + m.h + 1);   // het gras waar het stond en waar het nu staat
+    vernieuwVak(d.x - 2, d.y - 1, d.x + m.b + 2, d.y + m.h + 2);   // het gras waar het stond en waar het nu staat
     // (v1.41) een balk: Newton kijkt of hij nog goed ligt. Komt zijn midden over een rand, dan kantelt hij en laat Hooky los.
     if(isLat(d)){ staat.steunCheck = true; continue; }
     if(steunOnder(d, level.objecten.indexOf(d)) !== 'vast'){       // over de rand getrokken: het valt (Newton)
       d.schuif = 0; startVal(d); staat.steunCheck = true; eindTrekken(o); return;
     }
   }
-  h.x = d.x*BLOK + d.schuif + h.ox; h.y = d.y*BLOK + h.oy;
+  // (v2.16) meekantelen met de helling (alleen getekend, vloeiend), en het opstapje soepel laten zien
+  if(kanGlijden(d)){
+    const [doelHoek, doelZak] = dingKantelt(d) ? dingSchuinte(d) : [0, 0], f = Math.min(1, dt*8);
+    d.trekHoek = (d.trekHoek || 0) + (doelHoek - (d.trekHoek || 0))*f; d.trekZak = (d.trekZak || 0) + (doelZak - (d.trekZak || 0))*f;
+    if(d.trekY) d.trekY = Math.max(0, d.trekY - TREK_SNELHEID*dt*0.7);
+  }
+  h.x = d.x*BLOK + d.schuif + h.ox; h.y = d.y*BLOK + (d.trekY || 0) + h.oy;
+}
+// (v2.16) staan Hooky en het voorwerp op dezelfde hoogte (zit zijn lijf naast het voorwerp)?
+function hookyNaast(o, d){
+  const m = objectMaat(d), boven = d.y*BLOK, onder = (d.y + m.h)*BLOK;
+  return o.y > boven + 2 && o.y - FIGUUR_HOOGTE < onder - 2;
+}
+// (v2.16) Kan Hooky dit voorwerp één blokje omhoog trekken (een ijshelling op)? Alleen een kist of stevig ding,
+// alleen een opstapje van één blokje ijs, en niet te steil: over de laatste 3 stappen hoogstens 2 blokjes omhoog
+// (2 omhoog per 3 opzij is ongeveer 34 graden; Arjen: tot 35 graden). Nooit op een ander voorwerp.
+// (v2.17) Ook balken, planken en palen. De zware zeemanskist alleen een flauwere helling op: nooit twee stappen
+// achter elkaar omhoog, dus hoogstens 1 blokje omhoog per 2 opzij (ongeveer 27 graden).
+function trekKanOmhoog(d, s){
+  if(!kanGlijden(d)) return false;
+  const m = objectMaat(d), kol = s > 0 ? d.x + m.b : d.x - 1, onder = d.y + m.h - 1;
+  if(!isIjs(kol, onder) || objectOp(kol, onder)) return false;   // het opstapje moet ijs zijn
+  for(let by = d.y; by < onder; by++) if(vast(kol, by)) return false;   // alleen het onderste blokje zit in de weg
+  const spoor = d.trekSpoor || [];
+  const zwaar = d.soort === 'zeemanskist';
+  if(spoor.slice(-2).reduce((a, b) => a + b, 0) + 1 > 2) return false;   // te steil (de laatste stappen)
+  if(zwaar && spoor.length && spoor[spoor.length - 1]) return false;      // zeemanskist: net al een stap omhoog
+  // en vooruitkijken: drie kolommen verder mag de grond hoogstens 2 blokjes hoger liggen dan waar hij nu op staat
+  const r0 = d.y + m.h, c2 = kol + 2*s;
+  let hoog = 0; while(hoog <= 3 && vast(c2, r0 - 1 - hoog) && !objectOp(c2, r0 - 1 - hoog)) hoog++;
+  if(hoog > 2) return false;
+  if(zwaar){   // zeemanskist: ook de kolom direct na het opstapje mag niet hoger zijn
+    const c1 = kol + s; let h1 = 0; while(h1 <= 2 && vast(c1, r0 - 1 - h1) && !objectOp(c1, r0 - 1 - h1)) h1++;
+    if(h1 > 1) return false;
+  }
+  return dingPast(d, d.x + s, d.y - 1);   // is er boven en voor hem plek?
+}
+// (v2.16) klaar met trekken: zijn schuinte gaat over naar het glijden (op een ijshelling glijdt hij nu terug)
+function trekDingKlaar(d){
+  if(!d) return;
+  d.schuif = 0;
+  let overGegeven = false;
+  if(d.trekHoek || d.trekZak || d.trekY || (level.objecten.includes(d) && isRechteLat(d) && glijHelling(d))){
+    if(level.objecten.includes(d) && kanGlijden(d)){ const g = dingGlij(d); g.hoek = d.trekHoek || 0; g.zak = d.trekZak || 0; g.y = d.trekY || 0; overGegeven = true; }
+    d.trekHoek = 0; d.trekZak = 0; d.trekY = 0;
+  }
+  if(!overGegeven || !isRechteLat(d)) latTrekKlaar(d);   // (v2.17) een balk die gaat glijden, blijft los getekend
+  delete d.trekSpoor;
+  staat.steunCheck = true;
 }
 function eindTrekken(o){
   const h = o.haak;
-  if(h.ding){ h.ding.schuif = 0; latTrekKlaar(h.ding); h.ding = null; }
+  if(h.ding){ trekDingKlaar(h.ding); h.ding = null; }
   h.paal = null;
   h.mis = false; begin(o, 'oprollen'); o.frame = 0; o.frameTijd = 0;
 }
@@ -4787,7 +4907,7 @@ function tekenKabelHangers(){
 // Hooky raakt zijn haak kwijt (hij valt, wordt weggeslingerd of gaat dood): lijn weg, het voorwerp blijft staan
 function hookyKwijt(o){
   if(o.kabel){ kabelWeg(o.kabel); o.kabel = null; }   // (v1.33) wie aan de kabel hangt, valt
-  if(o.haak && o.haak.ding){ o.haak.ding.schuif = 0; latTrekKlaar(o.haak.ding); }
+  if(o.haak && o.haak.ding) trekDingKlaar(o.haak.ding);
   o.haak = null;
   if(staat.richten && staat.richten.o === o) staat.richten = null;
 }
@@ -6117,12 +6237,22 @@ function teken(){
   if(P !== 1 && P !== 5) tekenWaterEnVuur(staat.tijd);
   if(CONTRAST.aan) tekenContrastGevaren(staat.tijd);
   ctx.imageSmoothingQuality = 'high';
-  for(const o of latGetrokken) if(level.objecten.includes(o)){ ctx.save(); ctx.translate(o.schuif || 0, 0); tekenObject(ctx, o, staat.tijd); ctx.restore(); }   // (v1.41) door Hooky getrokken balk
+  for(const o of latGetrokken) if(level.objecten.includes(o)){   // (v1.41) door Hooky getrokken balk; (v2.17) ook glijdend en schuin
+    const g = staat.glij && staat.glij.get(o), hoek = (g && g.hoek) || o.trekHoek || 0;
+    ctx.save(); ctx.translate((o.schuif || 0) + (g ? g.x : 0), (g ? g.y + (g.zak || 0) : 0) + (o.trekY || 0) + (o.trekZak || 0));
+    if(hoek){ const m = objectMaat(o), px = (o.x + m.b/2)*BLOK, py = (o.y + m.h)*BLOK; ctx.translate(px, py); ctx.rotate(hoek); ctx.translate(-px, -py); }
+    tekenObject(ctx, o, staat.tijd); ctx.restore();
+  }
   for(const o of kistenOpVolgorde(level.objecten)) if(isDing(o)){   // (v1.35) onderste kisten eerst
     const g = staat.glij && staat.glij.get(o);   // (v2.6) een glijdende kist: soepel tussen twee blokjes in getekend
     if(g && (g.x || g.y || g.hoek || g.zak)){
       ctx.save(); ctx.translate(g.x, g.y + (g.zak || 0));
       if(g.hoek){ const m = objectMaat(o), px = (o.x + m.b/2)*BLOK, py = (o.y + m.h)*BLOK; ctx.translate(px, py); ctx.rotate(g.hoek); ctx.translate(-px, -py); }   // (v2.9) meekantelen met de helling
+      tekenObject(ctx, o, staat.tijd); ctx.restore();
+    }
+    else if(o.trekHoek || o.trekZak || o.trekY){   // (v2.16) door Hooky een ijshelling op getrokken: kantelt mee
+      ctx.save(); ctx.translate(0, (o.trekY || 0) + (o.trekZak || 0));
+      if(o.trekHoek){ const m = objectMaat(o), px = (o.x + m.b/2)*BLOK, py = (o.y + m.h)*BLOK; ctx.translate(px, py); ctx.rotate(o.trekHoek); ctx.translate(-px, -py); }
       tekenObject(ctx, o, staat.tijd); ctx.restore();
     }
     else tekenObject(ctx, o, staat.tijd);
@@ -6310,7 +6440,7 @@ function knopWiel(e){
   e.preventDefault();
   const d = e.deltaMode === 1 ? e.deltaY*33 : e.deltaY;   // regels of pixels
   KNOP.zoom = Math.max(KNOP_MIN, Math.min(KNOP_MAX, KNOP.zoom*Math.exp(-Math.max(-150, Math.min(150, d))*0.0012)));
-  document.documentElement.style.setProperty('--knopZoom', KNOP.zoom.toFixed(3));
+  document.documentElement.style.setProperty('--knopZoom', KNOP.zoom.toFixed(3)); pasPaneel();
   clearTimeout(KNOP.bewaar);   // even wachten met bewaren, zodat draaien soepel blijft
   KNOP.bewaar = setTimeout(() => { try { const o = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}'); o.knoppen = +KNOP.zoom.toFixed(3);
     localStorage.setItem('oelieboelie_opties', JSON.stringify(o)); } catch(err){} }, 300);
@@ -6331,7 +6461,7 @@ function leesLoep(){
   // (v2.4) grotere knoppen: alleen als de schakelaar aanstaat geldt de gekozen maat, anders normaal
   let kz = 1, gk = false; try { const o = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}'); gk = !!o.groteKnoppen; kz = +o.knoppen || 1; } catch(e){}
   KNOP.aan = gk; KNOP.zoom = Math.max(KNOP_MIN, Math.min(KNOP_MAX, kz));
-  document.documentElement.style.setProperty('--knopZoom', gk ? KNOP.zoom : 1);
+  document.documentElement.style.setProperty('--knopZoom', gk ? KNOP.zoom : 1); pasPaneel();
   if(aan !== LOEP.aan){ LOEP.aan = aan; if(!aan){ LOEP.doel = 1; LOEP.focus = null; } }
   if(vorigZoomen && !kanZoomen()){ LOEP.doel = 1; LOEP.focus = null; }
 }
@@ -6340,6 +6470,35 @@ function kanZoomen(){ return LOEP.aan || LOEP.veld; }
 // zo groot als past: de knoppenrij (ca. 1040 px breed) mag niet naar een tweede regel springen
 function paneelZoom(){ document.body.style.setProperty('--paneelZoom', Math.max(1, Math.min(1.4, (innerWidth - 10)/1040)).toFixed(3)); }
 window.addEventListener('resize', paneelZoom);
+// (v2.14) De knoppenbalk past altijd op één regel. Eerst meten hoe breed hij is op de gekozen knoppengrootte;
+// is het scherm smaller, dan wordt de hele balk precies zoveel kleiner als nodig.
+// (v2.15) Stap 1: past het niet met de brede terugknop, dan eerst de ronde T-knop. Stap 2: past het dan nog niet, kleiner maken.
+var pasWacht = 0;
+function pasPaneel(){
+  cancelAnimationFrame(pasWacht);
+  pasWacht = requestAnimationFrame(() => {
+    const p = document.querySelector('.paneel'); if(!p) return;
+    const kz = KNOP.aan ? KNOP.zoom : 1, k = $('terugKnop');
+    const ruimte = document.documentElement.clientWidth || innerWidth;
+    p.style.zoom = 1; k.style.marginLeft = '0';        // eerst op ware grootte meten, zonder de rek-ruimte voor de terugknop
+    const meet = () => {
+    // het laatste zichtbare onderdeel (meestal de terugknop) bepaalt hoe breed de balk echt is, met de rand erbij
+    const delen = [...p.children].filter(el => el.offsetWidth > 0), laatste = delen[delen.length - 1];
+    const cs = laatste ? getComputedStyle(laatste) : null;
+    const nodig = laatste ? laatste.getBoundingClientRect().right - p.getBoundingClientRect().left + parseFloat(cs.marginRight) + parseFloat(getComputedStyle(p).paddingRight) : p.scrollWidth;
+      return nodig;
+    };
+    k.classList.remove('smal');                        // eerst kijken of de brede knop past
+    let nodig = meet();
+    if(nodig*kz > ruimte){ k.classList.add('smal'); nodig = meet(); }   // past niet: de ronde T-knop
+    const pas = Math.min(1, ruimte/Math.max(1, nodig*kz));
+    k.style.marginLeft = '';
+    p.style.zoom = (kz*pas).toFixed(3);
+  });
+}
+window.addEventListener('resize', pasPaneel);
+window.addEventListener('orientationchange', pasPaneel);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(pasPaneel);
 leesLoep();
 window.addEventListener('storage', e => { if(e.key === 'oelieboelie_opties') leesLoep(); });
 window.addEventListener('focus', leesLoep);
@@ -6627,6 +6786,7 @@ function bouwTypebalk(){
     balk.appendChild(b);
   });
   $('speelveld').classList.toggle('richten', !!staat.keuze);
+  pasPaneel();
 }
 function kiesType(type){
   staat.birdyKeuze = null;   // (v1.94) een figuur kiezen = niet meer een doelwit voor Birdy aanwijzen
@@ -6967,7 +7127,7 @@ const TERUG = IN_EDITOR ? null
   : EIGEN !== null ? { naar: 'index.html?plek=mijn', tekst: 'Terug naar je levels' }
   : { naar: 'index.html', tekst: 'Terug naar de startpagina' };
 if(TERUG){ const k = $('terugKnop'); k.style.display = 'block'; k.title = TERUG.tekst; k.setAttribute('aria-label', TERUG.tekst);
-  k.onclick = () => { location.href = TERUG.naar; }; }
+  k.onclick = () => { location.href = TERUG.naar; }; pasPaneel(); }
 async function laadLevelboek(){
   if(IN_EDITOR) return true;
   if(EIGEN !== null){
