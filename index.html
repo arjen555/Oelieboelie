@@ -48,20 +48,20 @@
   #toeg .noot{font-size:19px;color:#000;text-align:center;margin-top:10px}
   #toeg{max-height:94vh;overflow-y:auto}   /* (v0.77) op lage schermen kun je in het kader scrollen */
   #toegKlaar,#geluidOke{display:block;margin:14px auto 0;font:700 18px "Trebuchet MS",system-ui,sans-serif;color:#fff;background:#1f9e9a;border:0;border-radius:20px;padding:10px 34px;cursor:pointer;box-shadow:0 4px 0 #167a77}
-  #lvlKaart{position:fixed;width:260px;opacity:0;pointer-events:none;transform:scale(.9);transition:opacity .15s,transform .15s;
-    background:linear-gradient(#fff8e6,#f3e2b8);border:4px solid #1f9e9a;border-radius:18px;padding:10px 12px 12px;text-align:center;
+  #lvlKaart{position:fixed;width:min(330px,44vw);opacity:0;pointer-events:none;transform:scale(.9);transition:opacity .15s,transform .15s;
+    background:linear-gradient(#fff8e6,#f3e2b8);border:4px solid #1f9e9a;border-radius:20px;padding:12px 14px 15px;text-align:center;
     box-shadow:0 10px 26px rgba(0,0,0,.45);font-family:"Trebuchet MS",system-ui,sans-serif;color:#7a3d12;z-index:6}
   #lvlKaart.zichtbaar{opacity:1;pointer-events:auto;transform:scale(1)}
   #lvlPlaatje{width:100%;border-radius:10px;display:block;border:2px solid rgba(122,61,18,.35)}
   #lvlKaart.toekomst #lvlPlaatje{filter:grayscale(1) sepia(1) hue-rotate(170deg) saturate(1.4) brightness(1.25) contrast(.8)}
   #lvlKaart.mist #lvlPlaatje{filter:none}   /* (v0.46) verder weg dan 3 levels: een mistwolk in plaats van het plaatje */
-  #lvlNr{font-size:14px;margin-top:8px;color:#8a5a2a} #lvlNaam{font-size:21px;font-weight:700;line-height:1.15;margin:2px 0 4px} #lvlMaker{font-size:14px;font-style:italic;color:#8a5a2a;margin:-2px 0 4px} #lvlMaker:empty{display:none}
-  #lvlStand{font-size:14px;color:#8a5a2a;min-height:18px}
-  #lvlSpeel{margin-top:8px;font:700 18px "Trebuchet MS",system-ui,sans-serif;color:#fff;background:#2aa36b;border:0;border-radius:18px;padding:8px 26px;cursor:pointer;box-shadow:0 4px 0 #1d7a50}
+  #lvlNr{font-size:17px;margin-top:10px;color:#8a5a2a} #lvlNaam{font-size:26px;font-weight:700;line-height:1.15;margin:2px 0 5px} #lvlMaker{font-size:17px;font-style:italic;color:#8a5a2a;margin:-2px 0 4px} #lvlMaker:empty{display:none}
+  #lvlStand{font-size:17px;color:#8a5a2a;min-height:22px}
+  #lvlSpeel{margin-top:10px;font:700 22px "Trebuchet MS",system-ui,sans-serif;color:#fff;background:#2aa36b;border:0;border-radius:22px;padding:10px 34px;cursor:pointer;box-shadow:0 4px 0 #1d7a50}
   #lvlKaart.toekomst #lvlSpeel{display:none}
-  #lvlJoker{display:none;margin:8px 0 0 6px;font:700 18px "Trebuchet MS",system-ui,sans-serif;color:#fff;background:#1f9e9a;border:0;border-radius:18px;padding:8px 16px;cursor:pointer;box-shadow:0 4px 0 #167a77}
-  #lvlZeker{display:none;margin-top:8px;font-size:15px;font-weight:700}
-  #lvlZeker button{margin:8px 4px 0;font:700 16px "Trebuchet MS",system-ui,sans-serif;border:0;border-radius:16px;padding:7px 16px;cursor:pointer}
+  #lvlJoker{display:none;margin:10px 0 0 6px;font:700 22px "Trebuchet MS",system-ui,sans-serif;color:#fff;background:#1f9e9a;border:0;border-radius:22px;padding:10px 20px;cursor:pointer;box-shadow:0 4px 0 #167a77}
+  #lvlZeker{display:none;margin-top:10px;font-size:18px;font-weight:700}
+  #lvlZeker button{margin:10px 4px 0;font:700 19px "Trebuchet MS",system-ui,sans-serif;border:0;border-radius:19px;padding:9px 20px;cursor:pointer}
   #zekerJa{color:#fff;background:#1f9e9a;box-shadow:0 3px 0 #167a77} #zekerNee{color:#7a3d12;background:#ead6a8;box-shadow:0 3px 0 #c9ad72}
   #lvlKaart.vraag #lvlZeker{display:block} #lvlKaart.vraag #lvlKnoppen{display:none}
   /* (v0.58) met de Loep aan: het levelkaartje ongeveer twee keer zo groot */
@@ -179,7 +179,7 @@
   <div><button id="naamNee">Toch niet</button><button id="naamOk">Klaar</button></div></div>
 <input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek">
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af">↻ nog een keer</button>
-<div id="versie">openingsscherm v0.89</div>
+<div id="versie">openingsscherm v0.90</div>
 <script>
 // =====================================================================
 // OELIEBOELIE – OPENINGSSCHERM v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
@@ -2222,7 +2222,7 @@ async function laadLevels(){
     const d = await r.json(), A = d.achtergronden || {};
     for(const l of [...(d.levels || [])].sort((a, b) => a.nummer - b.nummer)){
       if(l.klaar === false) break;   // (v0.48) het boek stopt bij het eerste level dat nog niet klaar is (onaffe levels staan altijd achteraan)
-      LEVELS.push({ nr: l.nummer, naam: l.naam, maker: (typeof l.maker === 'string' && l.maker.trim()) ? l.maker.trim().slice(0, 20) : '' });   // (v0.56) maker
+      LEVELS.push({ nr: l.nummer, naam: l.naam, maker: (typeof l.maker === 'string' && l.maker.trim()) ? l.maker.trim().slice(0, 20) : '', stempel: levelStempel(l) });   // (v0.56) maker
       if(l.achtergrond && A[l.achtergrond]) LEVEL_ACHTERGROND[l.nummer] = A[l.achtergrond];
     }
   }catch(e){}
@@ -2723,6 +2723,10 @@ function bzKaartjeMee(){   // staat er een levelkaartje open, dan schuift het me
   if(sl === bzVorige) return; bzVorige = sl;
   if(lvlNu && document.getElementById('lvlKaart').classList.contains('zichtbaar')) plaatsLvl(lvlNu);
 }
+// (v0.90) een kort 'stempel' van de inhoud van een level: verandert het level (bijv. omgewisseld), dan
+// verandert het stempel en haalt de browser het plaatje opnieuw op in plaats van het oude uit zijn geheugen
+function levelStempel(L){ if(!L) return 0; const { naam, klaar, nummer, maker, ...rest } = L; const t = JSON.stringify(rest);
+  let h = 0; for(let i = 0; i < t.length; i++) h = (h*31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 function toonLvl(nr){
   const L = LEVELS[nr - 1], st = staatVan(nr), k = document.getElementById('lvlKaart'); lvlNu = nr;
   const pl = document.getElementById('lvlPlaatje');   // (v0.45) duimnagel als los plaatje; ontbreekt die, dan de achtergrond van het level
@@ -2731,7 +2735,7 @@ function toonLvl(nr){
   k.classList.toggle('mist', inMist);
   pl.onerror = () => { pl.onerror = null; pl.src = LEVEL_ACHTERGROND[nr] || ''; };
   pl.onload = () => { if(lvlNu === nr) plaatsLvl(nr); };   // (v0.58) pas als het plaatje er is, weten we hoe hoog het kaartje wordt
-  pl.src = inMist ? mistPlaatje() : 'plaatjes/levels/level' + nr + '.webp';
+  pl.src = inMist ? mistPlaatje() : 'plaatjes/levels/level' + nr + '.webp?v=' + (L && L.stempel || 0);   // (v0.90) nieuw plaatje als het level veranderd is
   document.getElementById('lvlNr').textContent = 'Level ' + nr;
   document.getElementById('lvlNaam').textContent = st === 'toekomst' ? '???' : L.naam;
   document.getElementById('lvlMaker').textContent = st !== 'toekomst' && L.maker ? 'door ' + L.maker : '';   // (v0.56)
@@ -2759,9 +2763,30 @@ function plaatsLvl(nr){
     return;
   }
   document.getElementById('lvlTouw').style.display = 'none';
-  let lx = sx + af, ly = sy - kh/2;
-  if(lx + kw > innerWidth - 10) lx = sx - af - kw;
-  k.style.left = klem(lx, 10, Math.max(10, innerWidth - kw - 10)) + 'px'; k.style.top = klem(ly, 10, Math.max(10, innerHeight - kh - 10)) + 'px';
+  // (v0.90) Arjen: het kaartje zat soms precies over het volgende bolletje (bij level 6 over 7), zodat je er
+  // eerst omheen moest. Nu proberen we een paar plekken rond het bolletje (rechts, links, boven, onder en
+  // schuin) en kiezen we de plek die de minste andere bolletjes bedekt. Het volgende bolletje telt het zwaarst.
+  const W = innerWidth, H = innerHeight, mg = 10, rb = 29*bolMaat()*R.k*BZ.z*schaal + 6;
+  const scherm = i => { const [bx, by] = PADEN[kaartNr].plekken[i]; return [ox + ((R.x + bx*R.k)*BZ.z + BZ.bx)*schaal, oy + ((R.y + by*R.k)*BZ.z + BZ.by)*schaal]; };
+  const kandidaten = [
+    [sx + af, sy - kh/2], [sx - af - kw, sy - kh/2],                 // rechts, links
+    [sx - kw/2, sy - af - kh], [sx - kw/2, sy + af],                 // boven, onder
+    [sx + af, sy - kh + 30], [sx + af, sy - 30],                     // rechts, hoger of lager
+    [sx - af - kw, sy - kh + 30], [sx - af - kw, sy - 30]            // links, hoger of lager
+  ];
+  let beste = null, besteScore = Infinity;
+  kandidaten.forEach(([cx, cy], volgorde) => {
+    const lx = klem(cx, mg, Math.max(mg, W - kw - mg)), ly = klem(cy, mg, Math.max(mg, H - kh - mg));
+    const bedekt = ([px, py]) => px > lx - rb && px < lx + kw + rb && py > ly - rb && py < ly + kh + rb;
+    let score = volgorde*0.5;                                         // bij gelijkspel: liefst rechts
+    if(bedekt([sx, sy])) score += 1000;                              // nooit over het eigen bolletje
+    PADEN[kaartNr].plekken.forEach((_, i) => {
+      const n = kaartNr*PER_KAART + i + 1; if(n === nr || n > LEVELS.length + 1) return;
+      if(bedekt(scherm(i))) score += n === nr + 1 ? 100 : n === nr - 1 ? 15 : 5;
+    });
+    if(score < besteScore){ besteScore = score; beste = [lx, ly]; }
+  });
+  k.style.left = beste[0] + 'px'; k.style.top = beste[1] + 'px';
 }
 // (v0.46) een mistwolkje, door de code getekend (één keer, daarna bewaard)
 let mistBron = null;
