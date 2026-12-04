@@ -274,7 +274,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v2.22 · Balloony voor Fungy in de knoppenbalk',
+  versie: 'v2.23 · Balloony: opstijggeluid breekt af bij klikken',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -2557,7 +2557,7 @@ function ballonStap(o, dt){
 }
 // de speler klikt op de ballon
 function ballonKlik(o){
-  if(o.fase === 'stijgen'){ begin(o,'zweven'); o.hangt = false; speel('balloonyrichting', { variatie: 0.03 }); return; }   // (v1.81) andere kant op
+  if(o.fase === 'stijgen'){ begin(o,'zweven'); o.hangt = false; (o.komtGeluid || []).forEach(b => zwijg(b)); o.komtGeluid = null; speel('balloonyrichting', { variatie: 0.03 }); return; }   // (v2.23) Arjen: het opstijggeluid breekt af, 'oké' klinkt meteen   // (v1.81) andere kant op
   if(o.fase === 'zweven' && o.kussen){ laatKussenVallen(o); return; }
   if(o.fase === 'zweven') knap(o);
 }
