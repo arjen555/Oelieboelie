@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v1.93</title>
+<title>Oelieboelie Editor v1.96</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -170,7 +170,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop">Opgeslagen!</div><div class="uitleg"></div></div>
 <header>
-  <h1>Oelieboelie Editor<span>v1.94</span><span id="stand"></span></h1>
+  <h1>Oelieboelie Editor<span>v1.96</span><span id="stand"></span></h1>
   <label class="veld">Levelnummer<input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld">Naam<input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)">Klaar<input id="klaar" type="checkbox"></label>
@@ -185,8 +185,8 @@
   <label class="veld">Moeten er in<input id="teRedden" type="number" min="1" max="100" value="5"></label>
   <span class="scheiding"></span>
   <label class="veld" title="Hoeveel Buildy's de speler in dit level mag maken (0 = geen)">Buildy<input id="aantal_buildy" class="typeaantal" type="number" min="0" max="99" value="5"></label>
-  <label class="veld" title="Hoeveel Fungy's de speler in dit level mag maken (0 = geen)">Fungy<input id="aantal_fungy" class="typeaantal" type="number" min="0" max="99" value="5"></label>
   <label class="veld" title="Hoeveel Balloony's de speler in dit level mag maken (0 = geen)">Balloony<input id="aantal_balloony" class="typeaantal" type="number" min="0" max="99" value="5"></label>
+  <label class="veld" title="Hoeveel Fungy's de speler in dit level mag maken (0 = geen)">Fungy<input id="aantal_fungy" class="typeaantal" type="number" min="0" max="99" value="5"></label>
   <label class="veld" title="Hoeveel Bomby's de speler in dit level mag maken (0 = geen)">Bomby<input id="aantal_bomby" class="typeaantal" type="number" min="0" max="99" value="5"></label>
   <label class="veld" title="Hoeveel Rocky's de speler in dit level mag maken (0 = geen)">Rocky<input id="aantal_rocky" class="typeaantal" type="number" min="0" max="99" value="5"></label>
   <label class="veld" title="Hoeveel Roby's de speler in dit level mag maken (0 = geen)">Roby<input id="aantal_roby" class="typeaantal" type="number" min="0" max="99" value="5"></label>
@@ -335,7 +335,7 @@ const kleurModus = () => soortKeuze !== null && soortKeuze >= KLEUR_BASIS;
 function zetVak(i, soort){ if(soort >= KLEUR_BASIS) level.kleur[i] = soort - KLEUR_BASIS; else level.raster[i] = soort; }
 
 // De figuurtypes die de speler per level mag gebruiken (alleen de types die al in het spel werken)
-const TYPEN = ['buildy', 'fungy', 'balloony', 'bomby', 'rocky', 'roby', 'hooky', 'birdy'];
+const TYPEN = ['buildy', 'balloony', 'fungy', 'bomby', 'rocky', 'roby', 'hooky', 'birdy'];
 const STANDAARD_AANTAL = 5;     // zoveel staat er ingevuld bij een nieuw level, of bij een oud bestand zonder aantallen
 function leesTypen(){ const t = {}; for(const type of TYPEN) t[type] = Math.max(0, Math.round(+$('aantal_'+type).value || 0)); return t; }
 function zetTypen(t){ for(const type of TYPEN) $('aantal_'+type).value = t ? (t[type] ?? 0) : STANDAARD_AANTAL; }

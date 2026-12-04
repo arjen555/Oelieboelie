@@ -274,7 +274,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v2.20 · Kisten uit een andere wereld',
+  versie: 'v2.22 · Balloony voor Fungy in de knoppenbalk',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -291,7 +291,7 @@ const TEKST = {
   pauze: 'Pauze', verder: 'Verder', opnieuw: 'Opnieuw', laden: 'Level laden…',
   snelheid: n => `Snelheid x${n}`,
   snelTip: 'Mogen de oelieboelies wat meer opschieten? Ze kunnen sneller hoor!',   // (v1.86) tip bij de versnelknop in level 1
-  hulp: 'Kies een figuur en klik op een oelieboelie · klik op een bouwende Buildy om te stoppen · klik op Fungy om te graven, en op zijn draad om hem op te laten springen · klik op de ballon van Balloony: zweven, kussen, knappen · Bomby zet meteen een bom neer · Rocky eet zich door zachte grond en muren (klik om te stoppen) · tik net boven of onder Roby om omhoog of omlaag te boren (klik op een borende Roby om te stoppen) · Birdy: tik hem aan en dan een oelieboelie; heeft hij hem in zijn snavel, pak Birdy dan vast en trek om te gooien<br><kbd>1</kbd> Buildy · <kbd>2</kbd> Fungy · <kbd>3</kbd> Balloony · <kbd>4</kbd> Bomby · <kbd>5</kbd> Rocky · <kbd>6</kbd> Roby · <kbd>7</kbd> Hooky · <kbd>8</kbd> Birdy · <kbd>spatie</kbd> pauze · <kbd>R</kbd> opnieuw · <kbd>←</kbd><kbd>→</kbd> kijken',
+  hulp: 'Kies een figuur en klik op een oelieboelie · klik op een bouwende Buildy om te stoppen · klik op de ballon van Balloony: zweven, kussen, knappen · klik op Fungy om te graven, en op zijn draad om hem op te laten springen · Bomby zet meteen een bom neer · Rocky eet zich door zachte grond en muren (klik om te stoppen) · tik net boven of onder Roby om omhoog of omlaag te boren (klik op een borende Roby om te stoppen) · Birdy: tik hem aan en dan een oelieboelie; heeft hij hem in zijn snavel, pak Birdy dan vast en trek om te gooien<br><kbd>1</kbd> Buildy · <kbd>2</kbd> Balloony · <kbd>3</kbd> Fungy · <kbd>4</kbd> Bomby · <kbd>5</kbd> Rocky · <kbd>6</kbd> Roby · <kbd>7</kbd> Hooky · <kbd>8</kbd> Birdy · <kbd>spatie</kbd> pauze · <kbd>R</kbd> opnieuw · <kbd>←</kbd><kbd>→</kbd> kijken',
   gered: n => n === 1 ? '1 oelieboelie gered!' : `${n} oelieboelies gered!`,
   nietGehaald: (n, nodig) => `Helaas… ${n} van de ${nodig} gered`,
   uitslagRegel: (nodig, sec) => `Tijd: ${Math.floor(sec/60)}:${String(Math.floor(sec%60)).padStart(2,'0')}`,
@@ -330,7 +330,7 @@ const PAS_PER_CYCLUS = 1.15;    // vooruitgang per loopcyclus, in figuurhoogtes
 const BEELDEN_PER_SEC = 9;      // animatietempo (gekozen in v0.1)
 const PASLENGTE = 0.85;         // tegen glijdende voeten (gekozen in v0.1)
 const STANDAARD_TYPEN = { buildy: 5, fungy: 5, balloony: 5, bomby: 5, rocky: 5, roby: 5, hooky: 5, birdy: 5 }; // als een level zelf niets zegt over figuurtypes
-const ALLE_TYPEN = ['buildy', 'fungy', 'balloony', 'bomby', 'rocky', 'roby', 'hooky', 'birdy'];           // vaste volgorde van de knoppen
+const ALLE_TYPEN = ['buildy', 'balloony', 'fungy', 'bomby', 'rocky', 'roby', 'hooky', 'birdy'];           // vaste volgorde van de knoppen
 // Alle levels van het spel: een kopie van levels\levelboek.json uit de editor, ingebouwd bij het maken van
 // deze versie. (Bij proefspelen in de editor stuurt de editor zijn eigen, nieuwste levelboek mee.)
 let LEVELBOEK = {"soort":"oelieboelie-levelboek","versie":1,"achtergronden":{},"levels":[]};   // wordt bij het starten uit levels/levelboek.json geladen
@@ -6860,16 +6860,33 @@ function oelieOpZoek(p, mag, gewoonDichtst){
   return besteF || beste;
 }
 // de schimmeldraad onder de muis?
+// (v2.21) Ruimer klikgebied: niet alleen precies op de draad, maar in een strook van de draad
+// tot een o-hoogte boven het gras erboven. Wie op het gras boven de draad klikt (daar wil je Fungy
+// laten opspringen), raakt de draad dus ook. Een Fungy-draad gaat daar voor op o's die er net
+// overheen lopen (Arjens keuze).
+const DRAAD_KLIK_OPZIJ = 10;              // zoveel spelpixels links en rechts van de draad telt nog
+const DRAAD_KLIK_ONDER = 10;              // en zoveel onder de draad
+const DRAAD_KLIK_BOVEN = FIGUUR_HOOGTE;   // en zoveel boven het gras dat boven de draad ligt
 function draadOp(p){
+  let beste = null, besteAfstand = Infinity;
+  const opzij = DRAAD_KLIK_OPZIJ*klikFactor;
   for(const o of staat.oelies){
     if(!draadKlikbaar(o)) continue;   // kruipt de kop recht naar beneden? dan even niet
     for(let u = 0; u <= o.draad.lengte + 4; u += 4){
       const q = draadPunt(o, Math.min(u, o.draad.lengte));
       if(q.v) continue;                 // op een stuk dat recht naar beneden gaat, kun je niet klikken
-      if(Math.hypot(p.x - q.x, p.y - q.y) < 9*klikFactor) return o;
+      const dx = Math.abs(p.x - q.x);
+      if(dx > opzij) continue;
+      if(p.y > q.y + DRAAD_KLIK_ONDER*klikFactor) continue;
+      // waar ligt het gras boven dit stukje draad?
+      const kol = Math.floor(q.x/BLOK); let r = Math.floor(q.y/BLOK) - 1;
+      while(r > 0 && zacht(kol, r)) r--;
+      const grasY = (r + 1)*BLOK;
+      if(p.y < Math.min(grasY, q.y) - DRAAD_KLIK_BOVEN*klikFactor) continue;
+      if(dx < besteAfstand){ besteAfstand = dx; beste = o; }
     }
   }
-  return null;
+  return beste;
 }
 // ---- muis, vinger en pen ----
 // Alles loopt via 'pointer'-gebeurtenissen: die begrijpen muis, vinger en pen tegelijk.
