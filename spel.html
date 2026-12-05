@@ -274,7 +274,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v2.23 · Balloony: opstijggeluid breekt af bij klikken',
+  versie: 'v2.26 · Ook op de lange en metalen kist stappen',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -1755,6 +1755,10 @@ function kleurPlons(x, y){
 function begin(o, fase){ o.fase = fase; o.faseStart = staat.tijd; }
 // ---- Spullen in het landschap: omdraaien, opstappen en leeglopen ----
 const KIST_STAP = 3;              // op een kist stappen ze vanzelf (3 blokjes: hoger dan een gewone trede)
+// (v2.26) Arjen: ook de zeemanskist, de metalen kist en de slee zijn een opstapje van 3 blokjes. Ze zijn zelf 5 hoog,
+// dus op vlakke grond blijven ze te hoog; staan ze in een kuiltje (de bovenkant hoogstens 3 blokjes hoger), dan stappen de o's erop.
+const OPSTAPJES = new Set(['kist', 'zeemanskist', 'metaalkist', 'slee']);
+const isOpstapje = ob => !!ob && OPSTAPJES.has(ob.soort);
 const HOND_WAAK = 13*BLOK;        // zo dichtbij moet een o komen om de hond wakker te maken
 const HOND_SLAAP_NA = 2.5;        // zo lang na de laatste o valt de hond weer in slaap
 // het stuk van een ding waar de o's tegenaan lopen (als deel van het vak): links, rechts, bovenkant
@@ -1943,7 +1947,7 @@ function loopStap(o, dt, snelheid){
       // op een kist, of op het lage uiteinde van een gekantelde balk, mag de stap iets hoger zijn
       const kistje = objectOp(ncx, voetRij-1), schuin = [1,2,3,4].map(d => objectOp(ncx, voetRij-d)).find(o => o && o.soort === 'schuin' && !o.steil);
       const opKist = objectOp(cx, voetRij);   // (v1.91) wie op een kist staat, mag ook 3 blokjes hoog verder stappen (de kist is een opstapje)
-      const maxStap = ((kistje && kistje.soort === 'kist') || (opKist && opKist.soort === 'kist')) ? KIST_STAP : schuin ? SCHUIN_STAP : MAX_STAP;
+      const maxStap = (isOpstapje(kistje) || isOpstapje(opKist)) ? KIST_STAP : schuin ? SCHUIN_STAP : MAX_STAP;   // (v2.26) alle kisten
       let h = 0; while(h <= maxStap && vast(ncx, voetRij-1-h)) h++;
       // past hij er ook onder door (hoofdruimte)?
       let ruimte = true;
@@ -5107,7 +5111,7 @@ function birdyBukken(o){
     if(c < 0 || c >= level.breed) break;
     if(!vast(c, r)){ if(vast(c, r + 1)) r += 1; else if(vast(c, r + 2)) r += 2; else break; }   // trapje af, of een rand: daar houdt het op
     let h = 0; while(h <= KIST_STAP && vast(c, r - 1 - h)) h++;
-    const kist = objectOp(c, r - 1), max = kist && kist.soort === 'kist' ? KIST_STAP : MAX_STAP;
+    const kist = objectOp(c, r - 1), max = isOpstapje(kist) ? KIST_STAP : MAX_STAP;   // (v2.26) alle kisten
     if(h > max){ draaiOm(o); return false; }                       // zijn kop komt bij een muur: omdraaien
     r -= h;
     if(!laag && !birdyRechtopVrij(o, c, r)){
@@ -5246,6 +5250,32 @@ function birdyLosPunt(o, richting){
   return { x: o.x + richting*(p[0] - r.anker)*k, y: o.y + dy + 1 - (r.ankerY - p[1])*k };
 }
 
+// (v2.25) Arjen: vlak voor een muur kon Birdy geen boogje gooien. De o hing laag onder de snavel, vlak
+// tegen de muur, en knalde er meteen tegenaan. Nu: hoe steiler je mikt, hoe hoger (en dichter bij Birdy's
+// lijf) de o loskomt, tot met zijn voeten op snavelhoogte boven bij de kop. Een bijna platte worp vertrekt
+// zoals vroeger, laag bij de snavel: dan blijft een muurtje gewoon in de weg zitten.
+const BIRDY_BOOG_VAN = 15;   // vanaf deze mikhoek (graden boven horizontaal) begint de o hoger los te komen...
+const BIRDY_BOOG_TOT = 45;   // ...en vanaf deze hoek komt hij helemaal boven bij de kop los
+function birdyStartVrij(x, y, fh){
+  const c = Math.floor(x/BLOK);
+  for(let r = Math.floor((y - 1)/BLOK); r >= Math.floor((y - fh + 2)/BLOK); r--) if(vast(c, r)) return false;
+  return true;
+}
+function birdyStartPunt(o, d, vx, vy, richting){
+  const p = birdyLosPunt(o, richting), fh = fhVan(d);
+  const laag = { x: p.x, y: Math.min(p.y + hangVoeten(d), o.y - 1) };
+  if(o.gebukt) return laag;   // gebukt in een lage gang: zoals altijd
+  const hoek = Math.atan2(-vy, Math.abs(vx)/BIRDY_BREED)*180/Math.PI;
+  const t0 = Math.max(0, Math.min(1, (hoek - BIRDY_BOOG_VAN)/(BIRDY_BOOG_TOT - BIRDY_BOOG_VAN)));
+  const hoogX = o.x + richting*BLOK, hoogY = Math.min(p.y, o.y - 1);
+  // past de o daar niet (plafond, muur)? Dan een stukje lager proberen, en anders gewoon zoals vroeger
+  for(let t = t0; t > 0.001; t -= 0.25){
+    const x = laag.x + (hoogX - laag.x)*t, y = laag.y + (hoogY - laag.y)*t;
+    if(birdyStartVrij(x, y, fh)) return { x, y };
+  }
+  return laag;
+}
+
 // ---- een stap van Birdy ----
 function birdyStap(o, dt){
   const t = staat.tijd;
@@ -5296,9 +5326,9 @@ function birdyStap(o, dt){
     if(o.frame >= BIRDY_LOS && !o.losGelaten){
       o.losGelaten = true;
       if(d && d.fase === 'gedragen'){
-        const p = birdyLosPunt(o, o.richting);
+        const p = birdyLosPunt(o, o.richting), st = birdyStartPunt(o, d, o.worpV.vx, o.worpV.vy, o.richting);   // (v2.25)
         d.drager = null; d.hapTijd = null; o.vast = null;
-        d.x = p.x; d.y = Math.min(p.y + hangVoeten(d), o.y - 1);
+        d.x = st.x; d.y = st.y;
         begin(d, 'geworpen'); d.vx = o.worpV.vx; d.vy = o.worpV.vy; d.topY = d.y; d.draai = 0;
         d.worpNegeer = worpNegeer(d.x, d.y);   // (v2.13) voorwerpen vlak bij Birdy zitten niet in de weg
         if(Math.abs(d.vx) > 1) d.richting = d.vx > 0 ? 1 : -1;   // na de landing loopt hij verder in de richting van de worp
@@ -5489,8 +5519,8 @@ function tekenBirdyRichter(){
   ctx.setLineDash([]); ctx.fillStyle = 'rgba(255,214,90,.7)'; ctx.beginPath(); ctx.arc(R.p.x, R.p.y, 2.5, 0, Math.PI*2); ctx.fill();
   const w = birdyWorp(o, R);
   if(w && d){
-    const p = birdyLosPunt(o, w.richting), fh = fhVan(d), voet = Math.min(p.y + hangVoeten(d), o.y - 1);
-    const baan = voorspelWorp(p.x, voet, w.vx, w.vy, fh);
+    const fh = fhVan(d), st = birdyStartPunt(o, d, w.vx, w.vy, w.richting);   // (v2.25) zelfde vertrekpunt als de echte worp
+    const baan = voorspelWorp(st.x, st.y, w.vx, w.vy, fh);
     ctx.fillStyle = 'rgba(255,255,255,.9)';
     baan.punten.forEach(([x, y], i) => { if(i % 2) return; ctx.beginPath(); ctx.arc(x, y, 1.3, 0, Math.PI*2); ctx.fill(); });
     ctx.lineWidth = 1.6;
@@ -7207,6 +7237,7 @@ if(IN_EDITOR){
       try{ laadLevel(b.level); staat.rondleiding = null; zetPauze(true); staat.camX = 0; }
       catch(err){ e.source.postMessage({ soort: 'duimnagelKlaar', nummer: b.level && b.level.nummer, blob: null }, '*'); return; }
       setTimeout(() => {
+        try{ teken(); }catch(err){}   // (v2.24) zelf tekenen: staat het tabblad op de achtergrond, dan tekent de browser niets en werd het plaatje leeg
         const c = $('doek'), w = Math.min(c.width, Math.round(1600*beeld.schaal*beeld.dpr)), h = c.height;
         const k = document.createElement('canvas'); k.width = 360; k.height = 201;
         const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, h, 0, 0, 360, 201);

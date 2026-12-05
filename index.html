@@ -179,7 +179,7 @@
   <div><button id="naamNee">Toch niet</button><button id="naamOk">Klaar</button></div></div>
 <input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek">
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af">↻ nog een keer</button>
-<div id="versie">openingsscherm v0.90</div>
+<div id="versie">openingsscherm v0.91</div>
 <script>
 // =====================================================================
 // OELIEBOELIE – OPENINGSSCHERM v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
@@ -2725,14 +2725,21 @@ function bzKaartjeMee(){   // staat er een levelkaartje open, dan schuift het me
 }
 // (v0.90) een kort 'stempel' van de inhoud van een level: verandert het level (bijv. omgewisseld), dan
 // verandert het stempel en haalt de browser het plaatje opnieuw op in plaats van het oude uit zijn geheugen
+const TOEKOMST_FILTER = 'grayscale(1) sepia(1) hue-rotate(170deg) saturate(1.4) brightness(1.25) contrast(.8)';   // (v0.91) moet gelijk zijn aan de css bij #lvlKaart.toekomst #lvlPlaatje
 function levelStempel(L){ if(!L) return 0; const { naam, klaar, nummer, maker, ...rest } = L; const t = JSON.stringify(rest);
   let h = 0; for(let i = 0; i < t.length; i++) h = (h*31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 function toonLvl(nr){
   const L = LEVELS[nr - 1], st = staatVan(nr), k = document.getElementById('lvlKaart'); lvlNu = nr;
   const pl = document.getElementById('lvlPlaatje');   // (v0.45) duimnagel als los plaatje; ontbreekt die, dan de achtergrond van het level
   // (v0.46) Arjen: alleen je volgende level en de twee daarna laten hun plaatje zien; verder weg hangt er mist
-  const inMist = st === 'toekomst' && nr > BOEKEN[gekozen].gehaald + 3;
+  // (v0.91) Arjen: je volgende level en het level daarna zijn scherp; daarna wordt elk plaatje een stapje vager.
+  // Het zesde level na je volgende is het laatste waar nog iets te zien is; verder weg hangt de mist.
+  const afstand = nr - (BOEKEN[gekozen].gehaald + 1);   // 0 = je volgende level
+  const inMist = st === 'toekomst' && afstand > 6;
   k.classList.toggle('mist', inMist);
+  const vaag = st === 'toekomst' && !inMist && afstand >= 2 ? (afstand - 1)*1.4*((k.offsetWidth || 330)/330) : 0;   // 1,4 tot 7 px
+  pl.style.filter = vaag ? (TOEKOMST_FILTER + ' blur(' + vaag.toFixed(1) + 'px)') : '';
+  pl.style.clipPath = vaag ? 'inset(0 round 10px)' : '';   // de waas blijft binnen het plaatje
   pl.onerror = () => { pl.onerror = null; pl.src = LEVEL_ACHTERGROND[nr] || ''; };
   pl.onload = () => { if(lvlNu === nr) plaatsLvl(nr); };   // (v0.58) pas als het plaatje er is, weten we hoe hoog het kaartje wordt
   pl.src = inMist ? mistPlaatje() : 'plaatjes/levels/level' + nr + '.webp?v=' + (L && L.stempel || 0);   // (v0.90) nieuw plaatje als het level veranderd is
