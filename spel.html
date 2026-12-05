@@ -274,7 +274,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v2.33 · Hooky zingt weer bij de kabelbaan (kreunen alleen bij trekken)',
+  versie: 'v2.35 · een kussentje valt verder als de grond eronder verdwijnt',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -386,7 +386,8 @@ const KNAL_FPS = 14;
 const PLETTER_DUUR = 1.4;       // zo lang duurt het te pletter vallen
 const BALLOONY_VAL_FPS = 9;
 const KUSSEN_BREED = 48;        // 6 blokjes
-const KUSSEN_VANG = 24;         // tot zo ver van het midden land je nog op het kussen
+const KUSSEN_VANG = 34;         // tot zo ver van het midden land je nog op het kussen (v2.34: was 24 = precies de halve breedte;
+                                 // een o die langs een muur naar beneden valt, naast een kussen dat tegen die muur ligt, miste het net)
 const KUSSEN_LAND_DUUR = 0.7, KUSSEN_BOING_DUUR = 0.45;
 const VEER_DUUR = 0.55;         // zo lang veert een o na op het kussen
 const VEER_HOOG = 8, VEER_HOOG2 = 3;   // hoe hoog hij opveert (eerste en tweede keer), in spelpixels
@@ -2613,7 +2614,11 @@ function kussenOnder(x, y){
   return null;
 }
 function kussenStap(k, dt){
-  if(k.ligt !== null) return;
+  if(k.ligt !== null){
+    // (v2.35) ligt het kussen nog ergens op? Is de grond eronder weg (opgeblazen, weggegraven), dan valt het verder
+    if(vast(Math.floor(k.x/BLOK), Math.round(k.y/BLOK))) return;
+    k.ligt = null; k.boing = null; k.vy = 0; k.draai = 0;
+  }
   k.vy = Math.min(MAX_VALSNELHEID, k.vy + ZWAARTEKRACHT*dt); k.draai += dt*2.5;
   const ny = k.y + k.vy*dt, cx = Math.floor(k.x/BLOK);
   for(let r = Math.floor(k.y/BLOK)+1; r*BLOK <= ny; r++){

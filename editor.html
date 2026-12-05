@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v2.8</title>
+<title>Oelieboelie Editor v2.11</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -66,10 +66,29 @@
   aside{background:var(--panel);border-right:1px solid var(--rand);padding:12px;overflow-y:auto}
   aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 0 8px}
   aside h2:first-child, .zkol > h2:first-child{margin-top:0}
+  aside .sectie + .sectie > h2:first-child{margin-top:14px}
+  /* (v2.10) STROOK ONDER HET ONTWERPVELD. Is het venster te smal voor het level (leeg stuk onder het veld), dan gaat
+     de tweede linkerkolom als lage strook onder het ontwerpveld en blijft links één kolom over: het veld wordt breder. */
+  #ontwerpdeel{display:flex;flex-direction:column;min-width:0;min-height:0}
+  #ontwerpdeel #werkvlak{flex:1 1 auto;min-height:0}
+  #strook{display:none;flex:none;zoom:var(--ez,1);background:var(--panel);border-top:1px solid var(--rand);padding:10px 14px;overflow:hidden}
+  body.strook #strook{display:block}
+  #strook .zkol{display:flex;gap:22px;align-items:stretch}
+  #strook .sectie{flex:none}
+  #strook .s-plek{width:190px} #strook .s-gereed{width:230px} #strook .s-weergave{width:240px} #strook .s-kleur{width:230px}
+  #strook .s-uitleg{flex:1 1 260px;position:relative;min-width:260px}
+  #strook .s-uitleg .uitleg{position:absolute;inset:0;margin:0;overflow-y:auto;padding-right:6px}
+  #strook h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 6px}
+  #strook .sectie > h2 ~ h2{margin-top:10px}
+  #strook .keuze{padding:4px 8px}
+  #strook .kleuruitleg{display:none}
+  .alleenStrook{display:none} #strook .alleenStrook{display:inline}
   /* (v1.63) brede schermen: de linkerkolom wordt twee kolommen naast elkaar (minder scrollen); laptops houden er één */
   @media (min-width:1600px){
     body{grid-template-columns:calc(480px*var(--ez,1)) 1fr}
     aside{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+    body.strook{grid-template-columns:calc(240px*var(--ez,1)) 1fr}
+    body.strook aside{display:block}
     #blokkeuzes .keuze{padding:4px 8px}
     #blokkeuzes{gap:3px}
   }
@@ -95,7 +114,7 @@
   header,aside,footer{zoom:var(--ez,1)}
   body.edZoom #werkvlak{overflow:auto}
   body.hc{--bg:#000;--panel:#000;--panel2:#1c1c1c;--rand:#fff;--text:#fff;--muted:#fff;--accent:#ffd400}
-  body.hc header,body.hc aside,body.hc footer{border-color:#fff;border-width:2px}
+  body.hc header,body.hc aside,body.hc footer,body.hc #strook{border-color:#fff;border-width:2px}
   body.hc button{background:#000;color:#fff;border:2px solid #fff;font-weight:600}
   body.hc button:hover{background:#333}
   body.hc button.aan,body.hc .rij button.aan,body.hc .keuze.aan,body.hc #objKnop.aan,body.hc .objoptie.aan,body.hc button.hoofd{background:#ffd400;color:#000;border-color:#ffd400}
@@ -103,7 +122,7 @@
   body.hc .veld{font-weight:600}
   body.hc .veld input,body.hc .veld select{background:#000;color:#fff;border:2px solid #fff;font-weight:600}
   body.hc kbd{background:#000;color:#fff;border-color:#fff}
-  body.hc .uitleg,body.hc aside h2,body.hc #objPaneel h3,body.hc .objrij .naam small{color:#fff}
+  body.hc .uitleg,body.hc aside h2,body.hc #strook h2,body.hc #objPaneel h3,body.hc .objrij .naam small{color:#fff}
   body.hc #melding{color:#ffd400}
   body.hc button.proefknop{background:#0b5a1c;border-color:#fff}
   body.hc .objoptie{background:#1c1c1c;border:2px solid #fff;color:#fff}
@@ -170,7 +189,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop">Opgeslagen!</div><div class="uitleg"></div></div>
 <header>
-  <h1>Oelieboelie Editor<span>v2.8</span><span id="stand"></span></h1>
+  <h1>Oelieboelie Editor<span>v2.11</span><span id="stand"></span></h1>
   <label class="veld">Levelnummer<input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld">Naam<input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)">Klaar<input id="klaar" type="checkbox"></label>
@@ -233,9 +252,12 @@
   <h2>Blokjes</h2>
   <div class="keuzes" id="blokkeuzes"></div>
  </div>
- <div class="zkol">
+ <div class="zkol" id="tweedeKolom">
+  <div class="sectie s-plek">
   <h2>Speciale plekken</h2>
   <div class="keuzes" id="plekkeuzes"></div>
+  </div>
+  <div class="sectie s-gereed">
   <h2>Gereedschap</h2>
   <div class="rij" id="gereedschap">
     <button data-g="penseel" class="aan" title="Vrij tekenen (P)">Penseel</button>
@@ -246,16 +268,22 @@
   <div class="rij" id="groottes">
     <button data-s="1">1</button><button data-s="2" class="aan">2</button><button data-s="4">4</button><button data-s="8">8</button>
   </div>
+  </div>
+  <div class="sectie s-weergave">
   <h2>Weergave</h2>
   <div class="rij">
     <button id="rasterKnop" class="aan">Raster (G)</button>
     <button id="ongedaan" title="Ctrl+Z">↶ Terug</button>
     <button id="opnieuwKnop" title="Ctrl+Y">↷</button>
   </div>
+  </div>
+  <div class="sectie s-kleur">
   <h2>Kleurvlakken</h2>
   <div class="kleurrooster" id="kleurkeuzes"></div>
   <div class="keuzes" id="kleurgumkeuze" style="margin-top:5px"></div>
-  <p class="uitleg" style="margin-top:4px">Alleen voor het uiterlijk: dekt de achtergrond af. De o's lopen erdoorheen en blijven ervoor.</p>
+  <p class="uitleg kleuruitleg" style="margin-top:4px">Alleen voor het uiterlijk: dekt de achtergrond af. De o's lopen erdoorheen en blijven ervoor.</p>
+  </div>
+  <div class="sectie s-uitleg">
   <p class="uitleg">
     <b>Linkermuis:</b> tekenen<br>
     <b>Rechtermuis:</b> gummen (de gum haalt ook objecten weg). Twee keer snel rechtsklikken op een object haalt het altijd weg; op een lege plek laat het alles los.<br>
@@ -263,14 +291,18 @@
     <b>Objecten (O):</b> kies er een in het menu bovenin, klik om te plaatsen, sleep om te verschuiven. Rechtermuis op een object, twee keer snel rechtsklikken op een object (altijd), of de gum, haalt het weg. Achtergrond-objecten zie je vervaagd: de o's lopen erlangs.<br>
     <b>Stempel (S):</b> trek een rechthoek om een stukje terrein (objecten die er helemaal in staan gaan mee). Elke klik zet een kopie neer; bij de muis zie je hoeveel blokjes je van de vorige kopie af zit. Shift = recht onder/naast de vorige. Lege vakjes in het stempel maken een gat (lucht); houd Alt ingedrukt om ze over te slaan. Rechtermuis = ander stukje kiezen.<br>
     <b>Meetlat (M):</b> houd M ingedrukt en sleep met de linkermuis.<br>
-    <b>Kleurvlakken:</b> kies een kleur en teken met penseel of rechthoek. Rechtermuis of de kleurgum haalt alleen kleur weg, het terrein blijft staan.<br>
+    <b>Kleurvlakken:</b> kies een kleur en teken met penseel of rechthoek.<span class="alleenStrook"> Alleen voor het uiterlijk: de o's lopen erdoorheen en blijven ervoor.</span> Rechtermuis of de kleurgum haalt alleen kleur weg, het terrein blijft staan.<br>
     <b>T of ▶ Proefspelen:</b> speel het level meteen uit, Esc brengt je terug.<br>
     Het lichte poppetje onder het potlood laat zien hoe groot een oelieboelie is.
   </p>
+  </div>
  </div>
 </aside>
 
-<div id="werkvlak"><canvas id="doek"></canvas></div>
+<div id="ontwerpdeel">
+ <div id="werkvlak"><canvas id="doek"></canvas></div>
+ <div id="strook"></div>
+</div>
 
 <footer>
   <span id="positie">Blokje: –</span>
@@ -1796,6 +1828,7 @@ function tekenAchtergrond(c, img, B, H){
 function vulAchtergrondKeuze(){
   const k = $('achtergrond'); k.innerHTML = '';
   const optie = (waarde, tekst) => { const o = document.createElement('option'); o.value = waarde; o.textContent = tekst; k.appendChild(o); };
+  optie('__laden', 'Afbeelding laden…');   // (v2.9) helemaal bovenaan (Arjen)
   optie('', 'Geen');
   if(MAKER) for(const naam of Object.keys(achtergronden).sort()) optie(naam, naam);
   else {   // (v1.48) spelers: eerst Arjens achtergronden, dan hun eigen plaatjes
@@ -1805,7 +1838,6 @@ function vulAchtergrondKeuze(){
     groep('Van Oelieboelie', alle.filter(n => OFFICIEEL[n] === achtergronden[n]));
     groep('Mijn plaatjes', alle.filter(n => OFFICIEEL[n] !== achtergronden[n]));
   }
-  optie('__laden', 'Afbeelding laden…');
   k.value = achtergrondNaam || '';
 }
 $('achtergrond').onchange = () => {
@@ -1875,10 +1907,9 @@ $('alsBestand').onclick = () => {   // (v1.47) het hele boek als bestand (in Dow
   meld('Bewaard als bestand in je map Downloads. Met Openen… haal je het later weer terug.');
 };
 // (v2.8) GELUIDJES BIJ DE KNOPPEN. Terug naar huis: huisje, huisje2 of huisje3 (willekeurig).
-// Proefspelen (knop of T): proefspelen 1 t/m 4 (willekeurig). Bron: Sounds\, mono 64 kbit/s in geluiden/.
+// (v2.11) Het stemmetje bij Proefspelen is weer weg (Arjen vond het irritant). Bron: Sounds\, mono 64 kbit/s in geluiden/.
 const KNOPGELUID = {
   huisje: ['huisje', 'huisje2', 'huisje3'].map(n => 'geluiden/' + n + '.mp3'),
-  proef: ['proefspelen', 'proefspelen2', 'proefspelen3', 'proefspelen4'].map(n => 'geluiden/' + n + '.mp3'),
   vorige: {}
 };
 function speelKnopGeluid(soort){   // kiest er willekeurig één, maar niet twee keer achter elkaar dezelfde
@@ -2010,7 +2041,6 @@ window.addEventListener('beforeunload', e => { if(MAKER && gewijzigd){ e.prevent
 let spelGeladen = false, wachtendLevel = null;
 function proefspelen(){
   if(!level.potlood || !level.wolk){ meld('Zet eerst een tover-potlood en een toverwolk in het level.'); return; }
-  speelKnopGeluid('proef');   // (v2.8)
   if(typeof bewaarHuidig === 'function') bewaarHuidig();
   const d = { level: naarBestand(), boek: (typeof boek !== 'undefined') ? boek : [], achtergronden: (typeof achtergronden !== 'undefined') ? achtergronden : {} };
   proefspeelMet(d, `Level ${d.level.nummer}: ${d.level.naam}`);
@@ -2345,7 +2375,24 @@ const ED_TOEG = { kn: false, kz: 1, veld: false, bewaar: null };
 function edOpties(){ try { return JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}'); } catch(e){ return {}; } }
 function edBewaar(sleutel, waarde){ try { const o = edOpties(); o[sleutel] = waarde; localStorage.setItem('oelieboelie_opties', JSON.stringify(o)); } catch(e){} }
 let edMaatWacht = false;
-function edMaatOpnieuw(){ if(edMaatWacht) return; edMaatWacht = true; requestAnimationFrame(() => { edMaatWacht = false; if(level) pasMaatAan(); }); }
+function edMaatOpnieuw(){ if(edMaatWacht) return; edMaatWacht = true; requestAnimationFrame(() => { edMaatWacht = false; kiesIndeling(); if(level) pasMaatAan(); }); }
+// (v2.10) Strook of twee kolommen? Meet allebei en kies waarbij het level het grootst in beeld komt.
+// Alleen op brede schermen (vanaf 1600 px staan er links twee kolommen); de strook wint alleen als het echt scheelt.
+const BREED_SCHERM = window.matchMedia('(min-width:1600px)');
+function veldSchaal(){ const v = $('werkvlak'); return Math.min((v.clientHeight - 16)/(HOOGTE*BLOK), (v.clientWidth - 4)/(SCHERM_BREED*BLOK)); }
+function zetStrook(aan){
+  document.body.classList.toggle('strook', aan);
+  const k = $('tweedeKolom'), doel = aan ? $('strook') : document.querySelector('aside');
+  if(k.parentNode !== doel) doel.appendChild(k);
+}
+function kiesIndeling(){
+  const nu = document.body.classList.contains('strook');
+  if(!BREED_SCHERM.matches){ if(nu) zetStrook(false); return; }
+  zetStrook(false); const zonder = veldSchaal();
+  zetStrook(true);  const met = veldSchaal();
+  zetStrook(met > zonder*1.03);
+}
+window.addEventListener('resize', edMaatOpnieuw);
 function edLeesToeg(){
   const o = edOpties();
   document.body.classList.toggle('hc', !!o.contrast);
@@ -2362,7 +2409,7 @@ window.addEventListener('focus', edLeesToeg);
 if(window.ResizeObserver) new ResizeObserver(edMaatOpnieuw).observe($('werkvlak'));
 function edWielStap(e){ const d = e.deltaMode === 1 ? e.deltaY*33 : e.deltaY; return Math.exp(-Math.max(-150, Math.min(150, d))*0.0012); }
 // Grotere knoppen: wieltje boven de bovenbalk, de linkerkolom of de onderbalk (v1.85: ook de linkerkolom)
-for(const el of [document.querySelector('header'), document.querySelector('aside'), document.querySelector('footer')]) el.addEventListener('wheel', e => {
+for(const el of [document.querySelector('header'), document.querySelector('aside'), $('strook'), document.querySelector('footer')]) el.addEventListener('wheel', e => {
   if(!ED_TOEG.kn || $('objPaneel').contains(e.target)) return;
   e.preventDefault();
   ED_TOEG.kz = Math.max(0.6, Math.min(1.8, ED_TOEG.kz*edWielStap(e)));
