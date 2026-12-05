@@ -274,7 +274,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v2.32 · Hooky de zanger: zes deuntjes bij de kabelbaan',
+  versie: 'v2.33 · Hooky zingt weer bij de kabelbaan (kreunen alleen bij trekken)',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -1624,8 +1624,11 @@ const LUS_SOORTEN = {
   // Niet bij het mikken. Laat hij los, dan dooft het uit en klinkt 'hookylos' (zie eindTrekken en vasthoudStap).
   // (v2.30) Bij het touw vasthouden (kabelbaan) een eigen geluid: 'Kom boelies!' en dan een deuntje (hookyspant2, 10 s),
   // één keer, niet herhaald, en zonder toonvariatie (het is zijn stem). Het gekreun (hookyspant) blijft voor het trekken.
+  // (v2.32) Hooky de zanger: bij de kabelbaan elke keer een willekeurig deuntje (hookyspant2 t/m 7).
+  // (v2.33) hersteld: in v2.32 was de regel 'soort: ...' per ongeluk in deze uitleg terechtgekomen, waardoor overal gekreund werd.
   hooky: { fasen: ['trekken', 'vasthouden'], stukken: ['hookyspant'], volume: 0.45,
-           stukkenPer: { trek: ['hookyspant'], kabel: ['hookyspant2', 'hookyspant3', 'hookyspant4', 'hookyspant5', 'hookyspant6', 'hookyspant7'] },   // (v2.32) Hooky de zanger: elke keer een willekeurig deuntje soort: o => o.fase === 'vasthouden' ? 'kabel' : 'trek',
+           stukkenPer: { trek: ['hookyspant'], kabel: ['hookyspant2', 'hookyspant3', 'hookyspant4', 'hookyspant5', 'hookyspant6', 'hookyspant7'] },
+           soort: o => o.fase === 'vasthouden' ? 'kabel' : 'trek',
            eenmalig: s => s === 'kabel', vasteToon: s => s === 'kabel' }
 };
 const lusFasen = soort => soort.fasen || [soort.fase];   // (v2.29) een doorlopend geluid kan bij meer fasen horen
