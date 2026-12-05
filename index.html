@@ -179,7 +179,7 @@
   <div><button id="naamNee">Toch niet</button><button id="naamOk">Klaar</button></div></div>
 <input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek">
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af">↻ nog een keer</button>
-<div id="versie">openingsscherm v0.92</div>
+<div id="versie">openingsscherm v0.95</div>
 <script>
 // =====================================================================
 // OELIEBOELIE – OPENINGSSCHERM v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
@@ -1192,6 +1192,7 @@ function natuurStart(){
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return; }
   if(audio.state === 'suspended') audio.resume().catch(() => {});
   if(!HOUT.laden) HOUT.laden = geluidLaden('geluiden/klikhout.mp3').then(buf => { HOUT.buf = buf; }).catch(() => {});
+  for(const n of ['huisje', 'molen']) if(!DEUR[n].laden) DEUR[n].laden = geluidLaden('geluiden/deur' + n + '.mp3').then(buf => { DEUR[n].buf = buf; }).catch(() => {});   // (v0.93)
   if(NATUUR.bron) return;
   const speel = () => {
     if(!NATUUR.buf || NATUUR.bron) return;
@@ -1246,6 +1247,19 @@ document.addEventListener('visibilitychange', () => {   // tabblad op de achterg
   if(document.hidden) audio.suspend().catch(() => {}); else audio.resume().catch(() => {});
 });
 const HOUT = { buf: null, laden: null };
+// (v0.93) DEURGELUIDEN. Sounds\deur.mp3 in tweeën geknipt: het eerste klompje (0 - 1,1 s) = de deur van het huisje
+// (geluiden/deurhuisje.mp3). De deur van de molen: het eerste deel van Sounds\deur2.mp3, 0 - 1,05 s (geluiden/deurmolen.mp3, v0.95).
+// Klinkt als je op de deur klikt; het beeld gaat intussen gewoon naar buiten. Hoort bij 'Geluid'.
+const DEUR = { huisje: { buf: null, laden: null }, molen: { buf: null, laden: null } };
+function deurGeluid(n){
+  if(!OPTIES.geluid) return;
+  natuurStart();
+  const d = DEUR[n]; if(!d) return;
+  const speel = () => { if(!d.buf) return; const b = audio.createBufferSource(), g = audio.createGain(); g.gain.value = 0.9;
+    b.buffer = d.buf; b.connect(g); g.connect(audio.destination); b.start(); };
+  if(d.buf) return speel();
+  if(d.laden) d.laden.then(speel);
+}
 function houtKlik(){
   if(!OPTIES.geluid) return;
   natuurStart();
@@ -1396,7 +1410,7 @@ function kamerKlik(id, t){
     document.getElementById('optVeld').checked = OPTIES.veld; document.getElementById('optAanwijs').checked = OPTIES.aanwijs;
     document.getElementById('optKnoppen').checked = OPTIES.groteKnoppen;
     document.getElementById('toeg').classList.add('zichtbaar'); }
-  if(id === 'deur'){ kamerUit = t; kamerWijs = null; doek.style.cursor = 'default'; }
+  if(id === 'deur'){ kamerUit = t; kamerWijs = null; doek.style.cursor = 'default'; deurGeluid('molen'); }   // (v0.93) deurgeluid
   bewaarOpties();
 }
 function toegDicht(){ document.getElementById('toeg').classList.remove('zichtbaar'); }
@@ -1520,7 +1534,7 @@ function huisKlik(id, t, px, py){
     mijnUit = t; return; }   // ergens anders tikken = weer uitzoomen
   if(!id) return;
   if(id === 'mijn'){ mijnT = t; MIJN = mijnLevels(); mijnBlad = 0; huisWijs = null; doek.style.cursor = 'default'; if(OPTIES.geluid) bladGeluid(); }
-  if(id === 'deur'){ huisUit = t; huisWijs = null; doek.style.cursor = 'default'; }
+  if(id === 'deur'){ huisUit = t; huisWijs = null; doek.style.cursor = 'default'; deurGeluid('huisje'); }   // (v0.93) deurgeluid
   if(id === 'prik'){ prikT = t; if(OPTIES.geluid) toon(880, 0, 0.15, 0.08); }
   if(id === 'tafel'){ naarEditor = t; huisWijs = null; doek.style.cursor = 'default';
     if(OPTIES.geluid){ toon(523, 0, 0.3, 0.1); toon(784, 0.1, 0.3, 0.1); toon(1047, 0.2, 0.6, 0.1); }
