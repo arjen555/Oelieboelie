@@ -274,7 +274,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v2.26 · Ook op de lange en metalen kist stappen',
+  versie: 'v2.32 · Hooky de zanger: zes deuntjes bij de kabelbaan',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -1482,13 +1482,14 @@ const GELUID_NAMEN = ['potlood','poof','buildykomt','buildylegt','fungykomt','fu
   'robykomt','robyboorstart','robyboort',       // (v1.83) Roby
   'robygaat',                                    // (v1.84)
   'rockyzand',                                   // (v1.85) Rocky in zachte grond
-  'birdykomt','birdypakt','birdyspant','birdygooit'];   // (v2.0) Birdy   // (v1.69) Rocky erbij; (v1.70) zijn stem eruit, KRAK erbij; (v1.78) schok; (v1.81) Balloony
+  'birdykomt','birdypakt','birdyspant','birdygooit',
+  'hookykomt','hookyspant','hookylos','hookyspant2','hookyspant3','hookyspant4','hookyspant5','hookyspant6','hookyspant7'];   // (v2.32) zes deuntjes   // (v2.29) Hooky; (v2.30) hookyspant2 bij het touw; (v2.31) nieuwe opnames van hookykomt en hookyspant   // (v2.0) Birdy   // (v1.69) Rocky erbij; (v1.70) zijn stem eruit, KRAK erbij; (v1.78) schok; (v1.81) Balloony
 const GELUID_MAX_TEGELIJK = 4;   // hetzelfde geluid hoogstens zo vaak tegelijk (anders wordt het een brij)
 const POTLOOD_VOLUMES = [1, 0.7, 0.45, 0.28, 0.15, 0.07];   // de eerste o hard, dan steeds zachter; vanaf de 7e stil
 const POOF_STEM_WACHT = 0.3;     // zo lang na de poof begint de stem van het nieuwe figuur
 // de geluiden na de poof: [naam, seconden na het eerste]; nog niet elk figuur heeft er een
 // (v1.69) Rocky: het rommelen (rockkomt2); (v1.70) zijn stem (rockykomt) is eraf, die paste niet
-const KOMT_STEM = { buildy: [['buildykomt', 0]], fungy: [['fungykomt', 0]], rocky: [['rockkomt2', 0]], balloony: [['balloonykomt', 0]], bomby: [['bombykomt', 0]], roby: [['robykomt', 0]], birdy: [['birdykomt', 0]] };   // (v1.81) Balloony: de ballon wordt opgeblazen
+const KOMT_STEM = { buildy: [['buildykomt', 0]], fungy: [['fungykomt', 0]], rocky: [['rockkomt2', 0]], balloony: [['balloonykomt', 0]], bomby: [['bombykomt', 0]], roby: [['robykomt', 0]], birdy: [['birdykomt', 0]], hooky: [['hookykomt', 0]] };   // (v2.29) Hooky   // (v1.81) Balloony: de ballon wordt opgeblazen
 const GELUID = { aan: false, ctx: null, uit: null, laden: null, buffers: {}, bezig: {},
   stil: (() => { try { return !!(window.frameElement && window.frameElement.getAttribute('aria-hidden') === 'true'); } catch(e){ return false; } })() };
 function leesGeluid(){
@@ -1553,15 +1554,23 @@ const GRAAF_OVERLAP = [0.35, 0.7];  // zoveel seconden lopen twee stukken door e
 const GRAAF_OVERVLOEI = 0.3;        // zo lang komt een stuk op en dooft het uit
 const GRAAF_MAX = 3;                // hoogstens zoveel gravende Rocky's tegelijk hoorbaar
 GELUID.lussen = new Map();          // gravende Rocky → zijn geluid
+// (v2.32) uit meer dan twee stukken (Hooky's deuntjes): willekeurig één, maar nooit hetzelfde als de vorige keer
+GELUID.vorigStuk = {};
+function kiesAnders(stukken){
+  const sleutel = stukken.join(','), vorig = GELUID.vorigStuk[sleutel];
+  let n; do { n = Math.floor(Math.random()*stukken.length); } while(n === vorig);
+  GELUID.vorigStuk[sleutel] = n;
+  return n;
+}
 function graafStuk(lus){
   const ctx = GELUID.ctx;
   const stukken = (lus.stukkenPer && lus.stukkenPer[lus.soortNu]) || lus.stukken || GRAAF_STUKKEN;   // (v1.83) Roby heeft maar één stuk; (v1.85) Rocky: zand of stenen
-  let n = stukken.length < 2 ? 0 : Math.random() < 0.5 ? 0 : 1;
-  if(stukken.length > 1 && n === lus.vorige && lus.zelfde) n = 1 - n;
+  let n = stukken.length < 2 ? 0 : stukken.length > 2 ? kiesAnders(stukken) : Math.random() < 0.5 ? 0 : 1;
+  if(stukken.length === 2 && n === lus.vorige && lus.zelfde) n = 1 - n;
   lus.zelfde = n === lus.vorige; lus.vorige = n;
   const buf = GELUID.buffers[stukken[n]];
   if(!buf){ lus.volgende = ctx.currentTime + 1; return; }
-  const toon = 1 + (Math.random()*2 - 1)*0.04, duur = buf.duration/toon;
+  const toon = lus.vasteToon ? 1 : 1 + (Math.random()*2 - 1)*0.04, duur = buf.duration/toon;   // (v2.30) een stem: vaste toon
   const op = lus.eerste ? 0.03 : GRAAF_OVERVLOEI; lus.eerste = false;   // het allereerste stuk begint meteen
   const t0 = Math.max(lus.volgende, ctx.currentTime), bron = ctx.createBufferSource(), g = ctx.createGain();
   bron.buffer = buf; bron.playbackRate.value = toon;
@@ -1610,22 +1619,30 @@ function rockyEetSoort(o){
 const LUS_SOORTEN = {
   rocky: { fase: 'eten', stukken: GRAAF_STUKKEN, volume: GRAAF_VOLUME,
            stukkenPer: { zand: ['rockyzand'], stenen: GRAAF_STUKKEN }, soort: o => rockyEetSoort(o) },   // (v1.85)
-  roby:  { fase: 'boren', stukken: ['robyboort'], volume: 0.6, start: 'robyboorstart' }   // het boorstuk (9 s) duurt langer dan een hele boorbeurt
+  roby:  { fase: 'boren', stukken: ['robyboort'], volume: 0.6, start: 'robyboorstart' },   // het boorstuk (9 s) duurt langer dan een hele boorbeurt
+  // (v2.29) Hooky spant zich: zolang hij iets naar zich toe trekt of het touw vasthoudt (hoogstens 10 s; het stuk duurt ruim 11 s).
+  // Niet bij het mikken. Laat hij los, dan dooft het uit en klinkt 'hookylos' (zie eindTrekken en vasthoudStap).
+  // (v2.30) Bij het touw vasthouden (kabelbaan) een eigen geluid: 'Kom boelies!' en dan een deuntje (hookyspant2, 10 s),
+  // één keer, niet herhaald, en zonder toonvariatie (het is zijn stem). Het gekreun (hookyspant) blijft voor het trekken.
+  hooky: { fasen: ['trekken', 'vasthouden'], stukken: ['hookyspant'], volume: 0.45,
+           stukkenPer: { trek: ['hookyspant'], kabel: ['hookyspant2', 'hookyspant3', 'hookyspant4', 'hookyspant5', 'hookyspant6', 'hookyspant7'] },   // (v2.32) Hooky de zanger: elke keer een willekeurig deuntje soort: o => o.fase === 'vasthouden' ? 'kabel' : 'trek',
+           eenmalig: s => s === 'kabel', vasteToon: s => s === 'kabel' }
 };
+const lusFasen = soort => soort.fasen || [soort.fase];   // (v2.29) een doorlopend geluid kan bij meer fasen horen
 // elk beeldje: wie graaft (of boort) er, wie niet meer?
 function geluidLussen(){
   if(!GELUID.ctx || !staat) return;
   const mag = GELUID.aan && GELUID.ctx.state === 'running' && !staat.pauze && !staat.rondleiding;
-  for(const [o, lus] of GELUID.lussen) if(!mag || o.fase !== lus.fase || !staat.oelies.includes(o)) stopLus(o, lus);
+  for(const [o, lus] of GELUID.lussen) if(!mag || !lus.fasen.includes(o.fase) || !staat.oelies.includes(o)) stopLus(o, lus);
   lontGeluiden(mag);   // (v1.82) sissende lontjes van Bomby's bommen
   if(!mag) return;
   for(const o of staat.oelies){
     const soort = LUS_SOORTEN[o.type];   // (v1.83) Rocky graaft, Roby boort
-    if(!soort || o.fase !== soort.fase) continue;
+    if(!soort || !lusFasen(soort).includes(o.fase)) continue;
     let lus = GELUID.lussen.get(o);
     if(!lus){
-      if([...GELUID.lussen.values()].filter(l => l.fase === soort.fase).length >= GRAAF_MAX) continue;
-      lus = { g: GELUID.ctx.createGain(), bronnen: [], volgende: GELUID.ctx.currentTime, vorige: -1, zelfde: false, eerste: true, fase: soort.fase, stukken: soort.stukken, stukkenPer: soort.stukkenPer };
+      if([...GELUID.lussen.values()].filter(l => l.soort === soort).length >= GRAAF_MAX) continue;
+      lus = { g: GELUID.ctx.createGain(), bronnen: [], volgende: GELUID.ctx.currentTime, vorige: -1, zelfde: false, eerste: true, soort, fasen: lusFasen(soort), stukken: soort.stukken, stukkenPer: soort.stukkenPer };
       lus.g.gain.value = soort.volume; lus.g.connect(GELUID.uit);
       GELUID.lussen.set(o, lus);
       if(soort.start && !o.startGeklonken){ o.startGeklonken = true; speel(soort.start); }   // (v1.83) Roby: tegelijk met het boren, één keer
@@ -1641,6 +1658,8 @@ function geluidLussen(){
       }
       lus.soortNu = nu;
     }
+    lus.vasteToon = !!(soort.vasteToon && soort.vasteToon(lus.soortNu));   // (v2.30)
+    if(soort.eenmalig && soort.eenmalig(lus.soortNu) && !lus.eerste) continue;   // (v2.30) één keer, niet herhalen
     if(GELUID.ctx.currentTime > lus.volgende - 0.5) graafStuk(lus);
   }
 }
@@ -4603,6 +4622,7 @@ function eindTrekken(o){
   if(h.ding){ trekDingKlaar(h.ding); h.ding = null; }
   h.paal = null;
   h.mis = false; begin(o, 'oprollen'); o.frame = 0; o.frameTijd = 0;
+  speel('hookylos', { volume: 0.8, variatie: 0.03 });   // (v2.29) hij laat los
 }
 // =====================================================================
 // (v1.53) HOOKY TREKT EEN STAANDE PAAL OM (Arjens keuzes van 23-11)
@@ -4768,6 +4788,7 @@ function vasthoudStap(o, dt){
     o.kabel = null;
     if(h){ h.naar = null; h.mis = false; }
     begin(o, 'oprollen'); o.frame = 0; o.frameTijd = 0;   // daarna is zijn beurt voorbij (zie oprollen)
+    speel('hookylos', { volume: 0.8, variatie: 0.03 });   // (v2.29) hij laat het touw los
   }
 }
 // de kabel is weg: wie er nog aan hangt, valt
@@ -5111,7 +5132,9 @@ function birdyBukken(o){
     if(c < 0 || c >= level.breed) break;
     if(!vast(c, r)){ if(vast(c, r + 1)) r += 1; else if(vast(c, r + 2)) r += 2; else break; }   // trapje af, of een rand: daar houdt het op
     let h = 0; while(h <= KIST_STAP && vast(c, r - 1 - h)) h++;
-    const kist = objectOp(c, r - 1), max = isOpstapje(kist) ? KIST_STAP : MAX_STAP;   // (v2.26) alle kisten
+    // (v2.28) Arjen: Birdy draaide om bij een kistje waar de o's gewoon op en verder klommen. Hij keek alleen naar de
+    // kolom vóór hem; maar wie óp een kist staat, mag ook 3 blokjes hoog verder stappen (zoals de o's, v1.91).
+    const kist = objectOp(c, r - 1), opKist = objectOp(c - d, r), max = (isOpstapje(kist) || isOpstapje(opKist)) ? KIST_STAP : MAX_STAP;
     if(h > max){ draaiOm(o); return false; }                       // zijn kop komt bij een muur: omdraaien
     r -= h;
     if(!laag && !birdyRechtopVrij(o, c, r)){
@@ -5385,6 +5408,19 @@ function worpLandtNiet(cx, r, negeer){
   if(!negeer || !negeer.size) return false;
   const ob = objectOp(cx, r); return !!(ob && negeer.has(ob) && r !== ob.y);
 }
+// (v2.27) Arjen: een o die al dalend op een schuin hellinkje neerkwam, werd geplet alsof hij tegen een muur vloog.
+// Zit er in de volgende kolom alleen een laag stukje grond voor zijn voeten (hoogstens WORP_OPSTAP blokjes) en is er
+// daarboven ruimte voor zijn lijf, dan landt hij er gewoon bovenop. Geeft de nieuwe voethoogte, of null (echte muur).
+const WORP_OPSTAP = 3;
+function worpOpstap(kol, y, fh, negeer){
+  const voet = Math.floor((y - 1)/BLOK), kop = Math.floor((y - fh + 2)/BLOK);
+  let hoogste = null;
+  for(let r = voet; r >= kop; r--){ if(worpVast(kol, r, negeer)) hoogste = r; else if(hoogste !== null) return null; }   // een gat ertussen: geen opstapje
+  if(hoogste === null || voet - hoogste + 1 > WORP_OPSTAP) return null;
+  const nieuweKop = Math.floor((hoogste*BLOK - fh + 2)/BLOK);
+  for(let r = hoogste - 1; r >= nieuweKop; r--) if(worpVast(kol, r, negeer)) return null;   // geen ruimte voor zijn lijf
+  return hoogste*BLOK;
+}
 function geworpenStap(o, dt){
   const fh = fhVan(o);
   let rest = dt;
@@ -5394,7 +5430,11 @@ function geworpenStap(o, dt){
     const nx = o.x + o.vx*h, ny = o.y + o.vy*h;
     // opzij tegen een muur: pannenkoek
     const oud = Math.floor(o.x/BLOK), nieuw = Math.floor(nx/BLOK);
-    if(nieuw !== oud) for(let r = Math.floor((o.y - 1)/BLOK); r >= Math.floor((o.y - fh + 2)/BLOK); r--) if(worpVast(nieuw, r, o.worpNegeer)){ pannenkoek(o, o.vx > 0 ? 1 : -1, nieuw); return; }
+    if(nieuw !== oud) for(let r = Math.floor((o.y - 1)/BLOK); r >= Math.floor((o.y - fh + 2)/BLOK); r--) if(worpVast(nieuw, r, o.worpNegeer)){
+      const op = o.vy >= 0 ? worpOpstap(nieuw, o.y, fh, o.worpNegeer) : null;   // (v2.27) al dalend op een hellinkje: gewoon landen
+      if(op !== null){ o.x = nx; o.y = op - 0.01; o.vx = 0; begin(o, 'vallen'); o.valStart = o.topY + (BIRDY_SPELING - 1)*MAX_VAL; return; }
+      pannenkoek(o, o.vx > 0 ? 1 : -1, nieuw); return;
+    }
     o.x = nx;
     if(o.vy < 0){
       const kop = Math.floor((ny - fh)/BLOK);
@@ -5491,7 +5531,11 @@ function voorspelWorp(x, y, vx, vy, fh){
     const h = 1/120;
     vy = Math.min(MAX_VALSNELHEID, vy + ZWAARTEKRACHT*h);
     const nx = x + vx*h, ny = y + vy*h, oud = Math.floor(x/BLOK), nieuw = Math.floor(nx/BLOK);
-    if(nieuw !== oud) for(let r = Math.floor((y - 1)/BLOK); r >= Math.floor((y - fh + 2)/BLOK); r--) if(worpVast(nieuw, r, negeer)) return { punten, soort: 'muur', x, y: y - fh*0.5 };
+    if(nieuw !== oud) for(let r = Math.floor((y - 1)/BLOK); r >= Math.floor((y - fh + 2)/BLOK); r--) if(worpVast(nieuw, r, negeer)){
+      const op = vy >= 0 ? worpOpstap(nieuw, y, fh, negeer) : null;   // (v2.27) zoals de echte worp
+      if(op !== null) return { punten, soort: 'land', x: nx, y: op };
+      return { punten, soort: 'muur', x, y: y - fh*0.5 };
+    }
     x = nx;
     if(vy < 0){ if(worpVast(Math.floor(x/BLOK), Math.floor((ny - fh)/BLOK), negeer)) return { punten, soort: 'muur', x, y: y - fh }; y = ny; }
     else {
