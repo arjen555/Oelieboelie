@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.50</title>
+<title>Oelieboelie v2.51</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -274,7 +274,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v2.50 · van een opstapje een steile balk af glijden',
+  versie: 'v2.51 · Hooky trekt een paal om die op een plank staat; kisten sluiten mooi aan',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -4872,7 +4872,11 @@ function startPaalKantel(o, deel){
   const raakt = a => {
     for(let u = 1; u < L; u += 2) for(let v = 1; v < w; v += 2){
       const [wx, wy] = draai(r > 0 ? -v : v, -u, a), bx = Math.floor(wx/BLOK), by = Math.floor(wy/BLOK);
-      if(wy >= level.H || bx < 0 || bx >= level.breed || vast(bx, by) || vallerOp(bx, by) || zone(wx, wy)){ rust = [wx, wy]; return true; }
+      // (v2.51) Arjen, level 35: de plank waar de paal op staat, lag met zijn uiteinde ín de voet van de paal (zo sluiten
+      // ze in de editor op elkaar aan, met een knoop). Dat stukje plank telde als 'botsen' en de paal schoof in plaats
+      // van te kantelen. Wat binnen de oude plek van de paal zelf ligt, houdt het kantelen niet tegen.
+      const eigenPlek = bx >= p.x && bx < p.x + m.b && by >= p.y && by < p.y + m.h;
+      if(wy >= level.H || bx < 0 || bx >= level.breed || (vast(bx, by) && !eigenPlek) || vallerOp(bx, by) || zone(wx, wy)){ rust = [wx, wy]; return true; }
     }
     return false;
   };

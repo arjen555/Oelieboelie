@@ -124,7 +124,8 @@ const isDing = o => DINGEN.includes(o.soort), isDecor = o => DECOR.includes(o.so
 // (v1.35) kisten mogen op elkaar staan. Het plaatje van een kist steekt een blokje boven zijn vaste deel uit:
 // teken daarom eerst de onderste kisten, dan valt de bovenste kist mooi een stukje over de onderste heen.
 function kistenOpVolgorde(lijst){
-  const kisten = lijst.filter(o => o.soort === 'kist').sort((a, b) => b.y - a.y);
+  // (v2.51) op dezelfde hoogte van links naar rechts: het 3D-zijkantje van de linker kist valt dan achter de rechter weg
+  const kisten = lijst.filter(o => o.soort === 'kist').sort((a, b) => (b.y - a.y) || (a.x - b.x));
   let i = 0;
   return lijst.map(o => o.soort === 'kist' ? kisten[i++] : o);
 }
@@ -420,9 +421,15 @@ function tekenDing(c, o, t){
   else { const bov = vs && VARIANT_BOVEN[vs] !== undefined ? VARIANT_BOVEN[vs] : STEVIG[o.soort] ? STEVIG[o.soort].boven : 0;
     ih = h/(1 - bov); ib = ih*img.naturalWidth/img.naturalHeight; }   // bij stevige spullen steekt het 'boven'-deel uit
   const mid = (STEVIG[o.soort] && STEVIG[o.soort].midden) || 0.5;   // (v1.12) plaatje kan opzij uitsteken (theepot)
+  // (v2.51) Arjen: twee kisten naast elkaar leken een kier te hebben. In kist.webp loopt de voorkant van x 1,5 tot 89,5
+  // (van 96); rechts zit een 3D-zijkantje. Nu vult de voorkant precies zijn 4 blokjes en steekt het zijkantje rechts uit
+  // (een kist ernaast valt eroverheen). Alleen in de breedte; de hoogte blijft zoals hij was.
+  if(o.soort === 'kist' && !vs){ const kb = b*96/(KIST_VOOR[1] - KIST_VOOR[0]);
+    c.drawImage(img, x - kb*KIST_VOOR[0]/96, onder - ih + 1, kb, ih); c.restore(); return; }
   c.drawImage(img, mx - ib*mid, onder - ih + 1, ib, ih);
   c.restore();
 }
+const KIST_VOOR = [1.5, 89.5];   // (v2.51) de voorkant van de kist in kist.webp (pixels, van 96 breed)
 const OBJ_IMG = {};
 for(const [k, bron] of Object.entries(OBJ_BRON)){ const i = new Image(); i.src = bron; OBJ_IMG[k] = i; }
 const objPlaatje = k => (OBJ_IMG[k] && OBJ_IMG[k].complete && OBJ_IMG[k].naturalWidth) ? OBJ_IMG[k] : null;
