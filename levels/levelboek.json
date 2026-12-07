@@ -8463,7 +8463,7 @@
     "bomby": 5,
     "rocky": 0,
     "roby": 0,
-    "hooky": 5,
+    "hooky": 10,
     "birdy": 5
    },
    "achtergrond": null,
@@ -8472,8 +8472,8 @@
    "hoogte": 112,
    "schermen": 1.5,
    "potlood": {
-    "x": 56,
-    "y": 112
+    "x": 1416,
+    "y": 384
    },
    "toverwolk": {
     "x": 2272,
@@ -8535,13 +8535,6 @@
      "stand": "horizontaal",
      "x": 51,
      "y": 47
-    },
-    {
-     "soort": "balk",
-     "maat": "lang",
-     "stand": "verticaal",
-     "x": 116,
-     "y": 23
     },
     {
      "soort": "balk",
@@ -8757,20 +8750,6 @@
      "stand": "verticaal",
      "x": 73,
      "y": 31
-    },
-    {
-     "soort": "balk",
-     "maat": "kort",
-     "stand": "verticaal",
-     "x": 51,
-     "y": 31
-    },
-    {
-     "soort": "balk",
-     "maat": "middel",
-     "stand": "horizontaal",
-     "x": 55,
-     "y": 35
     },
     {
      "soort": "balk",
@@ -9012,21 +8991,21 @@
      "soort": "balk",
      "maat": "kort",
      "stand": "horizontaal",
-     "x": 201,
+     "x": 204,
      "y": 78
     },
     {
      "soort": "balk",
      "maat": "kort",
      "stand": "horizontaal",
-     "x": 201,
+     "x": 204,
      "y": 76
     },
     {
      "soort": "balk",
      "maat": "kort",
      "stand": "horizontaal",
-     "x": 201,
+     "x": 204,
      "y": 74
     },
     {
@@ -9229,6 +9208,76 @@
      "soort": "kist",
      "x": 154,
      "y": 89
+    },
+    {
+     "soort": "balk",
+     "maat": "middel",
+     "stand": "horizontaal",
+     "x": 37,
+     "y": 37
+    },
+    {
+     "soort": "balk",
+     "maat": "kort",
+     "stand": "verticaal",
+     "x": 37,
+     "y": 34
+    },
+    {
+     "soort": "balk",
+     "maat": "middel",
+     "stand": "verticaal",
+     "x": 37,
+     "y": 39
+    },
+    {
+     "soort": "balk",
+     "maat": "lang",
+     "stand": "verticaal",
+     "x": 37,
+     "y": 55
+    },
+    {
+     "soort": "balk",
+     "maat": "lang",
+     "stand": "verticaal",
+     "x": 37,
+     "y": 79
+    },
+    {
+     "soort": "balk",
+     "maat": "kort",
+     "stand": "verticaal",
+     "x": 37,
+     "y": 103
+    },
+    {
+     "soort": "balk",
+     "maat": "middel",
+     "stand": "horizontaal",
+     "x": 37,
+     "y": 47
+    },
+    {
+     "soort": "balk",
+     "maat": "middel",
+     "stand": "horizontaal",
+     "x": 37,
+     "y": 79
+    },
+    {
+     "soort": "balk",
+     "maat": "middel",
+     "stand": "horizontaal",
+     "x": 37,
+     "y": 103
+    },
+    {
+     "soort": "balk",
+     "maat": "kort",
+     "stand": "verticaal",
+     "x": 116,
+     "y": 41
     }
    ],
    "tekens": {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.49</title>
+<title>Oelieboelie v2.50</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -274,7 +274,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v2.49 · waterdruppel als een o in het water valt',
+  versie: 'v2.50 · van een opstapje een steile balk af glijden',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -2125,7 +2125,19 @@ function loopStap(o, dt, snelheid){
       } }
     if(vast(ncx, voetRij-1)){
       // een steile helling is te steil om op te lopen: omdraaien
-      for(let r = voetRij-1; r >= voetRij-1-MAX_STAP; r--) if(steileHelling(ncx, r)){ draaiOm(o); return; }
+      for(let r = voetRij-1; r >= voetRij-1-MAX_STAP; r--){
+        const hl = steileHelling(ncx, r); if(!hl) continue;
+        // (v2.50) Arjen: het bovenste puntje van een steile balk stak een klein stukje boven de vloer uit, en de o's
+        // draaiden daar om. Loopt de steile helling in zijn looprichting naar beneden en is het randje maar een
+        // gewoon opstapje (met ruimte voor zijn hoofd), dan stapt hij erop en glijdt hij eraf.
+        if(-hl.richting === o.richting && !gangOp(ncx, r)){
+          let h = 0; while(h <= MAX_STAP && vast(ncx, voetRij-1-h)) h++;
+          let ruimte = h <= MAX_STAP;
+          for(let rr = voetRij-1-h; ruimte && rr > voetRij-1-h-5-hoofdExtra(o); rr--) if(muur(ncx, rr)) ruimte = false;
+          if(ruimte){ o.x = nx; startGlijden(o, hl); return; }
+        }
+        draaiOm(o); return;
+      }
       // er staat iets voor de voeten: hoe hoog is het?
       // op een kist mag de stap iets hoger zijn
       // op een kist, of op het lage uiteinde van een gekantelde balk, mag de stap iets hoger zijn
