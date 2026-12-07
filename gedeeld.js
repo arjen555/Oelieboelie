@@ -426,7 +426,7 @@ function tekenDing(c, o, t){
 const OBJ_IMG = {};
 for(const [k, bron] of Object.entries(OBJ_BRON)){ const i = new Image(); i.src = bron; OBJ_IMG[k] = i; }
 const objPlaatje = k => (OBJ_IMG[k] && OBJ_IMG[k].complete && OBJ_IMG[k].naturalWidth) ? OBJ_IMG[k] : null;
-function naObjectPlaatjes(fn){ for(const i of [...Object.values(OBJ_IMG), grondImg]) if(!i.complete) i.addEventListener('load', fn); }
+function naObjectPlaatjes(fn){ for(const i of [...Object.values(OBJ_IMG), grondImg, KNOOP.img]) if(!i.complete) i.addEventListener('load', fn); }   // (v2.41) ook de knoop
 // een balk of plank van elke lengte: de uiteinden blijven heel, van het middenstuk gebruiken we zoveel als nodig is
 function tekenLat(c, img, x, y, lengte, dik){
   const W = img.naturalWidth, H = img.naturalHeight, sx = (OBJ_LENGTES.lang*BLOK)/W;
@@ -587,4 +587,92 @@ function tekenDrukplaat(c, x, y, b, h, t, v){
     c.closePath(); c.fill();
   }
   c.restore();
+}
+
+// =====================================================================
+// (v2.41) AANSLUITINGEN VAN BALKEN EN PLANKEN
+// Waar balken/planken elkaar raken (hoek, T, kruising, of twee in elkaars verlengde) komt een touwknoop
+// (kruissjorring, getekend met ChatGPT: knoop.png) over het knooppunt. Die verbergt de ronde uiteinden.
+// In de editor klikt een balk of plank die je vlak bij een andere legt vanzelf in de juiste stand:
+// de liggende balk precies tussen de staande in (de bovenste paal houdt op waar hij begint, de onderste begint
+// waar hij ophoudt), met zijn uiteinde over de paal heen. Halverwege een paal neerleggen kan gewoon.
+// =====================================================================
+const KNOOP = { img: new Image(), lijf: 160, cx: 82.8, cy: 94.1 };   // lijf = breedte van het touwvierkant in het plaatje; cx/cy = het midden ervan
+KNOOP.img.src = 'plaatjes/knoop.webp';
+const KNOOP_MAAT = 1.5;   // de knoop is anderhalf keer zo breed als de dikste balk/plank in het knooppunt
+const KLIK_VAST = 2;      // editor: binnen zoveel blokjes klikt een balk/plank vast
+const isKnoopLat = o => !!o && (o.soort === 'balk' || o.soort === 'plank');
+function latDik(o){ const m = objectMaat(o); return Math.min(m.b, m.h); }
+// alle knooppunten tussen de balken en planken in deze lijst: [{ x, y, s }] in spelpixels (midden en maat)
+// raken deze twee balken/planken elkaar op een knooppunt? Dan het stukje waar ze elkaar raken (in blokjes), anders null
+function latContact(A, B){
+  const ma = objectMaat(A), mb = objectMaat(B);
+  const x0 = Math.max(A.x, B.x), x1 = Math.min(A.x + ma.b, B.x + mb.b), y0 = Math.max(A.y, B.y), y1 = Math.min(A.y + ma.h, B.y + mb.h);
+  if(x0 > x1 || y0 > y1 || (x0 === x1 && y0 === y1)) return null;   // raken elkaar niet (of alleen met een puntje)
+  const d = Math.max(latDik(A), latDik(B));
+  if(x1 - x0 > d || y1 - y0 > d) return null;   // over de lengte langs elkaar (plank op een balk): geen knooppunt
+  return { x0, y0, x1, y1, d, leden: [A, B] };
+}
+// magPaar (spel, v2.44): alleen balken die aan het begin van het level al aan elkaar vastgebonden zaten
+function latKnopen(lijst, magPaar){
+  const lats = lijst.filter(isKnoopLat), vakken = [];
+  for(let i = 0; i < lats.length; i++) for(let j = i + 1; j < lats.length; j++){
+    if(magPaar && !magPaar(lats[i], lats[j])) continue;
+    const v = latContact(lats[i], lats[j]); if(v) vakken.push(v);
+  }
+  // stukjes van hetzelfde knooppunt samenvoegen (bijv. de bovenste én de onderste paal tegen dezelfde liggende balk)
+  for(let i = 0; i < vakken.length; i++){
+    for(let j = i + 1; j < vakken.length; j++){
+      const a = vakken[i], b = vakken[j], d = Math.max(a.d, b.d);
+      const gx = Math.max(b.x0 - a.x1, a.x0 - b.x1), gy = Math.max(b.y0 - a.y1, a.y0 - b.y1);   // tussenruimte (≤ 0: ze overlappen in die richting)
+      // (v2.45) alleen samenvoegen als ze recht boven/naast elkaar liggen; schuin van elkaar = twee aparte knopen
+      if(gx > d || gy > d || (gx > 0 && gy > 0)) continue;
+      vakken[i] = { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1), d, leden: [...new Set([...a.leden, ...b.leden])] };
+      vakken.splice(j, 1); j = i;   // opnieuw vergelijken met de rest
+    }
+  }
+  return vakken.map(v => ({ x: (v.x0 + v.x1)/2*BLOK, y: (v.y0 + v.y1)/2*BLOK, s: v.d*BLOK*KNOOP_MAAT, leden: v.leden }));   // (v2.44) altijd dezelfde maat
+}
+function tekenKnoop(c, k, dy = 0){   // (v2.43) één knoop; dy = een stukje omlaag (voor een vallende balk)
+  const img = KNOOP.img; if(!img.complete || !img.naturalWidth) return;
+  const f = k.s/KNOOP.lijf;
+  c.drawImage(img, k.x - KNOOP.cx*f, k.y + dy - KNOOP.cy*f, img.naturalWidth*f, img.naturalHeight*f);
+}
+function tekenKnopen(c, lijst, magPaar){
+  for(const k of latKnopen(lijst, magPaar)) tekenKnoop(c, k);
+}
+// editor: een balk/plank die vlak bij een andere ligt in de juiste stand zetten (past o aan en geeft o terug)
+function klikLatVast(o, lijst){
+  if(!isKnoopLat(o)) return o;
+  const m = objectMaat(o), hor = m.b >= m.h;
+  let bx = null, by = null;
+  const kies = (beste, cur, opties) => { for(const w of opties){ const a = Math.abs(w - cur); if(a <= KLIK_VAST && (!beste || a < beste.a)) beste = { a, w }; } return beste; };
+  for(const k of lijst){
+    if(k === o || !isKnoopLat(k)) continue;
+    const n = objectMaat(k), khor = n.b >= n.h;
+    const gx = Math.max(0, k.x - (o.x + m.b), o.x - (k.x + n.b)), gy = Math.max(0, k.y - (o.y + m.h), o.y - (k.y + n.h));
+    if(gx > KLIK_VAST || gy > KLIK_VAST) continue;   // niet in de buurt
+    const overlapX = x => Math.min(x + m.b, k.x + n.b) - Math.max(x, k.x), overlapY = y => Math.min(y + m.h, k.y + n.h) - Math.max(y, k.y);
+    if(hor === khor){
+      const langs = hor ? overlapX(o.x) : overlapY(o.y);
+      if(langs > 1){   // (v2.46) naast/op elkaar: netjes erop (of eronder/ernaast) leggen
+        if(hor) by = kies(by, o.y, [k.y - m.h, k.y + n.h]);
+        else    bx = kies(bx, o.x, [k.x - m.b, k.x + n.b]);
+      } else if(hor){ bx = kies(bx, o.x, [k.x + n.b, k.x - m.b]); by = kies(by, o.y, [k.y, k.y + n.h - m.h]); }   // in elkaars verlengde
+      else          { bx = kies(bx, o.x, [k.x, k.x + n.b - m.b]); by = kies(by, o.y, [k.y + n.h, k.y - m.h]); }
+    } else {            // haaks: het uiteinde van de liggende over de staande heen, de staande houdt op tegen de liggende
+      // (v2.46) een liggende balk springt alleen tegen het uiteinde van een paal als hij over die paal heen ligt,
+      // en een paal alleen tegen een liggende balk als hij boven/onder die balk staat (niet ernaast)
+      const xs = [k.x, k.x + n.b - m.b], ys = [k.y - m.h, k.y + n.h];
+      if(hor){
+        bx = kies(bx, o.x, xs);
+        if([o.x, ...xs.filter(w => Math.abs(w - o.x) <= KLIK_VAST)].some(x => overlapX(x) > 0)) by = kies(by, o.y, ys);
+      } else {
+        if(overlapX(o.x) > 0 || xs.some(w => Math.abs(w - o.x) <= KLIK_VAST)) bx = kies(bx, o.x, xs);
+        by = kies(by, o.y, ys);
+      }
+    }
+  }
+  if(bx) o.x = bx.w; if(by) o.y = by.w;
+  return o;
 }

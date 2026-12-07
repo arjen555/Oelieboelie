@@ -179,7 +179,7 @@
   <div><button id="naamNee">Toch niet</button><button id="naamOk">Klaar</button></div></div>
 <input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek">
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af">↻ nog een keer</button>
-<div id="versie">openingsscherm v0.95</div>
+<div id="versie">openingsscherm v0.99</div>
 <script>
 // =====================================================================
 // OELIEBOELIE – OPENINGSSCHERM v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
@@ -202,6 +202,7 @@ const LOGO_BREED   = 860;     // breedte van het logo op het podium
 const LOGO_Y       = 26;      // afstand van de bovenkant
 const LOGO_X_SCHUIF= 70;      // logo iets naar rechts, want de grote O steekt links uit
 const O_FACTOR     = 1.45;    // de nieuwe O is zoveel keer zo hoog als de O in het logo
+const O_KANTEL     = -0.10;   // (v0.99) de O staat iets schuin naar links (ca. 6 graden); Balloony draait mee, zodat ze precies in het gat blijft passen
 const FIGUUR_SCHAAL= 0.85;    // grootte van de oelieboelie (1 = opgeslagen plaatjesmaat)
 const BAL_ZAKT     = 0.70;    // waar Balloony's knuistjes zitten (deel van zijn hoogte vanaf boven)
 const BAL_SCHAAL   = 0.80;    // Balloony ten opzichte van het blauwdrukje (zijn haar en voelsprieten maken hem groter)
@@ -239,7 +240,7 @@ const GOLF1 = ['kleur', 'schets', 'logo', 'O', 'sch', 'los', 'bal', 'lach', 'weg
 const GOLF2_EERST = ['kruip', 'fungy', 'ooglid', 'kijk'];   // komen later in het begin in beeld (Rocky, Fungy)
 function golf1(){ return GOLF1.map(k => IMG[k]); }
 function golf2(){ return [...GOLF2_EERST.map(k => IMG[k]), ...Object.keys(IMG).filter(k => !GOLF1.includes(k) && !GOLF2_EERST.includes(k)).map(k => IMG[k]), ...PB.map(b => b.im)]; }
-const IMG = { vlagpaal: laad('plaatjes/opening/vlagpaal.webp'), vlag0: laad('plaatjes/opening/vlag0.webp'), vlag1: laad('plaatjes/opening/vlag1.webp'), vlag2: laad('plaatjes/opening/vlag2.webp'),   // (v0.66)
+const IMG = { bel0: laad('plaatjes/opening/bel0.webp'), bel1: laad('plaatjes/opening/bel1.webp'), bel2: laad('plaatjes/opening/bel2.webp'),   // (v0.97) zeepbellen i.p.v. de vlaggen
               kleur: laad(D.A.kleur), schets: laad(D.A.schets), logo: laad(D.A.logo), O: laad(D.A.O),
               sch: laad(D.A.sch), los: laad(D.A.los), bal: laad(D.A.bal), lach: laad(D.A.lach), kruip: laad(D.A.kruip), vlinder: laad(D.A.vlinder), vlinder2: laad(D.A.vlinder2), wegwijzer: laad(D.A.wegwijzer), wieken: laad(D.A.wieken), kamer: laad(D.A.kamer), plek: laad(D.A.plek), hkPrik: laad(D.A.hk_prik), hkMaak: laad(D.A.hk_maak), hkMijn: laad(D.A.hk_mijn), hkSpeel: laad(D.A.hk_speel), hkBouw: laad(D.A.hk_bouw), hkStuur: laad(D.A.hk_stuur), hkEerst: laad(D.A.hk_eerst), okGA: laad(D.A.ok_geluidAan), okGU: laad(D.A.ok_geluidUit), okMA: laad(D.A.ok_muziekAan), okMU: laad(D.A.ok_muziekUit), okT: laad(D.A.ok_toeg), okBuiten: laad(D.A.ok_buiten), okBalk: laad(D.A.ok_balk), okKnop: laad(D.A.ok_knop), krijt: laad(D.A.krijt), huis: laad(D.A.huis), gum: laad(D.A.gum), kaart1: laad(D.A.kaart1), kaart2: laad(D.A.kaart2), kaart3: laad(D.A.kaart3), kaart4: laad(D.A.kaart4), knG: laad(D.A.knG), knV: laad(D.A.knV), knT: laad(D.A.knT), knS: laad(D.A.knS), belS: laad(D.A.belS), belP: laad(D.A.belP), pluis: laad(D.A.pluis), ooglid: laad(D.A.ooglid), kijk: laad(D.A.kijk), bordStart: laad(D.A.bord_start), fungy: laad(D.A.fungy),
               birdyGl: laad('plaatjes/opening/birdy_gluurt.webp'), birdySch: laad('plaatjes/opening/birdy_schrikt.webp') };   // (v0.81)
@@ -300,6 +301,9 @@ const O_Y = LOGO_Y + oudeO[3] - OH + 22;                 // onderkant iets lager
 const GAT = M.O.gat;
 const gatTop = { x: O_X + GAT.top[0]*OS, y: O_Y + GAT.top[1]*OS };
 const gatBot = { x: O_X + GAT.bot[0]*OS, y: O_Y + GAT.bot[1]*OS };
+// (v0.99) waar de onderkant van het gat écht op het scherm staat nu de O schuin staat (voor de flits, de fonkeltjes en het tikken op Balloony)
+const gatBotZ = (() => { const cx = O_X + OW/2, cy = O_Y + OH/2, dx = gatBot.x - cx, dy = gatBot.y - cy, c = Math.cos(O_KANTEL), sn = Math.sin(O_KANTEL);
+  return { x: cx + dx*c - dy*sn, y: cy + dx*sn + dy*c }; })();
 
 // ---- tijd ----
 let start = performance.now();
@@ -512,7 +516,7 @@ const OELIE_ZEGT = { bufs: null, laden: null, beurt: 0, tot: -9 };
 function balloonyGeraakt(px, py, t){
   if(balloonyTijd === null || t - balloonyTijd < 0.5 || menuKeuze) return false;
   const sB = FIGUUR_SCHAAL * BAL_SCHAAL, b = M.bal[0];
-  const x = gatBot.x, y = gatBot.y - BAL_HOOGTE;
+  const x = gatBotZ.x, y = gatBotZ.y - BAL_HOOGTE;   // (v0.99) schuine O
   return px > x - b.ax*sB && px < x + (b.w - b.ax)*sB && py > y - b.ay*sB && py < y + (b.h - b.ay)*sB;
 }
 function oelieboelieZegt(){
@@ -2311,7 +2315,7 @@ function bordVorm(n, soort){   // waar staat het bordje (in pixels van de kaart)
 }
 // (v0.67) helder = de kaart in kleur. Tijdens 'Vlaggenpaal verschuiven' zijn alle kaarten even in kleur (Arjen), daarna weer wazig.
 function helder(n){ return bereikt(n) || (typeof schik !== 'undefined' && schik.aan); }
-function bordZichtbaar(n, soort){ return soort === 'terug' || helder(n); }
+function bordZichtbaar(n, soort){ return true; }   // (v0.96) Arjen: ook op een wazige kaart staan beide bordjes, zodat je kunt zien (en bladeren) wat er nog komt
 function bordOnder(px, py){
   if(blad) return null; const R = boekRect();
   for(const soort of ['verder', 'terug']){ if(!bordZichtbaar(kaartNr, soort)) continue;
@@ -2448,26 +2452,46 @@ function kiesSpeler(i){
   if(doel !== kaartNr) sla(doel);
   else if(wissel && OPTIES.geluid){ toon(880, 0, 0.15, 0.08); toon(1320, 0.08, 0.25, 0.06); }
 }
+// (v0.97) DE ZEEPBELLEN (Arjens keuze, vervangen de vlaggenpaal; Images\bellen.png → plaatjes/opening/bel0-2.webp).
+// Drie bellen (blauw/paars, oranje/roze, groen) op de plek waar de paal stond, niet keurig onder elkaar maar wat
+// verspringend. Ze wiegen elk in hun eigen tempo op en neer en heen en weer. De variatie zit in de code (geen extra
+// plaatjes): de bel 'ademt' een beetje (iets breder en lager, dan smaller en hoger), draait een klein beetje, de
+// kleuren schuiven zacht op (regenboog-effect) en af en toe schiet er een glimpje licht overheen.
+// Het kruisje (naam weghalen) is een klein belletje rechtsboven aan de grote bel.
+// De oude namen (vlagVorm, vlaggen, tekenVlag ...) zijn gebleven, zodat de rest van de code gewoon blijft werken.
+// (v0.98) 20% groter (Arjen: ze vielen niet genoeg op), een zachte donkere 'schaduwwolk' erachter, en iets hoger.
+// Zolang er nog geen naam is ingevuld, springen de bellen om de beurt even op en glinsteren ze (om aandacht te trekken).
+const BEL = { r: 66, plek: [[50, -330], [125, -205], [45, -85]], fase: [0, 2.1, 4.3] };
+function belAandacht(i, t){   // 0..1 tijdens het opspringen van bel i, anders -1
+  const u = ((t + 3.6 - i*1.2) % 3.6)/0.8; return u < 1 ? u : -1; }
+function belBeweging(i, t){
+  const f = BEL.fase[i];
+  return { dx: Math.sin(t*0.63 + f)*5 + Math.sin(t*1.37 + f*1.3)*2,
+           dy: Math.sin(t*0.81 + f*0.7)*6 + Math.sin(t*1.9 + f)*1.5,
+           adem: Math.sin(t*(1.5 + 0.2*i) + f)*0.028,
+           draai: Math.sin(t*0.45 + f)*0.08,
+           kleur: Math.sin(t*0.35 + f)*25 };
+}
 function vlagVorm(n){
-  const [x, y] = KAARTEN[n].vlag, S = VL.S, px = x - VL.voetX*S, py = y - VL.paal[1]*S;
-  const vlaggen = [0, 1, 2].map(i => { const [w, h] = VL.maat[i], fx = px + VL.vx*S, fy = py + (VL.vy0 + i*VL.stap)*S;
-    return { i, x: fx, y: fy, w: w*S, h: h*S, lap: [fx + VL.lapje[0]*S, fy + VL.lapje[1]*S, fx + VL.lapje[2]*S, fy + VL.lapje[3]*S],
-             kruis: [fx + (w - 34)*S, fy + 40*S, 14] }; });
-  return { x, y, px, py, pw: VL.paal[0]*S, ph: VL.paal[1]*S, vlaggen, box: [px, py, px + (VL.vx + 480)*S, y] };
+  const [x, y] = KAARTEN[n].vlag, S = VL.S, px = x - VL.voetX*S, py = y - VL.paal[1]*S, r = BEL.r, t = (performance.now() - start)/1000;
+  const lok = n === kaartNr && !spelerActief() && !bewerk;   // (v0.98) nog geen naam: om de beurt opspringen
+  const vlaggen = [0, 1, 2].map(i => { const b = belBeweging(i, t), u = lok ? belAandacht(i, t) : -1, hop = u >= 0 ? Math.sin(u*Math.PI)*16 : 0;
+    const cx = x + BEL.plek[i][0] + b.dx, cy = y + BEL.plek[i][1] + b.dy - hop;
+    return { i, cx, cy, r, b, u, x: cx - r, y: cy - r, w: 2*r, h: 2*r, lap: [cx - r*0.68, cy - r*0.3, cx + r*0.68, cy + r*0.3],
+             kruis: [cx + r*0.72, cy - r*0.72, 13] }; });
+  return { x, y, px, py, pw: VL.paal[0]*S, ph: VL.paal[1]*S, vlaggen, box: [x - 25, y - 405, x + 200, y] };
 }
 function kaartPunt(px, py){ const R = boekRect(); return [(px - R.x)/R.k, (py - R.y)/R.k]; }
 function vlagOnder(px, py){
   if(blad) return null; const [mx, my] = kaartPunt(px, py), V = vlagVorm(kaartNr);
   for(const f of V.vlaggen){ const [kx, ky, kr] = f.kruis;
     if(BOEKEN[f.i].naam && !(bewerk && bewerk.i === f.i) && Math.hypot(mx - kx, my - ky) < kr + 6) return { soort: 'kruis', i: f.i }; }
-  for(const f of V.vlaggen) if(mx > f.x && mx < f.x + f.w && my > f.y + 4 && my < f.y + f.h - 4) return { soort: 'vlag', i: f.i };
+  for(const f of V.vlaggen) if(Math.hypot(mx - f.cx, my - f.cy) < f.r) return { soort: 'vlag', i: f.i };   // (v0.97) binnen de bel
   return null;
 }
 function lettertje(f){ return `700 ${f}px "Trebuchet MS", system-ui, sans-serif`; }
 function tekenVlaggen(n, t){
-  const V = vlagVorm(n), im = IMG.vlagpaal; if(!im.complete || !im.naturalWidth) return;
-  ctx.save(); ctx.shadowColor = hc() ? 'rgba(255,216,60,0.9)' : 'rgba(0,0,0,0.35)'; ctx.shadowBlur = hc() ? 14 : 8; ctx.shadowOffsetY = hc() ? 0 : 4;
-  ctx.drawImage(im, V.px, V.py, V.pw, V.ph); ctx.restore();
+  const V = vlagVorm(n);   // (v0.97) geen paal meer: alleen de zeepbellen
   for(const f of V.vlaggen) tekenVlag(f, t, n);
   if(n === kaartNr && !spelerActief() && !bewerk) tekenNaamBord(V, t);
   if(n === kaartNr && schik.aan){   // verschuiven: gestippelde rand om de paal
@@ -2475,43 +2499,57 @@ function tekenVlaggen(n, t){
     ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.strokeRect(a - 8, b - 8, c - a + 16, d - b + 16);
     ctx.strokeStyle = 'rgba(31,158,154,0.95)'; ctx.lineDashOffset = -t*30 + 8.5; ctx.strokeRect(a - 8, b - 8, c - a + 16, d - b + 16); ctx.restore(); }
 }
-function tekenVlag(f, t, n){
-  const i = f.i, im = IMG['vlag' + i], B = BOEKEN[i]; if(!im || !im.complete || !im.naturalWidth) return;
+function tekenVlag(f, t, n){   // (v0.97) één zeepbel, met de naam erop
+  const i = f.i, im = IMG['bel' + i], B = BOEKEN[i]; if(!im || !im.complete || !im.naturalWidth) return;
   const hier = n === kaartNr, actief = spelerActief() && i === gekozen, wijs = hier && vlagWijs && vlagWijs.i === i && vlagWijs.soort === 'vlag';
-  const ik = hier && bewerk && bewerk.i === i, golf = Math.sin(t*2.1 + i*1.7), cy = f.y + f.h/2;
-  ctx.save(); ctx.translate(f.x, cy);
-  const groot = actief ? 1.06 : wijs || ik ? 1.03 : 1; ctx.scale(groot, groot);
-  ctx.transform(1, golf*0.035, 0, 1, 0, 0);   // zachtjes wapperen: het uiteinde gaat een beetje op en neer
-  if(actief || ik){ ctx.shadowColor = 'rgba(255,214,90,0.95)'; ctx.shadowBlur = 20 + 6*Math.sin(t*3); ctx.shadowOffsetY = 0; }
-  else if(wijs){ ctx.shadowColor = 'rgba(255,230,150,0.85)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 0; }
-  else { ctx.shadowColor = hc() ? 'rgba(255,216,60,0.9)' : 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = hc() ? 0 : 3; }
-  ctx.drawImage(im, 0, -f.h/2, f.w, f.h); ctx.shadowColor = 'transparent';
-  // de naam op het lapje
-  const lx = (f.lap[0] + f.lap[2])/2 - f.x, ly = (f.lap[1] + f.lap[3])/2 - cy + 1, bw = (f.lap[2] - f.lap[0])*0.88, bh = f.lap[3] - f.lap[1];
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const ik = hier && bewerk && bewerk.i === i, b = f.b, r = f.r, w = 2*r, h = 2*r*im.naturalHeight/im.naturalWidth;
+  ctx.save(); ctx.translate(f.cx, f.cy);
+  // (v0.98) schaduwwolk: een zachte donkere waas achter de bel, zodat hij loskomt van het felle landschap
+  if(!hc()){ const sw = ctx.createRadialGradient(0, r*0.05, r*0.9, 0, r*0.05, r*1.8);
+    sw.addColorStop(0, 'rgba(12,20,8,0.62)'); sw.addColorStop(0.35, 'rgba(12,20,8,0.42)'); sw.addColorStop(0.7, 'rgba(12,20,8,0.14)'); sw.addColorStop(1, 'rgba(12,20,8,0)');
+    ctx.fillStyle = sw; ctx.beginPath(); ctx.arc(0, r*0.05, r*1.8, 0, Math.PI*2); ctx.fill(); }
+  const sprong = f.u >= 0 ? Math.sin(f.u*Math.PI) : 0;
+  const groot = (actief ? 1.07 : wijs || ik ? 1.04 : 1)*(1 + 0.08*sprong); ctx.scale(groot, groot);
+  // de bel zelf: ademen, een klein beetje draaien, kleuren die zacht verschuiven
+  ctx.save(); ctx.rotate(b.draai); ctx.scale(1 + b.adem, 1 - b.adem);
+  if(actief || ik){ ctx.shadowColor = 'rgba(255,214,90,0.95)'; ctx.shadowBlur = 22 + 6*Math.sin(t*3); ctx.shadowOffsetY = 0; }
+  else if(wijs){ ctx.shadowColor = 'rgba(255,240,180,0.9)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 0; }
+  else { ctx.shadowColor = hc() ? 'rgba(255,216,60,0.9)' : 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = hc() ? 0 : 4; }
+  if(!hc() && 'filter' in ctx) ctx.filter = `hue-rotate(${b.kleur.toFixed(1)}deg)`;
+  ctx.drawImage(im, -w/2, -h/2, w, h); ctx.filter = 'none'; ctx.shadowColor = 'transparent';
+  // af en toe een glimpje licht dat over de bel schiet (elke bel op zijn eigen moment)
+  const per = 6.5 + i*1.7, g = f.u >= 0 ? f.u : ((t + i*2.3) % per)/0.9;   // (v0.98) bij het opspringen altijd een glimp
+  if(g < 1){ ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r*0.93, 0, Math.PI*2); ctx.clip(); ctx.rotate(-0.6);
+    const bx = -r*1.4 + g*r*2.8, gr = ctx.createLinearGradient(bx - r*0.25, 0, bx + r*0.25, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${(0.55*Math.sin(g*Math.PI)).toFixed(2)})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(-r*1.5, -r*1.5, r*3, r*3); ctx.restore(); }
+  if(hc()){ ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, r*0.97, 0, Math.PI*2); ctx.stroke(); }
+  ctx.restore();
+  // de naam in het midden van de bel (recht, met een zacht wit randje zodat hij goed leesbaar is)
+  const lx = 0, ly = 1, bw = (f.lap[2] - f.lap[0])*0.95, bh = f.lap[3] - f.lap[1];
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(255,255,255,0.95)'; ctx.shadowBlur = 6;
   const past = (tk, max) => { let fs = max; ctx.font = lettertje(fs); while(ctx.measureText(tk).width > bw && fs > 8){ fs -= 0.5; ctx.font = lettertje(fs); } return fs; };
   if(ik){
     const tk = document.getElementById('vlagInvoer').value;
-    if(tk){ past(tk, bh*0.6); ctx.fillStyle = '#5a2e10'; ctx.fillText(tk, lx, ly); }
-    else { past('typ je naam', bh*0.42); ctx.fillStyle = 'rgba(90,46,16,0.38)'; ctx.fillText('typ je naam', lx, ly); }
+    if(tk){ past(tk, bh*0.62); ctx.fillStyle = '#5a2e10'; ctx.fillText(tk, lx, ly); }
+    else { past('typ je naam', bh*0.42); ctx.fillStyle = 'rgba(90,46,16,0.45)'; ctx.fillText('typ je naam', lx, ly); }
     if(Math.floor(t*2.2) % 2 === 0){   // knipperend streepje
-      ctx.font = lettertje(bh*0.6); const w = tk ? Math.min(ctx.measureText(tk).width, bw) : 0, cx = tk ? lx + w/2 + 2 : lx - ctx.measureText('typ je naam').width*0.0 - 2;
-      ctx.fillStyle = '#1f9e9a'; ctx.fillRect(tk ? cx : lx - bw*0.38, ly - bh*0.3, 2.5, bh*0.6); }
+      ctx.font = lettertje(bh*0.62); const tw = tk ? Math.min(ctx.measureText(tk).width, bw) : 0;
+      ctx.shadowColor = 'transparent'; ctx.fillStyle = '#1f9e9a'; ctx.fillRect(tk ? lx + tw/2 + 2 : lx - bw*0.5, ly - bh*0.3, 2.5, bh*0.6); }
   } else if(B.naam){
     if(vlagWis && vlagWis.i === i) ctx.globalAlpha *= 1 - klem((t - vlagWis.t)/0.6, 0, 1);
-    past(B.naam, bh*0.6); ctx.fillStyle = '#5a2e10'; ctx.fillText(B.naam, lx, ly); ctx.globalAlpha = 1;
-    if(!schik.aan && !(vlagWis && vlagWis.i === i)){   // het kruisje
-      const [kx, ky, kr] = f.kruis, op = hier && vlagWijs && vlagWijs.soort === 'kruis' && vlagWijs.i === i, r = kr*(op ? 1.15 : 1), x = kx - f.x, y = ky - cy;
-      ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
-      ctx.fillStyle = op ? '#d9506f' : '#fff3d6'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill(); ctx.shadowColor = 'transparent';
-      ctx.strokeStyle = op ? '#a8364f' : '#7a3d12'; ctx.lineWidth = 2; ctx.setLineDash([3, 2.5]); ctx.beginPath(); ctx.arc(x, y, r - 3, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
-      ctx.strokeStyle = op ? '#fff' : '#c0392b'; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; const q = r*0.42;
+    past(B.naam, bh*0.62); ctx.fillStyle = '#5a2e10'; ctx.fillText(B.naam, lx, ly); ctx.globalAlpha = 1; ctx.shadowColor = 'transparent';
+    if(!schik.aan && !(vlagWis && vlagWis.i === i)){   // het kruisje: een klein belletje rechtsboven
+      const [kx, ky, kr] = f.kruis, op = hier && vlagWijs && vlagWijs.soort === 'kruis' && vlagWijs.i === i, kr2 = kr*(op ? 1.2 : 1), x = kx - f.cx, y = ky - f.cy + Math.sin(t*2.4 + i)*1.5;
+      ctx.save(); ctx.shadowColor = op ? 'rgba(217,80,111,0.9)' : 'rgba(0,0,0,0.25)'; ctx.shadowBlur = op ? 10 : 4; ctx.shadowOffsetY = op ? 0 : 2;
+      ctx.drawImage(im, x - kr2*1.08, y - kr2*1.08, kr2*2.16, kr2*2.16); ctx.restore();
+      ctx.strokeStyle = op ? '#c0284a' : '#c0392b'; ctx.lineWidth = 3; ctx.lineCap = 'round'; const q = kr2*0.38;
       ctx.beginPath(); ctx.moveTo(x - q, y - q); ctx.lineTo(x + q, y + q); ctx.moveTo(x + q, y - q); ctx.lineTo(x - q, y + q); ctx.stroke(); }
-  } else { past('+ nieuw', bh*0.5); ctx.fillStyle = wijs ? 'rgba(90,46,16,0.7)' : 'rgba(90,46,16,0.42)'; ctx.fillText('+ nieuw', lx, ly); }
+  } else { past('+ nieuw', bh*0.5); ctx.fillStyle = wijs ? 'rgba(90,46,16,0.85)' : 'rgba(90,46,16,0.65)'; ctx.fillText('+ nieuw', lx, ly); }
   ctx.restore();
 }
 // het bordje 'Vul je naam in op een vlaggetje...': een houten pijl die naar de vlaggen wijst
-const NAAMBORD_TEKST = 'Vul je naam in op een vlaggetje, zodat je voortgang bewaard blijft';
+const NAAMBORD_TEKST = 'Vul je naam in op een zeepbel, zodat je voortgang bewaard blijft';
 function tekenNaamBord(V, t){
   const im = IMG.wegwijzer; if(!im.complete || !im.naturalWidth) return;
   const P = M.ww.paal, f = M.ww.pijl[0], s = 0.36, w = f.w*s, h = f.h*s;
@@ -2597,7 +2635,7 @@ doek.addEventListener('pointerdown', e => {
 doek.addEventListener('pointermove', e => {
   if(!schik.sleep || schik.sleep.id !== e.pointerId) return;
   const [mx, my] = kaartPunt(...boekPunt(...podiumPunt(e)));
-  KAARTEN[kaartNr].vlag = [klem(mx - schik.sleep.dx, 50, 1672 - 175), klem(my - schik.sleep.dy, 390, 941)];
+  KAARTEN[kaartNr].vlag = [klem(mx - schik.sleep.dx, 50, 1672 - 205), klem(my - schik.sleep.dy, 415, 941)];
   e.stopImmediatePropagation();
 }, true);
 const schikLos = e => { if(!schik.sleep || schik.sleep.id !== e.pointerId) return; schik.sleep = null; doek.style.cursor = 'grab'; bewaarPlekken(); e.stopImmediatePropagation(); };
@@ -2859,9 +2897,24 @@ document.getElementById('lvlDicht').onclick = () => { boekKeuze = null; sluitLvl
 document.getElementById('lvlSpeel').onclick = () => {
   // (v0.45) het echte level starten; na afloop brengt het spel je terug naar dit boek
   const st = staatVan(lvlNu); if(st === 'toekomst' || st === 'leeg') return;
-  if(OPTIES.geluid){ toon(659, 0, 0.2, 0.08); toon(988, 0.08, 0.3, 0.08); }
-  const nr = lvlNu; setTimeout(() => { location.href = 'spel.html?level=' + nr + '&boek=' + gekozen; }, 250);
+  if(lvlWeg) return; lvlWeg = true;
+  const nr = lvlNu; let weg = false;
+  const ga = () => { if(weg) return; weg = true; location.href = 'spel.html?level=' + nr + '&boek=' + gekozen; };
+  if(!OPTIES.geluid){ setTimeout(ga, 250); return; }
+  // (v0.96) een stemmetje (willekeurig begin1 t/m begin7, nooit twee keer achter elkaar hetzelfde); pas als het
+  // uitgeklonken is naar het spel, anders kapt de browser het af. Vangnet: na 3 seconden toch door.
+  let i = Math.floor(Math.random()*BEGIN_AANTAL), vorige = -1;
+  try{ vorige = +sessionStorage.getItem('oelieBegin'); }catch(e){}
+  if(i === vorige) i = (i + 1 + Math.floor(Math.random()*(BEGIN_AANTAL - 1))) % BEGIN_AANTAL;
+  try{ sessionStorage.setItem('oelieBegin', i); }catch(e){}
+  const a = new Audio('geluiden/begin' + (i + 1) + '.mp3'); a.volume = 0.9;
+  a.addEventListener('ended', ga); a.addEventListener('error', ga); setTimeout(ga, 3000);
+  a.play().catch(ga);
 };
+// (v0.96) BEGINGELUIDJES bij Speel: Sounds\begin1-7.mp3, stilte voor en na eraf geknipt, even hard gemaakt,
+// mono 64 kbit/s (geluiden/begin1-7.mp3). Hoort bij 'Geluid'.
+const BEGIN_AANTAL = 7; let lvlWeg = false;
+window.addEventListener('pageshow', () => { lvlWeg = false; });   // terug met de terugknop van de browser: Speel werkt weer
 // =====================================================================
 // (v0.29) DE JOKER: HET TOVERKRIJTJE (Images\toverkrijtje.png)
 // Eén per boek. (v0.30: het krijtje ligt niet meer zichtbaar in het boek, Arjen vond het te prominent.) Bij je volgende level staat naast Speel de knop
@@ -3098,8 +3151,8 @@ function teken(nu){
     const ocx = O_X + OW/2, ocy = O_Y + OH/2;
     // schommelen laat de O een heel klein beetje meewiebelen; landen deukt hem even in
     const tSchommel = M.sch.length*SCHOMMEL_KEER/SCHOMMEL_FPS;
-    let rot = 0, sqx = 1, sqy = 1;
-    if(to < tSchommel) rot = Math.sin((to*SCHOMMEL_FPS/M.sch.length)*Math.PI*2 + Math.PI/2) * -0.025;
+    let rot = O_KANTEL, sqx = 1, sqy = 1;   // (v0.99) schuin
+    if(to < tSchommel) rot += Math.sin((to*SCHOMMEL_FPS/M.sch.length)*Math.PI*2 + Math.PI/2) * -0.025;
     if(landTijd !== null){ const lt = t - landTijd; const w = Math.exp(-lt*7)*Math.cos(lt*26); sqy = 1 - 0.05*w; sqx = 1 + 0.035*w; }
     ctx.save(); ctx.globalAlpha = a;
     ctx.translate(ocx, ocy); ctx.rotate(rot); ctx.scale(s*sqx, s*sqy); ctx.translate(-ocx, -ocy);
@@ -3113,15 +3166,15 @@ function teken(nu){
   // tover-flits bij het veranderen in Balloony
   if(balloonyTijd !== null){
     const ft = t - balloonyTijd;
-    if(!flitsGedaan){ flitsGedaan = true; fonkel(gatBot.x, gatBot.y - 30, 26, 120); }
+    if(!flitsGedaan){ flitsGedaan = true; fonkel(gatBotZ.x, gatBotZ.y - 30, 26, 120); }
     if(ft < 0.5){
       const a = 1 - ft/0.5, r = 40 + 120*ft;
-      const g = ctx.createRadialGradient(gatBot.x, gatBot.y-30, 0, gatBot.x, gatBot.y-30, r);
+      const g = ctx.createRadialGradient(gatBotZ.x, gatBotZ.y-30, 0, gatBotZ.x, gatBotZ.y-30, r);
       g.addColorStop(0, `rgba(255,255,240,${0.9*a})`); g.addColorStop(1, 'rgba(255,240,200,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gatBot.x, gatBot.y-30, r, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gatBotZ.x, gatBotZ.y-30, r, 0, Math.PI*2); ctx.fill();
     }
   }
-  if(landTijd !== null && !fonkelGedaan){ fonkelGedaan = true; fonkel(gatBot.x, gatBot.y, 10, 50, ['#dbe8ff','#ffffff','#bcd4ff']); }
+  if(landTijd !== null && !fonkelGedaan){ fonkelGedaan = true; fonkel(gatBotZ.x, gatBotZ.y, 10, 50, ['#dbe8ff','#ffffff','#bcd4ff']); }
 
   // fonkeltjes
   for(let i = deeltjes.length-1; i >= 0; i--){

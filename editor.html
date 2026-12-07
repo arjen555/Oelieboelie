@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v2.11</title>
+<title>Oelieboelie Editor v2.17</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -189,7 +189,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop">Opgeslagen!</div><div class="uitleg"></div></div>
 <header>
-  <h1>Oelieboelie Editor<span>v2.11</span><span id="stand"></span></h1>
+  <h1>Oelieboelie Editor<span>v2.17</span><span id="stand"></span></h1>
   <label class="veld">Levelnummer<input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld">Naam<input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)">Klaar<input id="klaar" type="checkbox"></label>
@@ -815,6 +815,113 @@ function waterWieg(t){ return Math.sin(t*0.55)*WATER_WIEG + Math.sin(t*0.31 + 1.
 // op en neer deinen van het oppervlak op plek x: twee golfjes die elk een andere kant op lopen
 function waterDein(x, t){ return (Math.sin(x*0.085 + t*1.5)*0.6 + Math.sin(x*0.047 - t*1.05 + 2)*0.5)*WATER_DEIN; }
 // één kolom water tekenen, van de bovenste waterrij (yBoven) t/m de onderste (yOnder)
+// ---- (v2.47) WATER-MOOIS: diepte, lichtspel onder water, lichtstralen en schuim tegen de wand ----
+// Alles is licht gehouden: het lichtnet wordt één keer vooraf gemaakt (en omgezet in een gewoon plaatje),
+// daarna schuift het alleen nog. Lichtstralen en schuim komen maar op een paar plekken.
+// (spel en editor hebben precies dezelfde code)
+const WATER_DIEP2 = 'rgb(0,58,128)';      // halverwege het verloop
+const WATER_DIEP3 = 'rgb(0,32,82)';       // helemaal diep
+const WATER_VERLOOP = 120;                // over zoveel spelpixels (onder het plaatje) wordt het water donker
+const LICHT_B = 104, LICHT_H = 64, LICHT_K = 3;   // het lichtnet: breedte en hoogte in spelpixels, pixels per spelpixel
+const LICHT_BOVEN = 16;                   // zoveel spelpixels boven de onderkant van het plaatje begint het lichtnet
+let lichtNet = null;
+const lichtPatronen = new Map();          // per tekenvel het patroon (een patroon hoort bij één tekenvel)
+function maakLichtNet(){
+  if(lichtNet) return lichtNet;
+  const W = LICHT_B*LICHT_K, H = LICHT_H*LICHT_K, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'), d = x.createImageData(W, H), p = d.data;
+  // lichtvlekjes zoals op de bodem van een zwembad: dunne lichte lijntjes op de grens tussen 'cellen'
+  const CEL = 26, nx = LICHT_B/CEL, ny = Math.ceil(LICHT_H/CEL) + 2, pt = [];
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++) pt.push([(i + 0.15 + ruis(i+3, j+11)*0.7)*CEL, (j - 1 + 0.15 + ruis(i+17, j+5)*0.7)*CEL]);
+  for(let py=0;py<H;py++){
+    const y = (py + 0.5)/LICHT_K;
+    const inn = Math.min(1, y/16), env = inn*inn*(3 - 2*inn) * Math.pow(Math.max(0, 1 - y/LICHT_H), 2);
+    for(let px=0;px<W;px++){
+      // de cellen een beetje laten golven, zodat het lichtnet zacht en rond oogt (en geen tegelvloer wordt)
+      const x0 = (px + 0.5)/LICHT_K, xx = ((x0 + 3*Math.sin(y*0.21)) % LICHT_B + LICHT_B) % LICHT_B;
+      const yy = y + 3*Math.sin(x0*Math.PI*2/LICHT_B*3);
+      let f1 = 1e9, f2 = 1e9;
+      for(const q of pt){
+        let dx = Math.abs(xx - q[0]); if(dx > LICHT_B/2) dx = LICHT_B - dx;   // naadloos in de breedte
+        const dy = yy - q[1], dd = dx*dx + dy*dy;
+        if(dd < f1){ f2 = f1; f1 = dd; } else if(dd < f2) f2 = dd;
+      }
+      const e = Math.sqrt(f2) - Math.sqrt(f1), lijn = Math.pow(Math.max(0, 1 - e/3.2), 2);
+      const i = (py*W + px)*4;
+      p[i] = 190; p[i+1] = 238; p[i+2] = 255; p[i+3] = Math.round(255*Math.min(1, lijn*env*0.42));
+    }
+  }
+  x.putImageData(d, 0, 0);
+  lichtNet = cv;
+  if(typeof opKaart === 'function') opKaart(cv, img => { lichtNet = img; lichtPatronen.clear(); });
+  return cv;
+}
+function lichtPatroon(c){
+  const net = maakLichtNet();
+  let r = lichtPatronen.get(c);
+  if(!r || r.net !== net){ r = { net, pat: c.createPattern(net, 'repeat-x') }; lichtPatronen.set(c, r); }
+  return r.pat;
+}
+// het diepe water van een strook (px..px+breed), van onder het plaatje tot de bodem: van blauw naar donkerblauw
+function tekenDiepWater(c, px, breed, plaatjeOnder, bodem, metVerloop){
+  if(!metVerloop){ c.fillStyle = WATER_DIEP; c.fillRect(px, plaatjeOnder - 2.5, breed, bodem - plaatjeOnder + 2.5); return; }
+  const g = c.createLinearGradient(0, plaatjeOnder - 2.5, 0, plaatjeOnder + WATER_VERLOOP);
+  g.addColorStop(0, WATER_DIEP); g.addColorStop(0.45, WATER_DIEP2); g.addColorStop(1, WATER_DIEP3);
+  c.fillStyle = g; c.fillRect(px, plaatjeOnder - 2.5, breed, bodem - plaatjeOnder + 2.5);
+}
+// het lichtnet over een strook: twee lagen die langzaam langs elkaar schuiven (zo schittert het)
+function tekenLichtspel(c, px, breed, plaatjeOnder, bodem, t, wieg){
+  // (het onderste vijfde van het net is bijna onzichtbaar: dat stuk tekenen we niet, scheelt werk)
+  const y0 = plaatjeOnder - LICHT_BOVEN, h = Math.min(bodem, y0 + LICHT_H*0.8*1.2) - y0;
+  if(h <= 2 || typeof c.createPattern !== 'function') return;
+  const pat = lichtPatroon(c); if(!pat || !pat.setTransform) return;
+  c.globalCompositeOperation = 'lighter';
+  pat.setTransform(new DOMMatrix().translate(t*2.6 + wieg*0.6, y0).scale(1/LICHT_K));
+  c.globalAlpha = 0.5; c.fillStyle = pat; c.fillRect(px, y0, breed, Math.min(h, LICHT_H*0.8));
+  pat.setTransform(new DOMMatrix().translate(-t*1.9 + 41 - wieg*0.4, y0 + 3).scale(1.35/LICHT_K, 1.2/LICHT_K));
+  c.globalAlpha = 0.32; c.fillRect(px, y0 + 3, breed, h - 3);
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+}
+// een schuine lichtstraal vanaf het oppervlak; alleen bij sommige kolommen en alleen als het water daar
+// 4 kolommen breed en diep genoeg is (zo blijft de straal netjes in het water)
+function tekenLichtstraal(c, x, yBoven, yOnder, t, bl){
+  if(ruis(x, 501) > 0.07) return;
+  let d = (yOnder + 1 - yBoven)*BLOK;
+  for(let i=1;i<4;i++){
+    if(bl(x+i, yBoven) !== 4 || bl(x+i, yBoven-1) === 4) return;
+    let y2 = yBoven; while(bl(x+i, y2+1) === 4 && (y2 - yBoven)*BLOK < 100) y2++;
+    d = Math.min(d, (y2 + 1 - yBoven)*BLOK);
+  }
+  if(d < 30) return;
+  const len = Math.min(95, d - 2)*(0.75 + ruis(x, 503)*0.25), px = x*BLOK, top = yBoven*BLOK + 2;
+  const a = 0.5 + 0.5*Math.sin(t*0.45 + ruis(x, 507)*6.3);         // komt en gaat heel rustig
+  if(a < 0.03) return;
+  const cx = px + 9 + ruis(x, 509)*4 + Math.sin(t*0.35 + ruis(x, 505)*6)*2, hw = 2.2 + ruis(x, 511)*1.5, schuin = 7, bw = hw*2.6;
+  const g = c.createLinearGradient(0, top, 0, top + len);
+  g.addColorStop(0, 'rgba(200,240,255,0)'); g.addColorStop(0.12, `rgba(200,240,255,${0.2*a})`);
+  g.addColorStop(0.5, `rgba(200,240,255,${0.07*a})`); g.addColorStop(1, 'rgba(200,240,255,0)');
+  c.globalCompositeOperation = 'lighter'; c.fillStyle = g;
+  c.beginPath(); c.moveTo(cx - hw, top); c.lineTo(cx + hw, top); c.lineTo(cx + schuin + bw, top + len); c.lineTo(cx + schuin - bw, top + len); c.closePath(); c.fill();
+  c.globalCompositeOperation = 'source-over';
+}
+// schuimrandje waar het wateroppervlak tegen een rots of muur komt (links en/of rechts van deze kolom)
+function tekenSchuim(c, x, yBoven, t, bl){
+  for(const kant of [-1, 1]){
+    const s = bl(x + kant, yBoven);
+    if(s === 0 || s === 4 || s === 5) continue;                       // lucht, water of vuur: geen wand
+    const wandX = kant < 0 ? x*BLOK : (x + 1)*BLOK, opp = yBoven*BLOK + waterDein(wandX - kant*2, t);
+    c.fillStyle = 'rgba(255,255,255,0.45)';
+    c.beginPath(); c.ellipse(wandX - kant*3, opp + 0.6, 4.2, 1.8, 0, 0, Math.PI*2); c.fill();
+    for(let k=0;k<6;k++){
+      const r = ruis(x*7 + k, kant + 3), f = t*(1.1 + r) + r*6.3;
+      const bx = wandX - kant*(0.6 + k*0.85 + Math.sin(f)*0.35), by = opp - 1.4 + (k % 3)*1.1 + Math.sin(f*1.3)*0.4;
+      const rad = Math.max(0.3, 0.6 + 0.55*r + 0.2*Math.sin(f*1.7) - k*0.05);
+      c.fillStyle = 'rgba(205,232,245,0.9)'; c.beginPath(); c.arc(bx, by + rad*0.25, rad, 0, Math.PI*2); c.fill();   // schaduwkant
+      c.fillStyle = 'rgba(255,255,255,0.95)';
+      c.beginPath(); c.arc(bx, by - rad*0.1, rad*0.85, 0, Math.PI*2); c.fill();
+    }
+  }
+}
 function tekenWaterKolom(c, x, yBoven, yOnder, t){
   const px = x*BLOK, top = yBoven*BLOK, bodem = (yOnder+1)*BLOK;
   if(!waterImg.complete || !waterImg.width){
@@ -849,7 +956,8 @@ function tekenWaterKolom(c, x, yBoven, yOnder, t){
     const g = c.createLinearGradient(0, van, 0, plaatjeOnder - 2);
     g.addColorStop(0, 'rgba(1,86,168,0)'); g.addColorStop(1, WATER_DIEP);
     c.fillStyle = g; c.fillRect(px, van, BLOK + 0.4, Math.min(bodem, plaatjeOnder - 2) - van);
-    if(bodem > plaatjeOnder - 2){ c.fillStyle = WATER_DIEP; c.fillRect(px, plaatjeOnder - 2.5, BLOK + 0.4, bodem - plaatjeOnder + 2.5); }
+    if(bodem > plaatjeOnder - 2) tekenDiepWater(c, px, BLOK + 0.4, plaatjeOnder, bodem, true);   // (v2.15) van blauw naar donkerblauw
+    tekenLichtspel(c, px, BLOK + 0.4, plaatjeOnder, bodem, t, wieg);                            // (v2.15) lichtvlekjes onder water
   }
   // af en toe een belletje dat opstijgt, en af en toe een glinsteringetje aan het oppervlak
   const diepte = bodem - top;
@@ -882,6 +990,12 @@ function tekenBewegend(t){
   for(let y=0;y<HOOGTE;y++) for(let x=k0;x<=k1;x++){
     if(level.raster[y*level.breed+x] !== 4 || blok(x,y-1) === 4) continue;
     let y2 = y; while(blok(x,y2+1) === 4) y2++; tekenWaterKolom(ctx, x, y, y2, t);
+  }
+  // (v2.15) daarna schuim en lichtstralen, zodat het water van de buurkolommen er niet overheen komt
+  for(let y=0;y<HOOGTE;y++) for(let x=k0;x<=k1;x++){
+    if(level.raster[y*level.breed+x] !== 4 || blok(x,y-1) === 4) continue;
+    let y2 = y; while(blok(x,y2+1) === 4) y2++;
+    tekenSchuim(ctx, x, y, t, blok); tekenLichtstraal(ctx, x, y, y2, t, blok);
   }
   tekenVuurGloed(ctx, t, k0, k1);
   for(let y=0;y<HOOGTE;y++) for(let x=k0 - (k0 % VLAM_AFSTAND);x<=k1;x+=VLAM_AFSTAND){
@@ -970,6 +1084,7 @@ function teken(tijd){
   for(const o of level.objecten) if(isOndergrond(o)) tekenObject(ctx, o, t);   // (v1.88) decor onder de grond: vóór de grond
   tekenBewegend(t);
   for(const o of kistenOpVolgorde(level.objecten)) if(!isDecor(o)) tekenObject(ctx, o, t);   // (v1.35) onderste kisten eerst
+  tekenKnopen(ctx, level.objecten);   // (v2.12) touwknopen waar balken en planken elkaar raken
   tekenRaster();
   tekenWolk();
   tekenPotlood();
@@ -1279,7 +1394,8 @@ function nieuwObjectOp(w){
   for(const k of ['maat','stand','richting']) if(objectKeuze[k] !== undefined) o[k] = objectKeuze[k];
   const m = objectMaat(o);
   o.x = Math.round(w.x/BLOK - m.b/2); o.y = Math.round(w.y/BLOK - m.h/2);
-  return legObjectBinnen(o);
+  legObjectBinnen(o);
+  return legObjectBinnen(klikLatVast(o, level.objecten));   // (v2.12) balk/plank vlak bij een andere: vastklikken
 }
 
 // ---- Stempel en meetlat (editor v0.62) ----
@@ -1518,6 +1634,7 @@ doek.addEventListener('pointermove', e => {
   if(muis.sleeptObj){
     const s = muis.sleeptObj, ox = s.o.x, oy = s.o.y;
     s.o.x = Math.round(muis.wereld.x/BLOK - s.dx); s.o.y = Math.round(muis.wereld.y/BLOK - s.dy); legObjectBinnen(s.o);
+    legObjectBinnen(klikLatVast(s.o, level.objecten));   // (v2.12) vastklikken bij een andere balk/plank
     if(kistBotst(s.o)){ s.o.x = ox; s.o.y = oy; }   // niet op een andere kist
     return;
   }
