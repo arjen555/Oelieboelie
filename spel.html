@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.51</title>
+<title>Oelieboelie v2.52</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -274,7 +274,7 @@
 // =====================================================================
 const TEKST = {
   titel: 'Oelieboelie',
-  versie: 'v2.51 · Hooky trekt een paal om die op een plank staat; kisten sluiten mooi aan',
+  versie: 'v2.52 · Treden van Buildy houden niemand meer tegen: je loopt, bouwt, kaatst en vliegt erdoorheen',
   uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
   draaiScherm: 'Draai je scherm een kwartslag',
   gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
@@ -798,6 +798,12 @@ function vast(bx,by){
 // muur = iets waar je niet doorheen kunt lopen. De treden van Buildy tellen niet mee:
 // wie onder een trap loopt, loopt er gewoon doorheen. Erop staan en de trap oplopen kan wel.
 function muur(bx,by){ return vast(bx,by) && blokOp(bx,by) !== BAKSTEEN; }
+// (v2.52) Arjen, level 8: een trede van Buildy is alleen iets om óp te staan. Wie er opzij of omhoog tegenaan komt,
+// gaat erdoorheen, net als bij het lopen. Alleen een trede vlak bij zijn voeten telt nog, en dan alleen als hij aan
+// het dalen is: daar landt hij op (een opstapje). voetRij = de rij waarin zijn voeten zitten.
+function trapHoudtTegen(bx, by, voetRij, daalt, hoeveel){
+  return blokOp(bx, by) !== BAKSTEEN || (daalt && by > voetRij - hoeveel);
+}
 
 // ---- stilstaande blokjes één keer vooraf tekenen ----
 // (op dubbele resolutie, zodat getekende texturen zoals de muur er scherp uitzien)
@@ -2202,14 +2208,15 @@ function valStap(o, dt){
   if(o.vx){
     const nx = o.x + o.vx*dt, oud = Math.floor(o.x/BLOK), nieuw = Math.floor(nx/BLOK);
     let bots = false;
-    if(nieuw !== oud) for(let r = Math.floor((o.y-1)/BLOK); r >= Math.floor((o.y - FIGUUR_HOOGTE + 2)/BLOK); r--) if(vast(nieuw, r)) { bots = true; break; }
+    const vr = Math.floor((o.y-1)/BLOK);   // (v2.52) treden van Buildy: alleen vlak bij zijn voeten, al dalend
+    if(nieuw !== oud) for(let r = vr; r >= Math.floor((o.y - FIGUUR_HOOGTE + 2)/BLOK); r--) if(vast(nieuw, r) && trapHoudtTegen(nieuw, r, vr, o.vy >= 0, MAX_STAP)) { bots = true; break; }
     // Raakt hij alleen met zijn voeten een lage rand (een trede van hoogstens MAX_STAP blokjes, met ruimte erboven),
     // dan stapt hij erop en gaat hij gewoon verder, net als bij lopen (sinds v0.98).
     if(bots){
       const voetRij = Math.floor((o.y - 1)/BLOK);
       let top = voetRij; while(top > voetRij - MAX_STAP && vast(nieuw, top - 1)) top--;
       let trede = vast(nieuw, voetRij) && !vast(nieuw, top - 1) && o.y - top*BLOK <= MAX_STAP*BLOK + 1;
-      if(trede) for(let r = top - 1; r >= Math.floor((top*BLOK - FIGUUR_HOOGTE + 2)/BLOK); r--) if(vast(nieuw, r) || vast(oud, r)){ trede = false; break; }
+      if(trede) for(let r = top - 1; r >= Math.floor((top*BLOK - FIGUUR_HOOGTE + 2)/BLOK); r--) if(muur(nieuw, r) || muur(oud, r)){ trede = false; break; }
       if(trede){ o.x = nx; o.y = top*BLOK - 0.01; if(o.vy > 0) o.vy = 0; bots = false; }   // net boven de trede, zodat hij er hieronder meteen op landt
     }
     if(bots){ o.vx = 0; o.richting *= -1; }   // tegen een echte wand gekaatst: omdraaien, zodat hij bij de volgende kaats de andere kant op gaat
@@ -2218,7 +2225,7 @@ function valStap(o, dt){
   let ny = o.y + o.vy*dt;
   if(o.vy < 0){
     // omhoog: niet door het plafond, en het hoogste punt onthouden
-    if(vast(Math.floor(o.x/BLOK), Math.floor((ny - FIGUUR_HOOGTE)/BLOK))){ o.vy = 0; ny = o.y; }
+    if(muur(Math.floor(o.x/BLOK), Math.floor((ny - FIGUUR_HOOGTE)/BLOK))){ o.vy = 0; ny = o.y; }   // (v2.52) door een trap heen omhoog
     o.valStart = ny;
   } else {
     // landen op de hoed van een paddenstoel: wegkaatsen
@@ -2314,7 +2321,8 @@ function volgendeSteen(o){
   const kolommen = [];
   for(let i=1;i<=STEEN_BREED;i++){
     const k = cx + d*i;
-    if(k < 0 || k >= level.breed || vast(k, rij) || rij < 1) break;   // hier zit iets in de weg
+    if(k < 0 || k >= level.breed || muur(k, rij) || rij < 1) break;   // hier zit iets in de weg
+    // (v2.52) ligt hier al een steen van een andere trap: daar bouwt hij gewoon overheen (die steen blijft liggen)
     if(zoneOp((k + 0.5)*BLOK, rij*BLOK) && !zoneOp(o.x, o.y)) break;  // een boom, put, hond of cactus
     kolommen.push(k);
   }
@@ -2323,7 +2331,7 @@ function volgendeSteen(o){
   if(!kolommen.length) return null;
   // past Buildy erop, met zijn hoofd vrij?
   const nieuwX = o.x + d*kolommen.length*BLOK, nk = Math.floor(nieuwX/BLOK);
-  for(let r = rij-1; r >= rij-6; r--) if(vast(nk, r) || vast(cx + d, r)) return null;
+  for(let r = rij-1; r >= rij-6; r--) if(muur(nk, r) || muur(cx + d, r)) return null;   // (v2.52) een trap boven zijn hoofd is geen plafond
   return { kolommen, rij, nieuwX, nieuwY: rij*BLOK };
 }
 const BUILDY_MAX_TREDEN = 15;
@@ -2660,7 +2668,7 @@ function kaats(o, p, opgestapt){
   if(opgestapt){
     const kol = Math.floor(o.x/BLOK);
     for(let r = Math.floor((o.y - FIGUUR_HOOGTE*0.85)/BLOK); r <= Math.floor((o.y - 2)/BLOK); r++)
-      if(vast(kol, r)){ gaatDood(o, o.type === 'balloony' ? 'pletter' : 'plof'); speel('splut2', { variatie: 0.05 }); return; }   // (v2.38) geplet tegen het plafond
+      if(muur(kol, r)){ gaatDood(o, o.type === 'balloony' ? 'pletter' : 'plof'); speel('splut2', { variatie: 0.05 }); return; }   // (v2.38) geplet tegen het plafond
   }
   begin(o,'vallen'); o.vx = o.richting*KAATS_VX; o.vy = -KAATS_VY; o.valStart = o.y;
   deeltjes(o.x, o.y, 8, { hoek:-Math.PI/2, spreiding:1.8, vMin:30, vMax:90, leven:0.45, r:1, fonkel:0.5, kleur:() => `hsl(${300+Math.random()*40|0},90%,80%)` });
@@ -5637,10 +5645,11 @@ const WORP_OPSTAP = 3;
 function worpOpstap(kol, y, fh, negeer){
   const voet = Math.floor((y - 1)/BLOK), kop = Math.floor((y - fh + 2)/BLOK);
   let hoogste = null;
-  for(let r = voet; r >= kop; r--){ if(worpVast(kol, r, negeer)) hoogste = r; else if(hoogste !== null) return null; }   // een gat ertussen: geen opstapje
+  const telt = r => worpVast(kol, r, negeer) && trapHoudtTegen(kol, r, voet, true, WORP_OPSTAP);   // (v2.52) hogere treden: erdoorheen
+  for(let r = voet; r >= kop; r--){ if(telt(r)) hoogste = r; else if(hoogste !== null) return null; }   // een gat ertussen: geen opstapje
   if(hoogste === null || voet - hoogste + 1 > WORP_OPSTAP) return null;
   const nieuweKop = Math.floor((hoogste*BLOK - fh + 2)/BLOK);
-  for(let r = hoogste - 1; r >= nieuweKop; r--) if(worpVast(kol, r, negeer)) return null;   // geen ruimte voor zijn lijf
+  for(let r = hoogste - 1; r >= nieuweKop; r--) if(worpVast(kol, r, negeer) && blokOp(kol, r) !== BAKSTEEN) return null;   // geen ruimte voor zijn lijf
   return hoogste*BLOK;
 }
 function geworpenStap(o, dt){
@@ -5652,7 +5661,8 @@ function geworpenStap(o, dt){
     const nx = o.x + o.vx*h, ny = o.y + o.vy*h;
     // opzij tegen een muur: pannenkoek
     const oud = Math.floor(o.x/BLOK), nieuw = Math.floor(nx/BLOK);
-    if(nieuw !== oud) for(let r = Math.floor((o.y - 1)/BLOK); r >= Math.floor((o.y - fh + 2)/BLOK); r--) if(worpVast(nieuw, r, o.worpNegeer)){
+    const vr = Math.floor((o.y - 1)/BLOK);   // (v2.52) treden van Buildy: alleen vlak bij zijn voeten, al dalend
+    if(nieuw !== oud) for(let r = vr; r >= Math.floor((o.y - fh + 2)/BLOK); r--) if(worpVast(nieuw, r, o.worpNegeer) && trapHoudtTegen(nieuw, r, vr, o.vy >= 0, WORP_OPSTAP)){
       const op = o.vy >= 0 ? worpOpstap(nieuw, o.y, fh, o.worpNegeer) : null;   // (v2.27) al dalend op een hellinkje: gewoon landen
       if(op !== null){ o.x = nx; o.y = op - 0.01; o.vx = 0; begin(o, 'vallen'); o.valStart = o.topY + (BIRDY_SPELING - 1)*MAX_VAL; return; }
       pannenkoek(o, o.vx > 0 ? 1 : -1, nieuw); return;
@@ -5660,7 +5670,7 @@ function geworpenStap(o, dt){
     o.x = nx;
     if(o.vy < 0){
       const kop = Math.floor((ny - fh)/BLOK);
-      if(worpVast(Math.floor(o.x/BLOK), kop, o.worpNegeer)){ pannenkoek(o, 0, kop); return; }   // tegen het plafond
+      if(worpVast(Math.floor(o.x/BLOK), kop, o.worpNegeer) && blokOp(Math.floor(o.x/BLOK), kop) !== BAKSTEEN){ pannenkoek(o, 0, kop); return; }   // tegen het plafond (v2.52: een trap niet)
       o.y = ny; o.topY = Math.min(o.topY, o.y);
     } else {
       // op de hoed van een paddenstoel: wegkaatsen

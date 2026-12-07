@@ -179,7 +179,7 @@
   <div><button id="naamNee">Toch niet</button><button id="naamOk">Klaar</button></div></div>
 <input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek">
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af">↻ nog een keer</button>
-<div id="versie">openingsscherm v0.99</div>
+<div id="versie">openingsscherm v1.0</div>
 <script>
 // =====================================================================
 // OELIEBOELIE – OPENINGSSCHERM v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
@@ -1196,6 +1196,7 @@ function natuurStart(){
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return; }
   if(audio.state === 'suspended') audio.resume().catch(() => {});
   if(!HOUT.laden) HOUT.laden = geluidLaden('geluiden/klikhout.mp3').then(buf => { HOUT.buf = buf; }).catch(() => {});
+  if(!BUBBEL.laden) BUBBEL.laden = geluidLaden('geluiden/bubbel.mp3').then(buf => { BUBBEL.buf = buf; }).catch(() => {});   // (v1.0)
   for(const n of ['huisje', 'molen']) if(!DEUR[n].laden) DEUR[n].laden = geluidLaden('geluiden/deur' + n + '.mp3').then(buf => { DEUR[n].buf = buf; }).catch(() => {});   // (v0.93)
   if(NATUUR.bron) return;
   const speel = () => {
@@ -1209,7 +1210,7 @@ function natuurStart(){
 }
 function natuurBijwerk(t){   // elke beeldje: hoe hard moet de natuur nu klinken?
   if(!NATUUR.gain) return;
-  const doel = !OPTIES.geluid ? 0 : huisAlpha(t) > 0.5 ? NATUUR_HUIS : kamerAlpha(t) > 0.5 ? NATUUR_BINNEN : NATUUR_BUITEN;
+  const doel = !OPTIES.geluid ? 0 : opBosKaart() ? 0 : huisAlpha(t) > 0.5 ? NATUUR_HUIS : kamerAlpha(t) > 0.5 ? NATUUR_BINNEN : NATUUR_BUITEN;   // (v1.0) op de boskaart: het bos in plaats van de natuur
   if(doel === NATUUR.doel) return;
   const eerste = NATUUR.doel === null; NATUUR.doel = doel;
   NATUUR.gain.gain.setTargetAtTime(doel, audio.currentTime, eerste ? 1.0 : doel === 0 ? 0.25 : 0.6);   // eerste keer: rustig opkomen
@@ -1245,6 +1246,26 @@ function watervalBijwerk(t){   // elk beeldje: alleen hoorbaar in het startscher
   if(doel === WATERVAL.doel) return;
   const eerste = WATERVAL.doel === null; WATERVAL.doel = doel;
   WATERVAL.gain.gain.setTargetAtTime(doel, audio.currentTime, eerste ? 0.8 : doel === 0 ? 0.3 : 0.6);   // rustig opkomen en wegebben
+}
+// (v1.0) BOS OP DE TWEEDE LANDKAART (levels 26 t/m 50). Sounds\bos.mp3 (3,5 min) -> een rustig stuk van 45 s
+// (vanaf 1:14) met een zachte overvloeier tot een naadloze lus gemaakt, even luid als natuur.mp3, 96 kbit/s:
+// geluiden/bos.mp3. Zolang die kaart open ligt, klinkt het bos en ebt de gewone natuur weg; blader je weg of
+// sluit je het boek, dan komt de natuur terug. Alleen als 'Geluid' aanstaat.
+const BOS = { buf: null, laden: null, bron: null, gain: null, doel: null, stil: 0, LUS: [0.1, 45.1] };
+const BOS_HARD = 0.55;   // hoe hard (0 = stil, 1 = zoals het bestand); net zo hard als de natuur buiten
+function opBosKaart(){ return inBoek() && kaartNr === 1; }
+function bosBijwerk(t){   // elk beeldje: moet het bos klinken, en hoe hard?
+  const G = BOS;
+  const doel = (OPTIES.geluid && audio && opBosKaart()) ? BOS_HARD : 0;
+  if(doel > 0 && !G.bron){
+    if(!G.buf){ G.laden = G.laden || geluidLaden('geluiden/bos.mp3').then(buf => { G.buf = buf; }).catch(() => {}); return; }
+    const g = audio.createGain(); g.gain.value = 0; g.connect(audio.destination);
+    const b = audio.createBufferSource(); b.buffer = G.buf; b.loop = true; b.loopStart = G.LUS[0]; b.loopEnd = G.LUS[1];
+    b.connect(g); b.start(0, G.LUS[0]); G.bron = b; G.gain = g; G.doel = null;
+  }
+  if(!G.bron) return;
+  if(doel !== G.doel){ G.doel = doel; G.stil = t; G.gain.gain.setTargetAtTime(doel, audio.currentTime, doel > 0 ? 0.6 : 0.4); }
+  if(doel === 0 && t - G.stil > 3){ try { G.bron.stop(); } catch(e){} G.bron.disconnect(); G.gain.disconnect(); G.bron = null; G.gain = null; G.doel = null; }   // weggeëbd: stoppen
 }
 document.addEventListener('visibilitychange', () => {   // tabblad op de achtergrond: stil
   if(!audio || !NATUUR.bron) return;
@@ -2927,10 +2948,22 @@ const KRIJT_W = 180, KRIJT_TIP = [0.705, 0.363], KRIJT_RUST = [895, 72];
 let jokerAnim = null, krijtTip = -9;
 function jokerGeluid(terug){ if(!OPTIES.geluid) return; const f = terug ? [1568, 1319, 1047, 1568] : [784, 1047, 1319, 1568, 2093];
   f.forEach((v, i) => toon(v, i*0.08, 0.5, 0.07, 'triangle')); }
+// (v1.0) BUBBEL: tik op de zeepbel met het toverkrijtje (Sounds\bubbel.mp3, de stilte eromheen weggeknipt, mono:
+// geluiden/bubbel.mp3). Alleen als 'Geluid' aanstaat.
+const BUBBEL = { buf: null, laden: null };
+function bubbelGeluid(){
+  if(!OPTIES.geluid) return;
+  natuurStart();
+  const speel = () => { if(!BUBBEL.buf) return; const b = audio.createBufferSource(), g = audio.createGain(); g.gain.value = 0.9;
+    b.buffer = BUBBEL.buf; b.connect(g); g.connect(audio.destination); b.start(); };
+  if(BUBBEL.buf) return speel();
+  BUBBEL.laden = BUBBEL.laden || geluidLaden('geluiden/bubbel.mp3').then(buf => { BUBBEL.buf = buf; }).catch(() => {});
+  BUBBEL.laden.then(speel);
+}
 // (v0.60) Tik op het kistje: het kaartje van je volgende level opent met de vraag of je het wilt overslaan.
 function kistKlik(){
   const nr = BOEKEN[gekozen].gehaald + 1; if(staatVan(nr) !== 'volgende') return;
-  if(OPTIES.geluid){ toon(880, 0, 0.18, 0.07); toon(1175, 0.07, 0.25, 0.06); }
+  bubbelGeluid();   // (v1.0) was: twee piepjes
   boekKeuze = nr; toonLvl(nr); document.getElementById('lvlKaart').classList.add('vraag');
 }
 document.getElementById('zekerNee').onclick = () => { document.getElementById('lvlKaart').classList.remove('vraag'); boekKeuze = null; sluitLvl(); };
@@ -3125,6 +3158,7 @@ function teken(nu){
   camera(t);
   natuurBijwerk(t);   // (v0.85)
   watervalBijwerk(t);   // (v0.89)
+  bosBijwerk(t);   // (v1.0) bos op de tweede landkaart
   molenBinnenBijwerk(t);   // (v0.88)
   vuurBijwerk(t);   // (v0.92) haardvuur in het huisje
   tekenWereld(t);
