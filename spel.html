@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.56</title>
+<title>Oelieboelie v2.57</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -275,7 +275,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v2.56 · Birdy loopt ook een trap van losse treden op',
+  versie: 'v2.57 · een trede van Buildy bovenop een stap van 2: de o\'s stappen er toch op (3 hoog)',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -325,6 +325,13 @@ const fhVan = o => o.type === 'rocky' ? FIGUUR_HOOGTE*ROCKY_MAAT : o.type === 'b
 // zoveel blokjes meer hoofdruimte heeft Rocky nodig; (v1.95) Birdy rechtop 6, gebukt 2 (dan past hij in een gang van Rocky)
 const hoofdExtra = o => o.type === 'rocky' ? 2 : o.type === 'birdy' ? (o.gebukt ? 2 : 6) : 0;
 const MAX_STAP = 2;             // treden tot zoveel blokjes hoog stappen ze vanzelf op
+// (v2.57) Arjen: Buildy begon zijn trap op de rand van een rots; zijn eerste baksteen maakte de laatste stap 3 hoog en de o's
+// draaiden om. Is het bovenste blokje van de stap een trede van Buildy, dan mag de stap 3 hoog zijn (KIST_STAP), net als bij een kist.
+function bovenopTrede(kol, voetRij){
+  let top = voetRij - 1;
+  while(top > voetRij - 1 - KIST_STAP && vast(kol, top - 1)) top--;
+  return vast(kol, voetRij - 1) && blokOp(kol, top) === BAKSTEEN;
+}
 const MAX_VAL = 3*FIGUUR_HOOGTE;// dieper vallen dan dit loopt slecht af
 const ZWAARTEKRACHT = 1300;     // valsnelheid-opbouw
 const MAX_VALSNELHEID = 520;
@@ -2156,7 +2163,7 @@ function loopStap(o, dt, snelheid){
       // op een kist, of op het lage uiteinde van een gekantelde balk, mag de stap iets hoger zijn
       const kistje = objectOp(ncx, voetRij-1), schuin = [1,2,3,4].map(d => objectOp(ncx, voetRij-d)).find(o => o && o.soort === 'schuin' && !o.steil);
       const opKist = objectOp(cx, voetRij);   // (v1.91) wie op een kist staat, mag ook 3 blokjes hoog verder stappen (de kist is een opstapje)
-      const maxStap = (isOpstapje(kistje) || isOpstapje(opKist)) ? KIST_STAP : schuin ? SCHUIN_STAP : MAX_STAP;   // (v2.26) alle kisten
+      const maxStap = (isOpstapje(kistje) || isOpstapje(opKist) || bovenopTrede(ncx, voetRij)) ? KIST_STAP : schuin ? SCHUIN_STAP : MAX_STAP;   // (v2.26) alle kisten; (v2.57) ook een trede van Buildy bovenop
       let h = 0; while(h <= maxStap && vast(ncx, voetRij-1-h)) h++;
       // past hij er ook onder door (hoofdruimte)?
       let ruimte = true;
@@ -5372,7 +5379,7 @@ function birdyBukken(o){
     let h = 0; while(h <= KIST_STAP && vast(c, r - 1 - h)) h++;
     // (v2.28) Arjen: Birdy draaide om bij een kistje waar de o's gewoon op en verder klommen. Hij keek alleen naar de
     // kolom vóór hem; maar wie óp een kist staat, mag ook 3 blokjes hoog verder stappen (zoals de o's, v1.91).
-    const kist = objectOp(c, r - 1), opKist = objectOp(c - d, r), max = (isOpstapje(kist) || isOpstapje(opKist)) ? KIST_STAP : MAX_STAP;
+    const kist = objectOp(c, r - 1), opKist = objectOp(c - d, r), max = (isOpstapje(kist) || isOpstapje(opKist) || bovenopTrede(c, r)) ? KIST_STAP : MAX_STAP;   // (v2.57) trede van Buildy bovenop
     if(h > max){ draaiOm(o); return false; }                       // zijn kop komt bij een muur: omdraaien
     r -= h;
     }
