@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v2.22</title>
+<title>Oelieboelie Editor v2.24</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -189,7 +189,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v2.22</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v2.24</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -1260,6 +1260,9 @@ const OBJ_MENU = [
     { naam: 'Kristallen', uitleg: 'Gloeiende kristallen met af en toe een fonkeling.', opties: [ { soort:'kristal', label:'kristal' } ] },
     { naam: 'Zweefmolen', uitleg: 'Een kermiszweefmolen met lampjes, zo hoog als de windmolen.', opties: [ { soort:'zweefmolen', label:'zweefmolen' } ] },
     { naam: 'Borstbeeld', uitleg: 'Een stenen borstbeeld van een oude wijsgeer.', opties: [ { soort:'borstbeeld', label:'borstbeeld' } ] },
+    { naam: 'Griekse godin', uitleg: 'Een beeld van een Griekse godin met speer, schild en helm.', opties: [ { soort:'athene', label:'Griekse godin' } ] },
+    { naam: 'Kariatide', uitleg: 'Een Griekse zuil in de vorm van een vrouw. Zet er een paar naast elkaar voor een tempel.', opties: [ { soort:'kariatide', label:'kariatide' } ] },
+    { naam: 'Griekse vaas', uitleg: 'Een oude Griekse vaas met een krijger en een griffioen.', opties: [ { soort:'vaas', label:'Griekse vaas' } ] },
     { naam: 'Duiveltje', uitleg: 'Een vrolijk vilten duiveltje met een drietand.', opties: [ { soort:'duiveltje', label:'duiveltje' } ] },
     { naam: 'Schattig beestje', uitleg: 'Een pluizig beestje met grote ogen en een paarse kuif.', opties: [ { soort:'beestje', label:'beestje' } ] },
     { naam: 'Spelcomputer', uitleg: 'Een vilten spelcomputer-bediening met gekleurde knoppen.', opties: [ { soort:'spelcomputer', label:'spelcomputer' } ] },
@@ -1283,7 +1286,7 @@ function labelVanNl(o){   // (v2.21) Nederlandse naam; labelVan() geeft hem in d
                  struik:'Struik', lantaarn:'Lantaarnpaal', bank:'Bankje', vogelverschrikker:'Vogelverschrikker', wegwijzer:'Wegwijzer',
                  brievenbus:'Brievenbus', vogelhuisje:'Vogelhuisje', kruiwagen:'Kruiwagen',
                  ufo:'Neergestorte ufo', struisvogel:'Struisvogel', glijbaan:'Glijbaan', molentje:'Windmolentje', banaan:'Banaan',
-                 f1:'Raceauto', racefiets:'Racefiets', voetbal:'Voetbal', tablet:'Tablet', stoommachine:'Stoommachine', ridder:'Ridder', vlag:'Vlag', koe:'Koe', hart:'Hart', betonmolen:'Betonmolen', bouwvakker:'Bouwvakker', kraan:'Bouwkraan', hangmat:'Hangmat', ruimtemannetje:'Ruimtemannetje', planeetplant:'Planeetplant', raketje:'Raketje', kristal:'Kristallen', zweefmolen:'Zweefmolen', borstbeeld:'Borstbeeld', duiveltje:'Duiveltje', beestje:'Schattig beestje', fossiel:'Dinosaurus', schatkist:'Schatkist', romeinshuis:'Romeins huisje', kroon:'Kroon', kabouterhol:'Kabouterhol', spelcomputer:'Spelcomputer', computer:'Computer', robot:'Robot', bliksem:'Bliksem', rook:'Rookpluim',
+                 f1:'Raceauto', racefiets:'Racefiets', voetbal:'Voetbal', tablet:'Tablet', stoommachine:'Stoommachine', ridder:'Ridder', vlag:'Vlag', koe:'Koe', hart:'Hart', betonmolen:'Betonmolen', bouwvakker:'Bouwvakker', kraan:'Bouwkraan', hangmat:'Hangmat', ruimtemannetje:'Ruimtemannetje', planeetplant:'Planeetplant', raketje:'Raketje', kristal:'Kristallen', zweefmolen:'Zweefmolen', borstbeeld:'Borstbeeld', athene:'Griekse godin', kariatide:'Kariatide', vaas:'Griekse vaas', duiveltje:'Duiveltje', beestje:'Schattig beestje', fossiel:'Dinosaurus', schatkist:'Schatkist', romeinshuis:'Romeins huisje', kroon:'Kroon', kabouterhol:'Kabouterhol', spelcomputer:'Spelcomputer', computer:'Computer', robot:'Robot', bliksem:'Bliksem', rook:'Rookpluim',
                  boeken:'Stapel boeken', blokken:'Speelgoedblokken', stronk:'Boomstronk', ton:'Regenton', cadeau:'Cadeaupakket', theepot:'Theepot',
                  slee:'Slee', metaalkist:'Metalen kist', zeemanskist:'Zeemanskist' }[o.soort];   // (v2.7)
   if(o.soort === 'boom') return { spar:'Spar', appel:'Appelboom', berk:'Berk' }[o.maat] || naam;
@@ -1298,6 +1301,7 @@ const DECOR_CAT = [
   ['Erf en dorp', ['molen','huis','struik','lantaarn','bank','vogelverschrikker','wegwijzer','brievenbus','vogelhuisje','kruiwagen','koe']],
   ['Kermis, speelgoed en sport', ['zweefmolen','glijbaan','molentje','hangmat','banaan','voetbal','racefiets','f1','tablet','hart']],
   ['Figuren en kasteel', ['ridder','vlag','struisvogel','borstbeeld','duiveltje','beestje']],
+  ['Griekenland', ['athene','kariatide','vaas']],   // (v2.23)
   ['Bouwplaats en techniek', ['kraan','betonmolen','bouwvakker','stoommachine','rook']],
   ['Ruimte', ['ufo','ruimtemannetje','raketje','planeetplant','kristal']],
   ['Computers en robots', ['spelcomputer','robot','bliksem']],
@@ -1306,8 +1310,8 @@ const DECOR_CAT = [
 function objKnop(opt, titel){
   const b = document.createElement('button'); b.className = 'objoptie'; b.dataset.sleutel = objSleutel(opt);
   if(titel) b.title = titel;
-  const c = document.createElement('canvas'); c.width = 128; c.height = 80;
-  tekenMiniatuur(c, opt);
+  const c = document.createElement('canvas'); c.width = 128; c.height = 80; c.className = 'mini'; c._opt = opt;
+  if(menuGezien) tekenMiniatuur(c, opt);   // (v2.23) pas als het menu een keer open is geweest: dan worden ook pas de decorplaatjes ingeladen
   b.appendChild(c); const s = document.createElement('span'); s.textContent = T(opt.label); b.appendChild(s);
   b.onclick = () => kiesObject(opt);
   return b;
@@ -1351,8 +1355,11 @@ function bouwObjectMenu(){
   tip.innerHTML = T('Klik in het level om te plaatsen · sleep om te verschuiven · rechtermuis = weghalen<br>Wijs een object aan om het te verschuiven (slepen) of weg te halen (rechtermuis). Houd de muis op een achtergrond-tegeltje voor uitleg.');
   kol.c.appendChild(tip);   // (v1.63) onder de achtergrond: scheelt een regel hoogte
 }
+let menuGezien = false;
+function tekenMiniaturen(){ document.querySelectorAll('#objPaneel canvas.mini').forEach(c => tekenMiniatuur(c, c._opt)); }
 function tekenMiniatuur(c, opt){
   const g = c.getContext('2d'), o = { ...opt, x:0, y:0 }, m = objectMaat(o);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
   const s = Math.min(112/(m.b*BLOK), 66/(m.h*BLOK), 3);
   g.setTransform(s, 0, 0, s, (c.width - m.b*BLOK*s)/2, (c.height - m.h*BLOK*s)/2);
   tekenObject(g, o, 0);
@@ -1374,7 +1381,8 @@ function plaatsObjectMenu(){
   if(r.left + schuif < 8) schuif = 8 - r.left;
   pn.style.left = schuif + 'px';
 }
-function wisselObjectMenu(){ $('objPaneel').classList.toggle('open'); if($('objPaneel').classList.contains('open')) plaatsObjectMenu(); }
+function wisselObjectMenu(){ $('objPaneel').classList.toggle('open');
+  if($('objPaneel').classList.contains('open')){ if(!menuGezien){ menuGezien = true; tekenMiniaturen(); } plaatsObjectMenu(); } }
 function sluitObjectMenu(){ $('objPaneel').classList.remove('open'); }
 $('objKnop').onclick = e => { e.stopPropagation(); wisselObjectMenu(); };
 $('objPaneel').addEventListener('click', e => e.stopPropagation());
@@ -2463,7 +2471,7 @@ $('terug').onclick = terugNaarEditor;
 // =====================================================================
 vertaalPagina();   // (v2.21) vaste teksten in de gekozen taal (talen.js)
 bouwObjectMenu();
-naObjectPlaatjes(() => { bouwObjectMenu(); markeer(); });   // plaatjes in het menu zodra ze geladen zijn
+naObjectPlaatjes(() => { if(menuGezien) tekenMiniaturen(); });   // (v2.23) plaatjes in het menu zodra ze geladen zijn (alleen de miniaturen opnieuw: het menu springt niet terug naar boven)
 bouwKeuzes();
 level = leegLevel(1);
 vulAchtergrondKeuze();

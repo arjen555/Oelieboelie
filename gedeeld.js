@@ -105,6 +105,7 @@ Object.assign(OBJ_BRON, {"spelcomputer": "plaatjes/spelcomputer.webp", "computer
 Object.assign(OBJ_BRON, {"fossiel": "plaatjes/fossiel.webp", "schatkist": "plaatjes/schatkist.webp", "romeinshuis": "plaatjes/romeinshuis.webp", "kroon": "plaatjes/kroon.webp", "kabouterhol": "plaatjes/kabouterhol.webp"});   // (v1.88) onder de grond (itemsondergrond.png)
 // (v1.88) ONDERGROND: decor dat vóór de zachte grond getekend wordt, alsof het in de aarde verstopt zit.
 // Verder gewoon decor: niet interactief, valt niet, en graven of opblazen verandert er niets aan. De o's lopen er vóór langs.
+Object.assign(OBJ_BRON, {"athene": "plaatjes/athene.webp", "kariatide": "plaatjes/kariatide.webp", "vaas": "plaatjes/vaas.webp"});   // (v2.55) Grieks decor (grieks.png)
 const ONDERGROND = ['fossiel', 'schatkist', 'romeinshuis', 'kroon', 'kabouterhol'];
 const isOndergrond = o => ONDERGROND.includes(o.soort);
 const ONDERGROND_WAAS = 'rgb(70,45,25)', ONDERGROND_WAAS_STERK = 0.22;   // een aards waasje: het zit in de grond
@@ -117,6 +118,7 @@ const DECOR = ['molen', 'huis', 'struik', 'lantaarn', 'bank', 'vogelverschrikker
                'planeetplant', 'raketje', 'kristal',                      // v1.56 (vreemde planeet)
                'duiveltje', 'zweefmolen', 'borstbeeld', 'beestje',        // v1.74 (items6.png)
                'spelcomputer', 'robot', 'bliksem',                        // v1.75 (items7.png); de computer is sinds v1.76 een stevig ding
+               'athene', 'kariatide', 'vaas',                             // v2.55 (grieks.png)
                ...ONDERGROND,                                             // v1.88 (itemsondergrond.png)
                'rook'];   // v1.29: rookpluim (geen plaatje, alleen rook)   // v1.13 (items4.png)
 const isDing = o => DINGEN.includes(o.soort), isDecor = o => DECOR.includes(o.soort);
@@ -179,6 +181,9 @@ function spulMaat(o){   // breedte en hoogte in blokjes (een o is 6 blokjes hoog
     case 'borstbeeld': return { b:12, h:17 };   // het borstbeeld daarna,
     case 'duiveltje':  return { b:10, h:10 };   // duiveltje en beestje even groot
     case 'beestje':    return { b:10, h:10 };
+    case 'athene':     return { b:12, h:20 };   // (v2.55) Grieks decor: de godin met speer en schild,
+    case 'kariatide':  return { b:7,  h:20 };   // de zuil-vrouw even hoog (mooi in een rijtje),
+    case 'vaas':       return { b:6,  h:8 };    // en de vaas
     case 'fossiel':     return { b:30, h:13 };   // (v1.88) onder de grond: dinosaurusskelet,
     case 'kabouterhol': return { b:24, h:13 };   // het kabouterhol,
     case 'romeinshuis': return { b:24, h:11 };   // het Romeinse huisje,
@@ -430,10 +435,28 @@ function tekenDing(c, o, t){
   c.restore();
 }
 const KIST_VOOR = [1.5, 89.5];   // (v2.51) de voorkant van de kist in kist.webp (pixels, van 96 breed)
+// (v2.55) Plaatjes van ACHTERGROND-decor worden pas ingeladen als ze nodig zijn: als ze in het level staan
+// (of in de editor als je het objectenmenu opent). Alle andere plaatjes (dingen waar de o's iets mee doen,
+// parachute, cactus enz.) laden zoals altijd meteen, zodat ze er nooit even niet zijn.
 const OBJ_IMG = {};
-for(const [k, bron] of Object.entries(OBJ_BRON)){ const i = new Image(); i.src = bron; OBJ_IMG[k] = i; }
-const objPlaatje = k => (OBJ_IMG[k] && OBJ_IMG[k].complete && OBJ_IMG[k].naturalWidth) ? OBJ_IMG[k] : null;
-function naObjectPlaatjes(fn){ for(const i of [...Object.values(OBJ_IMG), grondImg, KNOOP.img]) if(!i.complete) i.addEventListener('load', fn); }   // (v2.41) ook de knoop
+const plaatjeLuisteraars = [];   // wie wil weten dat er een plaatje binnen is (om opnieuw te tekenen)
+const isDecorPlaatje = k => DECOR.some(d => k === d || k.startsWith(d));   // ook de varianten: vlag1, struik2, molenkern…
+function laadObjPlaatje(k){
+  if(OBJ_IMG[k] || !OBJ_BRON[k]) return OBJ_IMG[k] || null;
+  const i = new Image(); i.addEventListener('load', () => { for(const fn of plaatjeLuisteraars) fn(); });
+  i.src = OBJ_BRON[k]; OBJ_IMG[k] = i; return i;
+}
+for(const k of Object.keys(OBJ_BRON)) if(!isDecorPlaatje(k)) laadObjPlaatje(k);
+const objPlaatje = k => { const i = OBJ_IMG[k] || laadObjPlaatje(k); return (i && i.complete && i.naturalWidth) ? i : null; };
+function naObjectPlaatjes(fn){ plaatjeLuisteraars.push(fn); for(const i of [grondImg, KNOOP.img]) if(!i.complete) i.addEventListener('load', fn); }   // (v2.41) ook de knoop
+// (v2.55) alle plaatjes die de objecten in deze lijst nodig hebben, en wachten tot ze er zijn (hoogstens 5 seconden)
+function objPlaatjesKlaar(objecten){
+  const sleutels = new Set();
+  for(const o of objecten || []) for(const k of Object.keys(OBJ_BRON)) if(k === o.soort || k.startsWith(o.soort)) sleutels.add(k);
+  const wacht = [...sleutels].map(k => laadObjPlaatje(k)).filter(i => i && !i.complete)
+                .map(i => new Promise(ok => { i.addEventListener('load', ok); i.addEventListener('error', ok); }));
+  return Promise.race([Promise.all(wacht), new Promise(ok => setTimeout(ok, 5000))]);
+}
 // een balk of plank van elke lengte: de uiteinden blijven heel, van het middenstuk gebruiken we zoveel als nodig is
 function tekenLat(c, img, x, y, lengte, dik){
   const W = img.naturalWidth, H = img.naturalHeight, sx = (OBJ_LENGTES.lang*BLOK)/W;

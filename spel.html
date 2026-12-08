@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.54</title>
+<title>Oelieboelie v2.56</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -275,7 +275,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v2.54 · Engelse stemmen voor Balloony, Bomby en Hooky (in het Engels, Duits en Frans)',
+  versie: 'v2.56 · Birdy loopt ook een trap van losse treden op',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -5356,7 +5356,9 @@ function birdyBukken(o){
     const afstand = d > 0 ? c*BLOK - o.x : o.x - (c + 1)*BLOK;   // tot de rand van deze kolom
     if(afstand > (laag ? BIRDY_KOP_GEBUKT : BIRDY_KOP_RECHTOP)) break;
     if(c < 0 || c >= level.breed) break;
-    if(!vast(c, r)){ if(vast(c, r + 1)) r += 1; else if(vast(c, r + 2)) r += 2; else break; }   // trapje af, of een rand: daar houdt het op
+    // (v2.56) Arjen: Birdy kwam niet op een trap van losse treden met lucht eronder. Hij keek eerst omlaag, 'liep' in gedachten
+    // onder de volgende trede door en vond het daar te laag. Nu zoals de o's (loopStap): eerst kijken of er een trede omhoog is.
+    if(!vast(c, r) && !vast(c, r - 1)){ if(vast(c, r + 1)) r += 1; else if(vast(c, r + 2)) r += 2; else break; }   // trapje af, of een rand: daar houdt het op
     // (v2.48) Arjen: twee Birdy's bleven heen en weer lopen tussen een muurtje en het lage uiteinde van een schuine balk
     // (door Hooky omgetrokken), terwijl de o's die balk gewoon opliepen. Op zo'n uiteinde mogen o's tot SCHUIN_STAP
     // blokjes hoog stappen (zie loopStap); Birdy's vooruitkijken kende die regel niet en zag een muur. Nu dezelfde regel.
@@ -7595,13 +7597,13 @@ if(IN_EDITOR){
     if(b.soort === 'duimnagel'){
       try{ laadLevel(b.level); staat.rondleiding = null; zetPauze(true); staat.camX = 0; }
       catch(err){ e.source.postMessage({ soort: 'duimnagelKlaar', nummer: b.level && b.level.nummer, blob: null }, '*'); return; }
-      setTimeout(() => {
+      Promise.all([new Promise(ok => setTimeout(ok, 900)), objPlaatjesKlaar(level.objecten)]).then(() => {   // (v2.55) ook wachten op de decorplaatjes
         try{ teken(); }catch(err){}   // (v2.24) zelf tekenen: staat het tabblad op de achtergrond, dan tekent de browser niets en werd het plaatje leeg
         const c = $('doek'), w = Math.min(c.width, Math.round(1600*beeld.schaal*beeld.dpr)), h = c.height;
         const k = document.createElement('canvas'); k.width = 360; k.height = 201;
         const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, h, 0, 0, 360, 201);
         k.toBlob(blob => e.source.postMessage({ soort: 'duimnagelKlaar', nummer: b.level.nummer, blob }, '*'), 'image/webp', 0.82);
-      }, 900);   // even wachten tot de achtergrond klaar is
+      });   // even wachten tot de achtergrond klaar is
     }
   });
   window.addEventListener('keydown', e => { if(e.code === 'Escape') window.parent.postMessage({ soort: 'terugNaarEditor' }, '*'); });
