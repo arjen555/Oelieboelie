@@ -146,49 +146,70 @@
   #opnieuw{position:fixed;right:12px;top:10px;font:600 13px system-ui,sans-serif;color:#fff;opacity:.75;
     background:rgba(20,30,40,.55);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:6px 12px;cursor:pointer}
   #opnieuw:hover{opacity:1}
+  @font-face{font-family:'Sniglet';font-weight:800;src:url(plaatjes/sniglet.woff2) format('woff2');}   /* (v1.1) letters op de knoppen */
+  #boekTerug canvas,#plekTerug canvas{display:block;width:100%;height:auto;pointer-events:none}
+  /* (v1.3) taalkeuze: Arjens wereldbol met vlaggetjes rechtsboven; tik = de vier talen klappen onder elkaar uit */
+  #taalKeuze{position:fixed;right:12px;top:10px;z-index:8;display:flex;flex-direction:column;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .5s}
+  #taalKeuze.zichtbaar{opacity:1;pointer-events:auto}
+  #taalKnop{background:none;border:0;padding:0;cursor:pointer;width:clamp(72px,7.5vw,128px);transition:transform .18s ease;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+  #taalKnop img{display:block;width:100%;height:auto;pointer-events:none}
+  #taalKnop:hover,#taalKnop:focus-visible{transform:scale(1.07) rotate(-4deg);filter:drop-shadow(0 0 10px rgba(255,215,120,.9))}
+  #taalLijst{display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin-top:6px}
+  .taalRij{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;cursor:pointer;opacity:0;transform:translateY(-14px) scale(.9);pointer-events:none;
+    transition:opacity .2s ease,transform .25s cubic-bezier(.3,1.6,.5,1)}
+  #taalKeuze.open .taalRij{opacity:1;transform:none;pointer-events:auto}
+  .taalRij img{width:clamp(40px,3.6vw,58px);height:auto;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+  .taalRij span{min-width:clamp(120px,11vw,170px);text-align:left;font:800 clamp(17px,1.6vw,24px) Sniglet,"Trebuchet MS",system-ui,sans-serif;color:#5c2a12;
+    background:linear-gradient(#fff6de,#f3dfb0);border:4px solid #1f9e9a;border-radius:18px;padding:7px 16px;box-shadow:0 0 0 2px #f6e2b5 inset,0 4px 0 #167a77,0 8px 14px rgba(0,0,0,.35);
+    outline:2px dashed rgba(224,148,42,.75);outline-offset:-8px}
+  .taalRij:hover span,.taalRij:focus-visible span{background:linear-gradient(#fffaea,#f8e6be)}
+  .taalRij.aan span{box-shadow:0 0 0 2px #f6e2b5 inset,0 4px 0 #167a77,0 0 16px 4px rgba(255,215,120,.9);color:#3a1608}
   #versie{position:fixed;left:10px;bottom:8px;font:12px system-ui,sans-serif;color:#fff;opacity:.6;text-shadow:0 1px 2px #000}
 </style>
 </head>
 <body>
 <canvas id="doek"></canvas>
-<div id="kaart"><div id="kaartTekst"></div><button id="terug">← terug naar Oelieboelieland</button></div>
-<div id="geluidMelding" role="dialog" aria-live="polite"><div class="kop" id="meldingKop">🔔 Geluidjes</div><p id="meldingTekst">Als je wilt is er deels geluid in het spel, dit onderdeel is dus nog in aanbouw.</p><button id="geluidOke">Oké</button></div>
-<div id="toeg"><div class="kop">🔍 Toegankelijkheid</div>
-  <label class="rij"><span><b>Hoog contrast</b><small>rustige achtergrond, de oelieboelies en gevaren duidelijk omlijnd</small></span><input type="checkbox" id="optContrast"><i></i></label>
-  <label class="rij"><span><b>Grotere knoppen</b><small>maak de knoppen groter door met het muiswieltje te draaien</small></span><input type="checkbox" id="optKnoppen"><i></i></label>
-  <label class="rij"><span><b>Groter speelveld</b><small>het speelveld begint ingezoomd; met het muiswieltje of door te knijpen zoom je verder in of weer uit</small></span><input type="checkbox" id="optVeld"><i></i></label>
-  <label class="rij"><span><b>Grotere landkaart</b><small>alles op de landkaart is groter; met het muiswieltje of door te knijpen zoom je in en uit op de kaart</small></span><input type="checkbox" id="optLandkaart"><i></i></label>
-  <label class="rij"><span><b>Figuren vergroten bij aanwijzen</b><small>wijs je met de muis een figuurvakje aan, dan wordt het twee keer zo groot</small></span><input type="checkbox" id="optAanwijs"><i></i></label>
-  <div class="noot">Tik buiten dit kader om verder te gaan.</div></div>
+<div id="kaart"><div id="kaartTekst"></div><button id="terug" data-t>← terug naar Oelieboelieland</button></div>
+<div id="geluidMelding" role="dialog" aria-live="polite"><div class="kop" id="meldingKop" data-t>🔔 Geluidjes</div><p id="meldingTekst" data-t>Als je wilt is er deels geluid in het spel, dit onderdeel is dus nog in aanbouw.</p><button id="geluidOke" data-t>Oké</button></div>
+<div id="toeg"><div class="kop" data-t>🔍 Toegankelijkheid</div>
+  <label class="rij"><span><b data-t>Hoog contrast</b><small data-t>rustige achtergrond, de oelieboelies en gevaren duidelijk omlijnd</small></span><input type="checkbox" id="optContrast"><i></i></label>
+  <label class="rij"><span><b data-t>Grotere knoppen</b><small data-t>maak de knoppen groter door met het muiswieltje te draaien</small></span><input type="checkbox" id="optKnoppen"><i></i></label>
+  <label class="rij"><span><b data-t>Groter speelveld</b><small data-t>het speelveld begint ingezoomd; met het muiswieltje of door te knijpen zoom je verder in of weer uit</small></span><input type="checkbox" id="optVeld"><i></i></label>
+  <label class="rij"><span><b data-t>Grotere landkaart</b><small data-t>alles op de landkaart is groter; met het muiswieltje of door te knijpen zoom je in en uit op de kaart</small></span><input type="checkbox" id="optLandkaart"><i></i></label>
+  <label class="rij"><span><b data-t>Figuren vergroten bij aanwijzen</b><small data-t>wijs je met de muis een figuurvakje aan, dan wordt het twee keer zo groot</small></span><input type="checkbox" id="optAanwijs"><i></i></label>
+  <div class="noot" data-t>Tik buiten dit kader om verder te gaan.</div></div>
 <svg id="lvlTouw" aria-hidden="true"><path class="onder"/><path class="boven"/><circle r="8"/></svg>
-<div id="lvlKaart"><button id="lvlDicht" aria-label="Sluiten">✕</button><img id="lvlPlaatje" alt=""><div id="lvlNr"></div><div id="lvlNaam"></div><div id="lvlMaker"></div><div id="lvlStand"></div><div id="lvlKnoppen"><button id="lvlSpeel">▶ Speel</button></div><div id="lvlZeker"><span id="zekerTekst">Dit level overslaan met het toverkrijtje? Op deze kaart heb je er maar één.</span><br><button id="zekerNee">Nee</button><button id="zekerJa">Ja, overslaan</button></div></div>
-<button id="boekTerug" aria-label="terug naar de boeken" title="terug naar de boeken"><img alt="" src="plaatjes/opening/terug_boek.webp"></button>
-<button id="plekTerug" aria-label="terug naar de startpagina" title="terug naar de startpagina"><img alt="" src="plaatjes/opening/terug_plek.webp"></button>
+<div id="lvlKaart"><button id="lvlDicht" aria-label="Sluiten" data-t-aria>✕</button><img id="lvlPlaatje" alt=""><div id="lvlNr"></div><div id="lvlNaam"></div><div id="lvlMaker"></div><div id="lvlStand"></div><div id="lvlKnoppen"><button id="lvlSpeel" data-t>▶ Speel</button></div><div id="lvlZeker"><span id="zekerTekst" data-t>Dit level overslaan met het toverkrijtje? Op deze kaart heb je er maar één.</span><br><button id="zekerNee" data-t>Nee</button><button id="zekerJa" data-t>Ja, overslaan</button></div></div>
+<button id="boekTerug" aria-label="terug naar de boeken" title="terug naar de boeken" data-t-aria data-t-title><img alt="" src="plaatjes/opening/terug_boek_leeg.webp"></button>
+<button id="plekTerug" aria-label="terug naar de startpagina" title="terug naar de startpagina" data-t-aria data-t-title><img alt="" src="plaatjes/opening/terug_plek_leeg.webp"></button>
 <div id="wisVraag"><div id="wisTitel"></div><div id="wisTekst"></div>
-  <div><button id="wisNee">Nee</button><button id="wisJa">Ja</button></div></div>
-<input id="vlagInvoer" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="je naam">
-<div id="stuurVraag"><div id="stuurTitel">Stuur je level in</div>
-  <div id="stuurTekst">Arjen krijgt <b id="stuurLevel"></b> te zien. Vindt hij het een goed level, dan komt het misschien in het spel!</div>
-  <input id="stuurNaam" maxlength="20" autocomplete="off" spellcheck="false" placeholder="je bijnaam">
-  <div id="stuurUitleg">Je bijnaam komt bij je level te staan. Liever geen naam? Laat het dan leeg.</div>
-  <label id="stuurMag"><input type="checkbox" id="stuurVink"><span>Arjen mag mijn level in Oelieboelie zetten, ook als het spel later betaald wordt.</span></label>
+  <div><button id="wisNee" data-t>Nee</button><button id="wisJa" data-t>Ja</button></div></div>
+<input id="vlagInvoer" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="je naam" data-t-aria>
+<div id="stuurVraag"><div id="stuurTitel" data-t>Stuur je level in</div>
+  <div id="stuurTekst" data-t>Arjen krijgt <b id="stuurLevel"></b> te zien. Vindt hij het een goed level, dan komt het misschien in het spel!</div>
+  <input id="stuurNaam" maxlength="20" autocomplete="off" spellcheck="false" placeholder="je bijnaam" data-t-ph>
+  <div id="stuurUitleg" data-t>Je bijnaam komt bij je level te staan. Liever geen naam? Laat het dan leeg.</div>
+  <label id="stuurMag"><input type="checkbox" id="stuurVink"><span data-t>Arjen mag mijn level in Oelieboelie zetten, ook als het spel later betaald wordt.</span></label>
   <div id="stuurMelding"></div>
-  <div><button id="stuurNee">Toch niet</button><button id="stuurOk" disabled>Versturen</button></div></div>
-<div id="naamVraag"><div id="naamTitel">Wie gaat er in dit boek spelen?</div>
-  <input id="naamInvoer" maxlength="14" autocomplete="off" spellcheck="false" placeholder="je naam">
-  <div><button id="naamNee">Toch niet</button><button id="naamOk">Klaar</button></div></div>
-<input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek">
-<button id="opnieuw" style="display:none" title="Speel het begin nog een keer af">↻ nog een keer</button>
-<div id="versie">openingsscherm v1.0</div>
+  <div><button id="stuurNee" data-t>Toch niet</button><button id="stuurOk" disabled data-t>Versturen</button></div></div>
+<div id="naamVraag"><div id="naamTitel" data-t>Wie gaat er in dit boek spelen?</div>
+  <input id="naamInvoer" maxlength="14" autocomplete="off" spellcheck="false" placeholder="je naam" data-t-ph>
+  <div><button id="naamNee" data-t>Toch niet</button><button id="naamOk" data-t>Klaar</button></div></div>
+<input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek" data-t-aria>
+<div id="taalKeuze"><button id="taalKnop" title="Taal" aria-label="Taal" data-t-title data-t-aria aria-expanded="false"><img alt="" src="plaatjes/opening/talen.webp"></button><div id="taalLijst" role="menu"></div></div>
+<button id="opnieuw" style="display:none" title="Speel het begin nog een keer af" data-t-title data-t>↻ nog een keer</button>
+<div id="versie">openingsscherm v1.4</div>
+<script src="talen.js"></script>
 <script>
 // =====================================================================
-// OELIEBOELIE – OPENINGSSCHERM v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
+// OELIEBOELIE – OPENINGSSCHERM v1.4 (v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
+// (eerder: v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
 // Stap 1: blauwdruk-wereld → inkleuren → logo met grote O → blauwdrukje schommelt in de O,
 // laat los, ploft op de onderrand, wordt Balloony (zonder ballon) en blijft zitten.
 // Alles staat in 'podiumpixels': het podium is zo groot als de achtergrond (1672×941) en wordt
 // zo geschaald dat het scherm altijd helemaal gevuld is.
 // =====================================================================
-const D = {"A": {"kleur": "plaatjes/opening/kleur.webp", "schets": "plaatjes/opening/schets.webp", "logo": "plaatjes/opening/logo.webp", "O": "plaatjes/opening/O.webp", "sch": "plaatjes/opening/sch.webp", "los": "plaatjes/opening/los.webp", "bal": "plaatjes/opening/bal.webp", "lach": "plaatjes/opening/lach.webp", "kruip": "plaatjes/opening/kruip.webp", "vlinder": "plaatjes/opening/vlinder.webp", "wegwijzer": "plaatjes/opening/wegwijzer.webp", "wieken": "plaatjes/opening/wieken.webp", "kaart1": "plaatjes/opening/kaart1.webp", "belS": "plaatjes/opening/belS.webp", "belP": "plaatjes/opening/belP.webp", "kamer": "plaatjes/opening/kamer.webp", "pluis": "plaatjes/opening/pluis.webp", "thumbs": {}, "plek": "plaatjes/opening/plek.webp", "boeken": [{"x": 400, "y": 371, "w": 307, "h": 288, "img": "plaatjes/opening/boeken1.webp"}, {"x": 712, "y": 370, "w": 284, "h": 288, "img": "plaatjes/opening/boeken2.webp"}, {"x": 999, "y": 372, "w": 316, "h": 288, "img": "plaatjes/opening/boeken3.webp"}], "gum": "plaatjes/opening/gum.webp", "krijt": "plaatjes/opening/krijt.webp", "ok_geluidAan": "plaatjes/opening/ok_geluidAan.webp", "ok_geluidUit": "plaatjes/opening/ok_geluidUit.webp", "ok_muziekAan": "plaatjes/opening/ok_muziekAan.webp", "ok_muziekUit": "plaatjes/opening/ok_muziekUit.webp", "ok_toeg": "plaatjes/opening/ok_toeg.webp", "ok_buiten": "plaatjes/opening/ok_buiten.webp", "ok_balk": "plaatjes/opening/ok_balk.webp", "ok_knop": "plaatjes/opening/ok_knop.webp", "hk_prik": "plaatjes/opening/hk_prik.webp", "hk_maak": "plaatjes/opening/hk_maak.webp", "hk_mijn": "plaatjes/opening/hk_mijn.webp", "hk_speel": "plaatjes/opening/hk_speel.webp", "hk_bouw": "plaatjes/opening/hk_bouw.webp", "hk_stuur": "plaatjes/opening/hk_stuur.webp", "hk_eerst": "plaatjes/opening/hk_eerst.webp", "huis": "plaatjes/opening/huis.webp", "kaart2": "plaatjes/opening/kaart2.webp", "kaart3": "plaatjes/opening/kaart3.webp", "kaart4": "plaatjes/opening/kaart4.webp", "knG": "plaatjes/opening/knG.webp", "knV": "plaatjes/opening/knV.webp", "knT": "plaatjes/opening/knT.webp", "knS": "plaatjes/opening/knS.webp", "ooglid": "plaatjes/opening/ooglid.png", "kijk": "plaatjes/opening/kijk.webp", "bord_start": "plaatjes/opening/bord_start.webp"}, "M": {"bg": [1672, 941], "logo": {"w": 1500, "h": 750, "schaal": 0.8455467869222097, "oudeO": [33.82187147688839, 279.0304396843292, 308.62457722660656, 667.9819616685458]}, "O": {"w": 552, "h": 620, "gat": {"top": [288.4160139251523, 166.73629242819842], "bot": [254.96083550913835, 417.65013054830285], "l": 157.56309834638816, "r": 378.798955613577}}, "sch": [{"x": 0, "w": 162, "h": 206, "kx": 89.5, "ky": 81.7, "kr": 45.4, "hx": 92.0, "hy": 30.2}, {"x": 164, "w": 155, "h": 208, "kx": 82.8, "ky": 82.2, "kr": 45.7, "hx": 82.2, "hy": 30.8}, {"x": 321, "w": 147, "h": 197, "kx": 72.7, "ky": 82.2, "kr": 46.8, "hx": 73.0, "hy": 30.8}, {"x": 470, "w": 160, "h": 209, "kx": 72.7, "ky": 82.2, "kr": 46.3, "hx": 71.9, "hy": 31.3}, {"x": 632, "w": 166, "h": 199, "kx": 75.0, "ky": 77.2, "kr": 45.1, "hx": 71.6, "hy": 26.9}, {"x": 800, "w": 148, "h": 204, "kx": 74.4, "ky": 81.1, "kr": 46.3, "hx": 73.6, "hy": 30.8}, {"x": 950, "w": 147, "h": 201, "kx": 72.2, "ky": 82.2, "kr": 46.3, "hx": 73.0, "hy": 30.8}, {"x": 1099, "w": 156, "h": 205, "kx": 82.8, "ky": 81.1, "kr": 45.5, "hx": 83.1, "hy": 30.2}], "los": [{"x": 0, "w": 142, "h": 211, "kx": 70.5, "ky": 85.5, "kr": 45.5, "hx": 70.5, "hy": 34.7}, {"x": 144, "w": 172, "h": 191, "kx": 86.1, "ky": 82.6, "kr": 45.6, "hx": 89.5, "hy": 52.6}, {"x": 318, "w": 168, "h": 200, "kx": 84.3, "ky": 83.8, "kr": 44.8, "hx": 80.6, "hy": 4.0}, {"x": 488, "w": 165, "h": 195, "kx": 82.6, "ky": 87.2, "kr": 46.0, "hx": 78.0, "hy": 6.4}, {"x": 655, "w": 177, "h": 183, "kx": 87.8, "ky": 89.5, "kr": 47.4, "hx": 80.0, "hy": 20.8}, {"x": 834, "w": 170, "h": 188, "kx": 84.3, "ky": 86.1, "kr": 46.0, "hx": 78.3, "hy": 3.5}, {"x": 1006, "w": 139, "h": 194, "kx": 68.7, "ky": 87.8, "kr": 46.6, "hx": 62.4, "hy": 19.6}, {"x": 1147, "w": 144, "h": 193, "kx": 71.6, "ky": 86.6, "kr": 46.1, "hx": 65.3, "hy": 19.6}], "bal": [{"x": 0, "w": 193, "h": 237, "kx": 109.2, "ky": 86.6, "kr": 48.6, "ax": 96.5, "ay": 165.9}, {"x": 195, "w": 193, "h": 237, "kx": 109.2, "ky": 86.6, "kr": 48.3, "ax": 96.5, "ay": 165.9}, {"x": 390, "w": 193, "h": 237, "kx": 108.0, "ky": 86.6, "kr": 48.8, "ax": 96.5, "ay": 165.9}, {"x": 585, "w": 192, "h": 237, "kx": 108.0, "ky": 86.6, "kr": 48.6, "ax": 96.0, "ay": 165.9}, {"x": 779, "w": 193, "h": 236, "kx": 107.4, "ky": 86.0, "kr": 47.9, "ax": 96.5, "ay": 165.2}, {"x": 974, "w": 192, "h": 236, "kx": 107.4, "ky": 89.6, "kr": 45.2, "ax": 96.0, "ay": 165.2}, {"x": 1168, "w": 193, "h": 236, "kx": 107.4, "ky": 86.0, "kr": 48.3, "ax": 96.5, "ay": 165.2}, {"x": 1363, "w": 192, "h": 236, "kx": 108.0, "ky": 86.0, "kr": 48.2, "ax": 96.0, "ay": 165.2}], "lach": [{"x": 0, "w": 194, "h": 237, "ax": 97.0, "ay": 165.9}, {"x": 196, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 391, "w": 194, "h": 237, "ax": 97.0, "ay": 165.9}, {"x": 587, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 782, "w": 193, "h": 238, "ax": 96.5, "ay": 166.9}, {"x": 977, "w": 194, "h": 238, "ax": 97.0, "ay": 166.9}, {"x": 1173, "w": 194, "h": 237, "ax": 97.0, "ay": 165.9}, {"x": 1369, "w": 193, "h": 236, "ax": 96.5, "ay": 164.9}], "kruip": [{"x": 0, "w": 366, "h": 207, "ax": 147.0, "ay": 207}, {"x": 368, "w": 367, "h": 215, "ax": 220.0, "ay": 215}, {"x": 737, "w": 420, "h": 369, "ax": 212.0, "ay": 369}, {"x": 1159, "w": 424, "h": 370, "ax": 218.0, "ay": 370}, {"x": 1585, "w": 417, "h": 370, "ax": 213.0, "ay": 370}, {"x": 2004, "w": 414, "h": 374, "ax": 210.0, "ay": 374}, {"x": 2420, "w": 422, "h": 366, "ax": 214.5, "ay": 366}, {"x": 2844, "w": 420, "h": 370, "ax": 214.5, "ay": 370}], "vlinder": [{"x": 0, "w": 173, "h": 170, "ax": 128.6, "ay": 112.0}, {"x": 175, "w": 184, "h": 122, "ax": 140.0, "ay": 64.0}, {"x": 361, "w": 200, "h": 133, "ax": 138.9, "ay": 54.9}, {"x": 563, "w": 199, "h": 131, "ax": 140.0, "ay": 55.4}, {"x": 764, "w": 171, "h": 162, "ax": 124.6, "ay": 55.4}, {"x": 937, "w": 184, "h": 106, "ax": 140.0, "ay": 55.4}, {"x": 1123, "w": 199, "h": 131, "ax": 140.6, "ay": 54.9}, {"x": 1324, "w": 180, "h": 133, "ax": 136.0, "ay": 77.1}], "ww": {"paal": {"x": 0, "w": 337, "h": 601}, "pijl": [{"x": 339, "w": 820, "h": 364, "vilt": [113, 92, 661, 278]}, {"x": 1161, "w": 535, "h": 251, "vilt": [84, 72, 431, 190]}, {"x": 1698, "w": 522, "h": 249, "vilt": [83, 68, 424, 185]}], "bord": {"w": 840, "h": 359}}, "wieken": {"w": 500, "h": 511}, "pluis": {"w": 185, "h": 240, "ax": 93.3, "ay": 76.2}, "levels": [{"nr": 1, "naam": "Oelieboelie Buildy"}, {"nr": 2, "naam": "Bruggetjes"}, {"nr": 3, "naam": "In de val?"}, {"nr": 4, "naam": "Oelieboelie Fungy"}, {"nr": 5, "naam": "Fungy power!"}, {"nr": 6, "naam": "Paddo poing poing"}, {"nr": 7, "naam": "Oelieboelie Balloony"}, {"nr": 8, "naam": "Zwevend"}, {"nr": 9, "naam": "Holbewoners"}, {"nr": 10, "naam": "Oelieboelie Bomby"}, {"nr": 11, "naam": "Boem!"}, {"nr": 12, "naam": "Vele slachtoffers"}, {"nr": 13, "naam": "Oelieboelie Rocky"}, {"nr": 14, "naam": "Steengoed"}, {"nr": 15, "naam": "Ontsnap uit de kerker"}, {"nr": 16, "naam": "Oelieboelie Roby"}, {"nr": 17, "naam": "Grottenonderzoek"}, {"nr": 18, "naam": "Ughe ughe"}, {"nr": 19, "naam": "Oelieboelie Hooky"}, {"nr": 20, "naam": "Naar beneden"}, {"nr": 21, "naam": "Nog een keer en nog een keer"}], "ooglid": {"x": 1135, "y": 788, "w": 24, "h": 25}, "kijk": [{"x": 0, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 195, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 390, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 585, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}]}};
+const D = {"A": {"kleur": "plaatjes/opening/kleur.webp", "schets": "plaatjes/opening/schets.webp", "logo": "plaatjes/opening/logo.webp", "O": "plaatjes/opening/O.webp", "sch": "plaatjes/opening/sch.webp", "los": "plaatjes/opening/los.webp", "bal": "plaatjes/opening/bal.webp", "lach": "plaatjes/opening/lach.webp", "kruip": "plaatjes/opening/kruip.webp", "vlinder": "plaatjes/opening/vlinder.webp", "wegwijzer": "plaatjes/opening/wegwijzer.webp", "wieken": "plaatjes/opening/wieken.webp", "kaart1": "plaatjes/opening/kaart1.webp", "belS": "plaatjes/opening/belS.webp", "belP": "plaatjes/opening/belP.webp", "kamer": "plaatjes/opening/kamer.webp", "pluis": "plaatjes/opening/pluis.webp", "thumbs": {}, "plek": "plaatjes/opening/plek.webp", "boeken": [{"x": 400, "y": 371, "w": 307, "h": 288, "img": "plaatjes/opening/boeken1.webp"}, {"x": 712, "y": 370, "w": 284, "h": 288, "img": "plaatjes/opening/boeken2.webp"}, {"x": 999, "y": 372, "w": 316, "h": 288, "img": "plaatjes/opening/boeken3.webp"}], "gum": "plaatjes/opening/gum.webp", "krijt": "plaatjes/opening/krijt.webp", "ok_geluidAan": "plaatjes/opening/ok_geluidAan_leeg.webp", "ok_geluidUit": "plaatjes/opening/ok_geluidUit_leeg.webp", "ok_muziekAan": "plaatjes/opening/ok_muziekAan_leeg.webp", "ok_muziekUit": "plaatjes/opening/ok_muziekUit_leeg.webp", "ok_toeg": "plaatjes/opening/ok_toeg_leeg.webp", "ok_buiten": "plaatjes/opening/ok_buiten_leeg.webp", "ok_balk": "plaatjes/opening/ok_balk.webp", "ok_knop": "plaatjes/opening/ok_knop.webp", "hk_prik": "plaatjes/opening/hk_prik_leeg.webp", "hk_maak": "plaatjes/opening/hk_maak_leeg.webp", "hk_mijn": "plaatjes/opening/hk_mijn_leeg.webp", "hk_speel": "plaatjes/opening/hk_speel_leeg.webp", "hk_bouw": "plaatjes/opening/hk_bouw_leeg.webp", "hk_stuur": "plaatjes/opening/hk_stuur_leeg.webp", "hk_eerst": "plaatjes/opening/hk_eerst_leeg.webp", "huis": "plaatjes/opening/huis.webp", "kaart2": "plaatjes/opening/kaart2.webp", "kaart3": "plaatjes/opening/kaart3.webp", "kaart4": "plaatjes/opening/kaart4.webp", "knG": "plaatjes/opening/knG.webp", "knV": "plaatjes/opening/knV.webp", "knT": "plaatjes/opening/knT.webp", "knS": "plaatjes/opening/knS.webp", "ooglid": "plaatjes/opening/ooglid.png", "kijk": "plaatjes/opening/kijk.webp", "bord_start": "plaatjes/opening/bord_start_leeg.webp"}, "M": {"bg": [1672, 941], "logo": {"w": 1500, "h": 750, "schaal": 0.8455467869222097, "oudeO": [33.82187147688839, 279.0304396843292, 308.62457722660656, 667.9819616685458]}, "O": {"w": 552, "h": 620, "gat": {"top": [288.4160139251523, 166.73629242819842], "bot": [254.96083550913835, 417.65013054830285], "l": 157.56309834638816, "r": 378.798955613577}}, "sch": [{"x": 0, "w": 162, "h": 206, "kx": 89.5, "ky": 81.7, "kr": 45.4, "hx": 92.0, "hy": 30.2}, {"x": 164, "w": 155, "h": 208, "kx": 82.8, "ky": 82.2, "kr": 45.7, "hx": 82.2, "hy": 30.8}, {"x": 321, "w": 147, "h": 197, "kx": 72.7, "ky": 82.2, "kr": 46.8, "hx": 73.0, "hy": 30.8}, {"x": 470, "w": 160, "h": 209, "kx": 72.7, "ky": 82.2, "kr": 46.3, "hx": 71.9, "hy": 31.3}, {"x": 632, "w": 166, "h": 199, "kx": 75.0, "ky": 77.2, "kr": 45.1, "hx": 71.6, "hy": 26.9}, {"x": 800, "w": 148, "h": 204, "kx": 74.4, "ky": 81.1, "kr": 46.3, "hx": 73.6, "hy": 30.8}, {"x": 950, "w": 147, "h": 201, "kx": 72.2, "ky": 82.2, "kr": 46.3, "hx": 73.0, "hy": 30.8}, {"x": 1099, "w": 156, "h": 205, "kx": 82.8, "ky": 81.1, "kr": 45.5, "hx": 83.1, "hy": 30.2}], "los": [{"x": 0, "w": 142, "h": 211, "kx": 70.5, "ky": 85.5, "kr": 45.5, "hx": 70.5, "hy": 34.7}, {"x": 144, "w": 172, "h": 191, "kx": 86.1, "ky": 82.6, "kr": 45.6, "hx": 89.5, "hy": 52.6}, {"x": 318, "w": 168, "h": 200, "kx": 84.3, "ky": 83.8, "kr": 44.8, "hx": 80.6, "hy": 4.0}, {"x": 488, "w": 165, "h": 195, "kx": 82.6, "ky": 87.2, "kr": 46.0, "hx": 78.0, "hy": 6.4}, {"x": 655, "w": 177, "h": 183, "kx": 87.8, "ky": 89.5, "kr": 47.4, "hx": 80.0, "hy": 20.8}, {"x": 834, "w": 170, "h": 188, "kx": 84.3, "ky": 86.1, "kr": 46.0, "hx": 78.3, "hy": 3.5}, {"x": 1006, "w": 139, "h": 194, "kx": 68.7, "ky": 87.8, "kr": 46.6, "hx": 62.4, "hy": 19.6}, {"x": 1147, "w": 144, "h": 193, "kx": 71.6, "ky": 86.6, "kr": 46.1, "hx": 65.3, "hy": 19.6}], "bal": [{"x": 0, "w": 193, "h": 237, "kx": 109.2, "ky": 86.6, "kr": 48.6, "ax": 96.5, "ay": 165.9}, {"x": 195, "w": 193, "h": 237, "kx": 109.2, "ky": 86.6, "kr": 48.3, "ax": 96.5, "ay": 165.9}, {"x": 390, "w": 193, "h": 237, "kx": 108.0, "ky": 86.6, "kr": 48.8, "ax": 96.5, "ay": 165.9}, {"x": 585, "w": 192, "h": 237, "kx": 108.0, "ky": 86.6, "kr": 48.6, "ax": 96.0, "ay": 165.9}, {"x": 779, "w": 193, "h": 236, "kx": 107.4, "ky": 86.0, "kr": 47.9, "ax": 96.5, "ay": 165.2}, {"x": 974, "w": 192, "h": 236, "kx": 107.4, "ky": 89.6, "kr": 45.2, "ax": 96.0, "ay": 165.2}, {"x": 1168, "w": 193, "h": 236, "kx": 107.4, "ky": 86.0, "kr": 48.3, "ax": 96.5, "ay": 165.2}, {"x": 1363, "w": 192, "h": 236, "kx": 108.0, "ky": 86.0, "kr": 48.2, "ax": 96.0, "ay": 165.2}], "lach": [{"x": 0, "w": 194, "h": 237, "ax": 97.0, "ay": 165.9}, {"x": 196, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 391, "w": 194, "h": 237, "ax": 97.0, "ay": 165.9}, {"x": 587, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 782, "w": 193, "h": 238, "ax": 96.5, "ay": 166.9}, {"x": 977, "w": 194, "h": 238, "ax": 97.0, "ay": 166.9}, {"x": 1173, "w": 194, "h": 237, "ax": 97.0, "ay": 165.9}, {"x": 1369, "w": 193, "h": 236, "ax": 96.5, "ay": 164.9}], "kruip": [{"x": 0, "w": 366, "h": 207, "ax": 147.0, "ay": 207}, {"x": 368, "w": 367, "h": 215, "ax": 220.0, "ay": 215}, {"x": 737, "w": 420, "h": 369, "ax": 212.0, "ay": 369}, {"x": 1159, "w": 424, "h": 370, "ax": 218.0, "ay": 370}, {"x": 1585, "w": 417, "h": 370, "ax": 213.0, "ay": 370}, {"x": 2004, "w": 414, "h": 374, "ax": 210.0, "ay": 374}, {"x": 2420, "w": 422, "h": 366, "ax": 214.5, "ay": 366}, {"x": 2844, "w": 420, "h": 370, "ax": 214.5, "ay": 370}], "vlinder": [{"x": 0, "w": 173, "h": 170, "ax": 128.6, "ay": 112.0}, {"x": 175, "w": 184, "h": 122, "ax": 140.0, "ay": 64.0}, {"x": 361, "w": 200, "h": 133, "ax": 138.9, "ay": 54.9}, {"x": 563, "w": 199, "h": 131, "ax": 140.0, "ay": 55.4}, {"x": 764, "w": 171, "h": 162, "ax": 124.6, "ay": 55.4}, {"x": 937, "w": 184, "h": 106, "ax": 140.0, "ay": 55.4}, {"x": 1123, "w": 199, "h": 131, "ax": 140.6, "ay": 54.9}, {"x": 1324, "w": 180, "h": 133, "ax": 136.0, "ay": 77.1}], "ww": {"paal": {"x": 0, "w": 337, "h": 601}, "pijl": [{"x": 339, "w": 820, "h": 364, "vilt": [113, 92, 661, 278]}, {"x": 1161, "w": 535, "h": 251, "vilt": [84, 72, 431, 190]}, {"x": 1698, "w": 522, "h": 249, "vilt": [83, 68, 424, 185]}], "bord": {"w": 840, "h": 359}}, "wieken": {"w": 500, "h": 511}, "pluis": {"w": 185, "h": 240, "ax": 93.3, "ay": 76.2}, "levels": [{"nr": 1, "naam": "Oelieboelie Buildy"}, {"nr": 2, "naam": "Bruggetjes"}, {"nr": 3, "naam": "In de val?"}, {"nr": 4, "naam": "Oelieboelie Fungy"}, {"nr": 5, "naam": "Fungy power!"}, {"nr": 6, "naam": "Paddo poing poing"}, {"nr": 7, "naam": "Oelieboelie Balloony"}, {"nr": 8, "naam": "Zwevend"}, {"nr": 9, "naam": "Holbewoners"}, {"nr": 10, "naam": "Oelieboelie Bomby"}, {"nr": 11, "naam": "Boem!"}, {"nr": 12, "naam": "Vele slachtoffers"}, {"nr": 13, "naam": "Oelieboelie Rocky"}, {"nr": 14, "naam": "Steengoed"}, {"nr": 15, "naam": "Ontsnap uit de kerker"}, {"nr": 16, "naam": "Oelieboelie Roby"}, {"nr": 17, "naam": "Grottenonderzoek"}, {"nr": 18, "naam": "Ughe ughe"}, {"nr": 19, "naam": "Oelieboelie Hooky"}, {"nr": 20, "naam": "Naar beneden"}, {"nr": 21, "naam": "Nog een keer en nog een keer"}], "ooglid": {"x": 1135, "y": 788, "w": 24, "h": 25}, "kijk": [{"x": 0, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 195, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 390, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 585, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}]}};
 const M = D.M;
 // (v0.44) Fungy gluurt uit het gras bij de paddenstoelen (Images\fungy_gluurt.png, losgeknipt van de blauwe achtergrond)
 D.A.fungy = "plaatjes/opening/fungy.webp";
@@ -1031,7 +1052,7 @@ let huisIn = null, huisUit = null, huisWijs = null, prikT = -9, naarEditor = nul
 let menuUit = null, kamerIn = null, kamerUit = null, boekIn = null, boekUit = null, plekIn = null, plekUit = null, plekKies = null, plekWijs = null;
 let wiekHoek = WIEK_BEGIN, wiekTempo = 0, menuWijs = null, menuKeuze = null, keuzeTijd = 0, laatsteT = 0;
 const wijsTijd = {};
-function menuReset(){ mijnT = null; mijnUit = null; jokerAnim = null; huisIn = null; huisUit = null; huisWijs = null; naarEditor = null; prikT = -9; gumActief = null; wisAnim = null; sluitWis(); plekIn = null; plekUit = null; plekKies = null; plekWijs = null; sluitNaam(); sluitStuur(); menuWijs = null; menuKeuze = null; menuUit = null; kamerIn = null; kamerUit = null; boekIn = null; boekUit = null; boekWijs = null; sluitLvl(); kamerWijs = null; toegDicht(); wiekHoek = WIEK_BEGIN; wiekTempo = 0; document.getElementById('kaart').classList.remove('zichtbaar'); }
+function menuReset(){ taalDicht(); mijnT = null; mijnUit = null; jokerAnim = null; huisIn = null; huisUit = null; huisWijs = null; naarEditor = null; prikT = -9; gumActief = null; wisAnim = null; sluitWis(); plekIn = null; plekUit = null; plekKies = null; plekWijs = null; sluitNaam(); sluitStuur(); menuWijs = null; menuKeuze = null; menuUit = null; kamerIn = null; kamerUit = null; boekIn = null; boekUit = null; boekWijs = null; sluitLvl(); kamerWijs = null; toegDicht(); wiekHoek = WIEK_BEGIN; wiekTempo = 0; document.getElementById('kaart').classList.remove('zichtbaar'); }
 
 // de wieken draaien (pas als de wereld is ingekleurd; daarvoor staan ze stil in de stand van de schets)
 function wieken(t){
@@ -1082,13 +1103,13 @@ function wegwijzer(t){
       ctx.save(); ctx.translate(v.ax, v.ay); ctx.rotate(v.hoek); if(v.links && !m.bord) ctx.scale(-1, 1); ctx.scale(sc, sc);
       if(menuWijs === m.id && filter === 'none'){ ctx.shadowColor = 'rgba(255,220,120,0.9)'; ctx.shadowBlur = 18; }
       else if(hc() && filter === 'none'){ ctx.shadowColor = 'rgba(255,216,60,0.9)'; ctx.shadowBlur = 16; }
-      if(m.bord){ ctx.drawImage(IMG.bordStart, -v.w, -v.h/2, v.w, v.h); ctx.restore(); return; }   // (v0.40) beslag tegen de paal, tekst zit in het plaatje
+      if(m.bord){ ctx.drawImage(TB('bordStart'), -v.w, -v.h/2, v.w, v.h); ctx.restore(); return; }   // (v0.40) beslag tegen de paal; (v1.1) tekst door de code, in de gekozen taal
       ctx.drawImage(IMG.wegwijzer, v.f.x, 0, v.f.w, v.f.h, 0, -v.h/2, v.w, v.h);
       ctx.shadowBlur = 0;
       // tekst op het vilten lapje (nooit gespiegeld)
       const [x0, y0, x1, y1] = v.f.vilt.map(q => q*WW_PIJL), cx = (x0 + x1)/2, cy = (y0 + y1)/2 - v.h/2;
       ctx.translate(cx, cy); if(v.links) ctx.scale(-1, 1);
-      tekenViltTekst(m.tekst, (x1 - x0)*0.9, (y1 - y0)*0.86, menuWijs === m.id);
+      tekenViltTekst(T(m.tekst), (x1 - x0)*0.9, (y1 - y0)*0.86, menuWijs === m.id);
       ctx.restore();
     });
     ctx.restore();
@@ -1102,6 +1123,92 @@ function tekenViltTekst(tekst, bw, bh, aan){
   if(!pas(regels)){ const w = tekst.split(' '), h = Math.ceil(w.length/2); regels = [w.slice(0,h).join(' '), w.slice(h).join(' ')];
     fs = Math.min(bh*0.4, 26); while(!pas(regels) && fs > 10) fs -= 1; }
   regels.forEach((r, i) => ctx.fillText(r, 0, (i - (regels.length-1)/2)*fs*1.05 + fs*0.05));
+}
+// =====================================================================
+// (v1.1) MEERDERE TALEN
+// Alle teksten staan in talen.js (het woordenboek). T('Nederlandse zin') geeft de zin in de gekozen taal.
+// Knoppen met geschilderde tekst zijn vervangen door dezelfde knop zónder tekst (..._leeg.webp); de code
+// schrijft de tekst erop in de gekozen taal (letter: Sniglet), één keer per taal klaargezet.
+// Taal kiezen: het hangende bordje met het wereldbolletje onder 'Opties' op de wegwijzer.
+// =====================================================================
+const TEKSTKNOP = {   // vak = waar de tekst stond in het plaatje (pixels van het plaatje)
+  bordStart: { tekst: 'Start',              vak: [182, 120, 652, 268], kleur: ['#9a4520', '#6b2610'], groot: 1.2 },
+  hkMaak:    { tekst: 'Maak een level',     vak: [190, 38, 586, 118] },
+  hkMijn:    { tekst: 'Mijn levels',        vak: [236, 38, 588, 118] },
+  hkPrik:    { tekst: 'Prikbord',           vak: [236, 38, 588, 118] },
+  hkSpeel:   { tekst: 'Speel',              vak: [262, 38, 588, 118] },
+  hkBouw:    { tekst: 'Verder bouwen',      vak: [170, 30, 592, 106] },
+  hkStuur:   { tekst: 'Stuur je level in',  vak: [176, 38, 594, 120] },
+  hkEerst:   { tekst: 'Maak eerst een level aan de werktafel ;)', vak: [234, 42, 740, 154], regels: 2 },
+  okGA:      { tekst: 'Geluid',             vak: [62, 38, 388, 118] },
+  okGU:      { tekst: 'Geluid',             vak: [62, 38, 388, 118] },
+  okMA:      { tekst: 'Muziek',             vak: [62, 38, 388, 118] },
+  okMU:      { tekst: 'Muziek',             vak: [62, 38, 388, 118] },
+  okT:       { tekst: 'Toegankelijkheid',   vak: [70, 38, 572, 118] },
+  okBuiten:  { tekst: 'Buiten',             vak: [270, 36, 592, 116] },
+};
+let letterKlaar = false;   // is de letter Sniglet al binnen? Tot die tijd een gewone letter, daarna opnieuw klaarzetten
+if(document.fonts && document.fonts.load) document.fonts.load('800 40px Sniglet').then(() => { letterKlaar = true; taalOpnieuw(); }).catch(() => {});
+// knopLetter() en viltLetters() staan in talen.js (ook gebruikt door het spel)
+const tekstKnopCache = {};
+// TB('hkSpeel'): de knop met de tekst in de gekozen taal (een canvas dat zich gedraagt als een plaatje)
+function TB(k){
+  const im = IMG[k], d = TEKSTKNOP[k];
+  if(!d || !im.complete || !im.naturalWidth) return im;
+  const sl = TAAL + '|' + letterKlaar, oud = tekstKnopCache[k];
+  if(oud && oud.sl === sl) return oud.c;
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  viltLetters(g, T(d.tekst), d.vak, d.kleur, d.groot, d.regels);
+  c.naturalWidth = c.width; c.naturalHeight = c.height; c.complete = true;
+  tekstKnopCache[k] = { sl, c }; return c;
+}
+// de twee figuurtjes met een bordje (Hooky 'Terug', Fungy 'terug naar de startpagina'): de tekst staat scheef
+const BORDKNOP = {
+  boekTerug: { tekst: 'Terug', vak: [258, 88, 410, 156], hoek: 9, midden: [330, 110], kleur: ['#1f7f8a', '#0f5560'], groot: 0.8, regels: 1 },
+  plekTerug: { tekst: 'terug naar de startpagina', vak: [244, 64, 408, 126], hoek: -13, midden: [320, 85], kleur: ['#5c2a12', '#3a1608'], groot: 0.62, regels: 2 },
+};
+function bordKnoppen(){
+  for(const id in BORDKNOP){
+    const knop = document.getElementById(id), im = knop.querySelector('img'), d = BORDKNOP[id];
+    if(!im.complete || !im.naturalWidth){ im.onload = bordKnoppen; continue; }
+    let c = knop.querySelector('canvas'); if(!c){ c = document.createElement('canvas'); knop.appendChild(c); }
+    c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d');
+    g.clearRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0);
+    g.save(); g.translate(d.midden[0], d.midden[1]); g.rotate(-d.hoek*Math.PI/180); g.translate(-d.midden[0], -d.midden[1]);
+    viltLetters(g, T(d.tekst), d.vak, d.kleur, d.groot, d.regels); g.restore();
+    im.style.display = 'none';
+  }
+}
+// na het kiezen van een andere taal (of als de letter binnen is): alles opnieuw klaarzetten
+function taalOpnieuw(){ bordKnoppen(); }
+window.addEventListener('taalveranderd', taalOpnieuw);
+
+// ---- (v1.3) de taalkeuze rechtsboven: Arjens wereldbol (Images\talen.png). Tik erop: de vier talen klappen onder elkaar uit,
+// elk met een vlaggetje (uit hetzelfde plaatje) en de naam van de taal in de taal zelf. De gekozen taal licht goud op.
+const TAAL_VLAG = { nl: 'taal_nl', en: 'taal_en', de: 'taal_de', fr: 'taal_fr' };
+function bouwTaalLijst(){
+  const l = document.getElementById('taalLijst'); l.innerHTML = '';
+  Object.keys(TALEN).forEach((k, i) => {
+    const b = document.createElement('button'); b.className = 'taalRij' + (k === TAAL ? ' aan' : ''); b.setAttribute('role', 'menuitem'); b.lang = k;
+    b.style.transitionDelay = (i*0.05) + 's';
+    b.innerHTML = `<img alt="" src="plaatjes/opening/${TAAL_VLAG[k]}.webp"><span>${TALEN[k]}</span>`;
+    b.onclick = e => { e.stopPropagation(); if(k !== TAAL){ zetTaal(k); } houtKlik(); taalDicht(); };
+    l.appendChild(b);
+  });
+}
+function taalDicht(){ const k = document.getElementById('taalKeuze'); if(!k) return; k.classList.remove('open'); document.getElementById('taalKnop').setAttribute('aria-expanded', 'false'); }
+document.getElementById('taalKnop').onclick = e => {
+  e.stopPropagation(); const k = document.getElementById('taalKeuze'), open = !k.classList.contains('open');
+  if(open) bouwTaalLijst();
+  k.classList.toggle('open', open); document.getElementById('taalKnop').setAttribute('aria-expanded', open ? 'true' : 'false'); houtKlik();
+};
+window.addEventListener('keydown', e => { if(e.key === 'Escape') taalDicht(); });
+// alleen op het beginscherm (met de wegwijzer), niet in de molen, het huisje of op de landkaart
+let taalWasZichtbaar = false;
+function taalZicht(t){
+  const zien = t > T_WW + 1.2 && !menuKeuze;
+  if(zien !== taalWasZichtbaar){ taalWasZichtbaar = zien; document.getElementById('taalKeuze').classList.toggle('zichtbaar', zien); if(!zien) taalDicht(); }
 }
 // de plek waar je naar wijst, licht op
 function menuGlans(t){
@@ -1351,6 +1458,7 @@ doek.addEventListener('click', e => {
   if(inHuis()){ huisKlik(huisOnder(px, py), t, px, py); return; }
   if(inBoek()){ if(veegde){ veegde = false; return; } boekKlik(...boekPunt(px, py), t); return; }
   if(inPlek()){ plekKlik(plekOnder(px, py), t); return; }
+  taalDicht();   // (v1.3) ergens anders tikken = talenlijstje dicht
   if(opGrot(px, py, t)){ beerGeluid(); return; }   // (v0.75) de beer in de grot
   if(birdyGeraakt(px, py, t)){ birdySchrikt(t); return; }   // (v0.81) Birdy achter de boom schrikt
   if(OPTIES.geluid && opWaterval(px, py, t)){ watervalStart(); return; }   // (v0.89) het geruis van de waterval
@@ -1361,7 +1469,7 @@ doek.addEventListener('click', e => {
   if(MENU.some(m => m.id === id && opWijzer(px, py, m, t))) houtKlik();   // (v0.85) houten klikje bij de bordjes van de wegwijzer
   menuWijs = id; menuKeuze = id; keuzeTijd = t;
   if(id === 'opties') molenBuitenGeluid();   // (v0.88)
-  document.getElementById('kaartTekst').innerHTML = MENU.find(x => x.id === id).kaart;
+  document.getElementById('kaartTekst').innerHTML = T(MENU.find(x => x.id === id).kaart);
 });
 document.getElementById('terug').onclick = () => { document.getElementById('kaart').classList.remove('zichtbaar'); menuUit = (performance.now() - start)/1000; };
 
@@ -1430,7 +1538,7 @@ function kamerKlik(id, t){
   if(id === 'muis'){ muisTik(t); return; }   // (v0.70) het muisje rent weg
   if(id === 'spin'){ spinTik(t); return; }   // (v0.73) het spinnetje schrikt en schiet omhoog
   if(id === 'geluid'){ OPTIES.geluid = !OPTIES.geluid; belSchud = t; if(OPTIES.geluid){ belGeluid(); natuurStart(); } }   // (v0.85) geen melding meer
-  if(id === 'muziek'){ OPTIES.muziek = !OPTIES.muziek; if(OPTIES.muziek){ doosSpeelt = t; doosGeluid(); toonMelding('🎵 Muziek', 'Er zit nog geen muziek in het spel. Daar wordt later aan gewerkt.'); } }   // (v0.80)
+  if(id === 'muziek'){ OPTIES.muziek = !OPTIES.muziek; if(OPTIES.muziek){ doosSpeelt = t; doosGeluid(); toonMelding(T('🎵 Muziek'), T('Er zit nog geen muziek in het spel. Daar wordt later aan gewerkt.')); } }   // (v0.80)
   if(id === 'toeg'){ document.getElementById('optLandkaart').checked = OPTIES.landkaart; document.getElementById('optContrast').checked = OPTIES.contrast;
     document.getElementById('optVeld').checked = OPTIES.veld; document.getElementById('optAanwijs').checked = OPTIES.aanwijs;
     document.getElementById('optKnoppen').checked = OPTIES.groteKnoppen;
@@ -1452,10 +1560,10 @@ const vol = document.getElementById('volume');
 vol.style.opacity = '0';   // (v0.35) onzichtbaar: het vilten balkje wordt getekend
 const VOLUME_BALK = [255, 728, 270, 46];   // midden x, midden y, breedte, hoogte (podium)
 function optieBeeld(d){
-  if(d.id === 'geluid') return OPTIES.geluid ? IMG.okGA : IMG.okGU;
-  if(d.id === 'muziek') return OPTIES.muziek ? IMG.okMA : IMG.okMU;
-  if(d.id === 'deur') return IMG.okBuiten;   // (v0.84)
-  return IMG.okT;
+  if(d.id === 'geluid') return OPTIES.geluid ? TB('okGA') : TB('okGU');
+  if(d.id === 'muziek') return OPTIES.muziek ? TB('okMA') : TB('okMU');
+  if(d.id === 'deur') return TB('okBuiten');   // (v0.84)
+  return TB('okT');
 }
 function optieMaat(d){   // breedte en hoogte van de knop op het podium
   const im = optieBeeld(d), r = im.naturalWidth ? im.naturalHeight/im.naturalWidth : 0.245;
@@ -1540,7 +1648,7 @@ function huisSpotBeelden(){
     huisSpots[d.id] = { c, x: x0 - m, y: y0 - m }; }
   return huisSpots;
 }
-function huisKnopMaat(d){ const im = IMG[d.beeld], r = im.naturalWidth ? im.naturalHeight/im.naturalWidth : 0.245, w = (d.breed || 250)*(hc() ? 1.2 : 1); return [w, w*r]; }
+function huisKnopMaat(d){ const im = TB(d.beeld), r = im.naturalWidth ? im.naturalHeight/im.naturalWidth : 0.245, w = (d.breed || 250)*(hc() ? 1.2 : 1); return [w, w*r]; }
 function huisAlpha(t){ if(huisIn === null) return 0; if(huisUit !== null) return 1 - glad((t - huisUit)/0.5); return glad((t - huisIn)/0.55); }
 function inHuis(){ const t = (performance.now() - start)/1000; return huisIn !== null && huisUit === null && t - huisIn > 0.5 && naarEditor === null; }
 function mijnZoom(t){ if(mijnT === null) return 0; if(mijnUit !== null){ const z = 1 - glad((t - mijnUit)/0.6); if(z <= 0){ mijnT = null; mijnUit = null; } return Math.max(0, z); } return glad((t - mijnT)/0.7); }
@@ -1594,7 +1702,7 @@ function levelSchets(l){   // het level als potloodtekening (één keer per vers
 function mijnKnopMaat(im){ const w = 112; return [w, w*(im.naturalWidth ? im.naturalHeight/im.naturalWidth : 0.3)]; }
 // (v0.50) de knop 'Stuur je level in' hangt gecentreerd onder Speel en Verder bouwen; iets breder, want de tekst is langer
 const STUUR_DY = 40;
-function mijnStuurMaat(){ const im = IMG.hkStuur, w = 150; return [w, w*(im.naturalWidth ? im.naturalHeight/im.naturalWidth : 0.25)]; }
+function mijnStuurMaat(){ const im = TB('hkStuur'), w = 150; return [w, w*(im.naturalWidth ? im.naturalHeight/im.naturalWidth : 0.25)]; }
 function mijnZichtbaar(){ return MIJN.slice(mijnBlad*MIJN_PER, mijnBlad*MIJN_PER + MIJN_PER); }
 function mijnKnopOnder(wx, wy){
   const n = Math.ceil(MIJN.length/MIJN_PER);
@@ -1602,7 +1710,7 @@ function mijnKnopOnder(wx, wy){
   if(mijnBlad < n - 1 && Math.hypot(wx - 1240, wy - MIJN_Y) < 30) return { soort: 'volgende' };
   const by = MIJN_Y + VEL_H/2 + 70;
   mijnZichtbaar().forEach((l, i) => { const x = MIJN_X[i];
-    for(const [soort, dx, im] of [['speel', -60, IMG.hkSpeel], ['bouw', 60, IMG.hkBouw]]){ const [w, h] = mijnKnopMaat(im);
+    for(const [soort, dx, im] of [['speel', -60, TB('hkSpeel')], ['bouw', 60, TB('hkBouw')]]){ const [w, h] = mijnKnopMaat(im);
       if(Math.abs(wx - (x + dx)) < w/2 && Math.abs(wy - by) < h/2) mijnKnopOnder.raak = { soort, l }; }
     const [sw, sh] = mijnStuurMaat(); if(Math.abs(wx - x) < sw/2 && Math.abs(wy - (by + STUUR_DY)) < sh/2) mijnKnopOnder.raak = { soort: 'stuur', l };
     if(!mijnKnopOnder.raak && Math.abs(wx - x) < VEL_B/2 + 10 && wy > MIJN_Y - VEL_H/2 - 10 && wy < MIJN_Y + VEL_H/2 + 42) mijnKnopOnder.raak = { soort: 'bouw', l }; });   // (v0.53) tik op het velletje = verder bouwen
@@ -1679,12 +1787,12 @@ function ingestuurdLijst(){ if(!ingestuurdGeheugen){ try{ ingestuurdGeheugen = J
 function isIngestuurd(l){ return ingestuurdLijst()[l.nummer] === levelAfdruk(l); }
 function onthoudIngestuurd(l){ const t = ingestuurdLijst(); t[l.nummer] = levelAfdruk(l); try{ localStorage.setItem(INGESTUURD_SLEUTEL, JSON.stringify(t)); }catch(e){} }
 function openStuur(l){ stuurVoor = l; const v = document.getElementById('stuurVraag');
-  document.getElementById('stuurLevel').textContent = '\u2018' + (l.naam || ('Level ' + l.nummer)) + '\u2019';
+  document.getElementById('stuurLevel').textContent = '\u2018' + (l.naam || T('Level {nr}', { nr: l.nummer })) + '\u2019';
   let oud = ''; try{ oud = localStorage.getItem('oelieboelie_bijnaam') || ''; }catch(e){}
   document.getElementById('stuurNaam').value = oud;
   document.getElementById('stuurVink').checked = false; document.getElementById('stuurOk').disabled = true;
   const m = document.getElementById('stuurMelding'); m.style.display = 'none'; m.textContent = ''; m.style.color = '#1d7a50';
-  if(isIngestuurd(l)){ m.textContent = 'Dit level heb je al ingestuurd. Heb je het verbeterd? Dan verdwijnt de stempel vanzelf en kun je de nieuwe versie sturen.'; m.style.color = '#7a3d12'; m.style.display = 'block'; }
+  if(isIngestuurd(l)){ m.textContent = T('Dit level heb je al ingestuurd. Heb je het verbeterd? Dan verdwijnt de stempel vanzelf en kun je de nieuwe versie sturen.'); m.style.color = '#7a3d12'; m.style.display = 'block'; }
   v.classList.add('zichtbaar'); }
 function sluitStuur(){ stuurVoor = null; const v = document.getElementById('stuurVraag'); if(v){ v.classList.remove('zichtbaar'); document.getElementById('stuurNaam').blur(); } }
 let stuurBezig = false;
@@ -1692,13 +1800,13 @@ async function stuurVerstuur(){ if(!stuurVoor || stuurBezig || !document.getElem
   const bijnaam = document.getElementById('stuurNaam').value.trim(), l = stuurVoor, ok = document.getElementById('stuurOk');
   try{ localStorage.setItem('oelieboelie_bijnaam', bijnaam); }catch(e){}
   const m = document.getElementById('stuurMelding'); m.style.color = '#1d7a50';
-  m.textContent = 'Bezig met versturen…'; m.style.display = 'block'; stuurBezig = true; ok.disabled = true;
+  m.textContent = T('Bezig met versturen…'); m.style.display = 'block'; stuurBezig = true; ok.disabled = true;
   try{ await naarBrievenbus(l, bijnaam); onthoudIngestuurd(l);
-    m.textContent = 'Verstuurd! Arjen gaat je level bekijken. Dank je wel!';
+    m.textContent = T('Verstuurd! Arjen gaat je level bekijken. Dank je wel!');
     if(OPTIES.geluid){ toon(659, 0, 0.2, 0.08); toon(880, 0.1, 0.2, 0.08); toon(1319, 0.2, 0.4, 0.08); }
     setTimeout(() => { if(stuurVoor === l) sluitStuur(); }, 2600); }
   catch(e){ console.warn(e); m.style.color = '#b0342c';
-    m.textContent = e.message === 'te groot' ? 'Dit level is te groot om te versturen.' : 'Het versturen lukte niet. Ben je met internet verbonden? Probeer het straks nog eens.';
+    m.textContent = e.message === 'te groot' ? T('Dit level is te groot om te versturen.') : T('Het versturen lukte niet. Ben je met internet verbonden? Probeer het straks nog eens.');
     ok.disabled = false; }
   stuurBezig = false; }
 document.getElementById('stuurNee').onclick = sluitStuur;
@@ -1712,7 +1820,7 @@ function tekenStempel(x, y){
   ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-60, -17, 120, 34, 7); ctx.stroke();
   ctx.lineWidth = 1.2; ctx.beginPath(); ctx.roundRect(-55, -12, 110, 24, 4); ctx.stroke();
   ctx.font = '800 16px "Trebuchet MS", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('INGESTUURD', 0, 1); ctx.restore();
+  ctx.fillText(T('INGESTUURD'), 0, 1); ctx.restore();
 }
 function tekenMijn(t, al){
   const by = MIJN_Y + VEL_H/2 + 70;
@@ -1727,15 +1835,15 @@ function tekenMijn(t, al){
     ctx.fillStyle = '#5a3a1a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     let fs = 22; ctx.font = `700 ${fs}px "Trebuchet MS", system-ui, sans-serif`;
     while(ctx.measureText(l.naam || '').width > VEL_B && fs > 12){ fs--; ctx.font = `700 ${fs}px "Trebuchet MS", system-ui, sans-serif`; }
-    ctx.fillText(l.naam || ('Level ' + l.nummer), 0, VEL_H/2 + 22);
+    ctx.fillText(l.naam || T('Level {nr}', { nr: l.nummer }), 0, VEL_H/2 + 22);
     if(isIngestuurd(l)) tekenStempel(VEL_B/2 - 52, -VEL_H/2 + 26);   // (v0.56)
     ctx.restore();
-    for(const [dx, im, mag] of [[-60, IMG.hkSpeel, !!(l.potlood && l.toverwolk)], [60, IMG.hkBouw, true]]){ const [w, h] = mijnKnopMaat(im);
+    for(const [dx, im, mag] of [[-60, TB('hkSpeel'), !!(l.potlood && l.toverwolk)], [60, TB('hkBouw'), true]]){ const [w, h] = mijnKnopMaat(im);
       ctx.save(); ctx.globalAlpha *= al*(mag ? 1 : 0.4); ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
       ctx.drawImage(im, x + dx - w/2, by - h/2, w, h); ctx.restore(); }
     { const [w, h] = mijnStuurMaat(), mag = !!(l.potlood && l.toverwolk);   // (v0.50) Stuur je level in
       ctx.save(); ctx.globalAlpha *= al*(mag ? 1 : 0.4); ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
-      ctx.drawImage(IMG.hkStuur, x - w/2, by + STUUR_DY - h/2, w, h); ctx.restore(); }
+      ctx.drawImage(TB('hkStuur'), x - w/2, by + STUUR_DY - h/2, w, h); ctx.restore(); }
   });
   const n = Math.ceil(MIJN.length/MIJN_PER);
   for(const [x, d, zicht] of [[335, -1, mijnBlad > 0], [1240, 1, mijnBlad < n - 1]]){ if(!zicht) continue;
@@ -1797,21 +1905,21 @@ function huis(t){
   for(const d of HUIS) if(d.label){ const [w, h] = huisKnopMaat(d), [x, y] = d.label, op = huisWijs === d.id;
     ctx.save(); ctx.shadowColor = op ? 'rgba(255,215,120,0.95)' : 'rgba(0,0,0,0.35)'; ctx.shadowBlur = op ? 22 : 8; ctx.shadowOffsetY = op ? 0 : 3;
     if(op){ ctx.translate(x, y); ctx.scale(1.04, 1.04); ctx.translate(-x, -y); }
-    ctx.drawImage(IMG[d.beeld], x - w/2, y - h/2, w, h); ctx.restore(); }
+    ctx.drawImage(TB(d.beeld), x - w/2, y - h/2, w, h); ctx.restore(); }
   ctx.restore();
   // Mijn levels: ingezoomd op de muur (nog geen eigen levels: het bordje 'Maak eerst een level aan de werktafel')
   if(mz > 0.6 && MIJN.length) tekenMijn(t, (mz - 0.6)/0.4);
-  else if(mz > 0.6){ const al = (mz - 0.6)/0.4, w = 760*(hc() ? 1.15 : 1), h = w*IMG.hkEerst.naturalHeight/Math.max(1, IMG.hkEerst.naturalWidth);
+  else if(mz > 0.6){ const al = (mz - 0.6)/0.4, w = 760*(hc() ? 1.15 : 1), h = w*TB('hkEerst').naturalHeight/Math.max(1, TB('hkEerst').naturalWidth);
     ctx.save(); ctx.globalAlpha *= al; ctx.translate(787, 300); ctx.rotate(-0.03); ctx.scale(0.62 + 0.38*al, 0.62 + 0.38*al);   // binnen de ingezoomde muur
     ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-    ctx.drawImage(IMG.hkEerst, -w/2/1.65, -h/2/1.65, w/1.65, h/1.65); ctx.restore(); }
+    ctx.drawImage(TB('hkEerst'), -w/2/1.65, -h/2/1.65, w/1.65, h/1.65); ctx.restore(); }
   // briefje op het prikbord
   const pd = t - prikT;
   if(pd < 3){ const al = Math.min(1, pd*5, (3 - pd)*2); ctx.save(); ctx.globalAlpha = a*al; ctx.translate(178, 245); ctx.rotate(-0.04);
     ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; ctx.fillStyle = '#fff6d8'; ctx.fillRect(-100, -62, 200, 124); ctx.shadowColor = 'transparent';
     ctx.fillStyle = '#e0587a'; ctx.beginPath(); ctx.arc(0, -52, 7, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#7a3d12'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 20px "Trebuchet MS", system-ui, sans-serif';
-    ctx.fillText('Binnenkort:', 0, -18); ctx.font = '600 17px "Trebuchet MS", system-ui, sans-serif'; ctx.fillText('levels die anderen', 0, 10); ctx.fillText('gemaakt hebben!', 0, 32); ctx.restore(); }
+    ctx.fillText(T('Binnenkort:'), 0, -18); ctx.font = '600 17px "Trebuchet MS", system-ui, sans-serif'; ctx.fillText(T('levels die anderen'), 0, 10); ctx.fillText(T('gemaakt hebben!'), 0, 32); ctx.restore(); }
   // naar de editor: de blauwdruk vult het beeld
   if(naarEditor !== null){ const p = glad((t - naarEditor)/0.85); ctx.fillStyle = `rgba(70,130,220,${p})`;
     ctx.fillRect(-ox/schaal - 2, -oy/schaal - 2, innerWidth/schaal + 4, innerHeight/schaal + 4); }
@@ -2164,8 +2272,8 @@ const kruimels = [];
 function gumZichtbaar(){ return BOEKEN.some(b => b.naam) || wisAnim !== null; }
 function openWis(i){
   wisVoor = i; plekWijs = null; sluitLvl(); boekKeuze = null; const n = BOEKEN[i].naam;   // (v0.66) Arjens tekst bij het kruisje op de vlag
-  document.getElementById('wisTitel').textContent = 'Weet je zeker dat je deze naam wilt verwijderen?';
-  document.getElementById('wisTekst').textContent = 'Alles wat ' + n + ' heeft gehaald, is dan ook weg.';
+  document.getElementById('wisTitel').textContent = T('Weet je zeker dat je deze naam wilt verwijderen?');
+  document.getElementById('wisTekst').textContent = T('Alles wat {naam} heeft gehaald, is dan ook weg.', { naam: n });
   document.getElementById('wisVraag').classList.add('zichtbaar');
 }
 function sluitWis(){ wisVoor = null; houdStart = null; const v = document.getElementById('wisVraag'); if(v) v.classList.remove('zichtbaar'); }
@@ -2204,7 +2312,7 @@ function tekenGum(t){
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gumPos[0], gumPos[1], 90, 0, Math.PI*2); ctx.fill(); ctx.restore(); }
   if(gumActief !== null){   // vraagje onder de zwevende gum
     ctx.save(); ctx.font = '700 24px "Trebuchet MS", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const tk = 'Welk boek wil je leeg maken?', tw = ctx.measureText(tk).width;
+    const tk = T('Welk boek wil je leeg maken?'), tw = ctx.measureText(tk).width;
     ctx.fillStyle = 'rgba(255,248,230,0.92)'; ctx.beginPath(); ctx.roundRect(860 - tw/2 - 16, 270, tw + 32, 40, 14); ctx.fill();
     ctx.fillStyle = '#7a3d12'; ctx.fillText(tk, 860, 291); ctx.restore(); }
 }
@@ -2239,7 +2347,7 @@ function tekenNaam(i, x, y, s){
   if(naam){ let f = 34; ctx.font = `700 ${f}px "Trebuchet MS", system-ui, sans-serif`;
     while(ctx.measureText(naam).width > 170 && f > 16){ f -= 1; ctx.font = `700 ${f}px "Trebuchet MS", system-ui, sans-serif`; }
     ctx.font = `700 ${f*s}px "Trebuchet MS", system-ui, sans-serif`; ctx.fillStyle = '#5a2e10'; ctx.fillText(naam, cx, cy + 2*s); }
-  else { ctx.font = `700 ${26*s}px "Trebuchet MS", system-ui, sans-serif`; ctx.fillStyle = 'rgba(90,46,16,0.42)'; ctx.fillText('+ nieuw', cx, cy + 2*s); }
+  else { ctx.font = `700 ${26*s}px "Trebuchet MS", system-ui, sans-serif`; ctx.fillStyle = 'rgba(90,46,16,0.42)'; ctx.fillText(T('+ nieuw'), cx, cy + 2*s); }
   ctx.restore();
 }
 
@@ -2360,7 +2468,7 @@ function tekenBord(n, soort, t, wijs){
   // tekst op het vilten lapje (nooit gespiegeld)
   const [x0, y0, x1, y1] = v.f.vilt.map(q => q*v.s), bw = (x1 - x0)*0.92, bh = (y1 - y0)*0.9;
   ctx.translate(v.r*(x0 + x1)/2, -v.h/2 + (y0 + y1)/2);
-  const tekst = soort === 'verder' ? v.b.naam : v.b.tekst, sub = soort === 'verder' ? v.b.sub : '';
+  const tekst = T(soort === 'verder' ? v.b.naam : v.b.tekst), sub = T(soort === 'verder' ? v.b.sub : '');
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = wijs ? '#5a2a08' : '#7a3d12';
   let fs = Math.min(bh*(sub ? 0.5 : 0.62), 30*(v.b.maat || 1)); const pas = () => { ctx.font = `700 ${fs}px "Trebuchet MS", system-ui, sans-serif`; return ctx.measureText(tekst).width <= bw; };
   while(!pas() && fs > 9) fs -= 0.5;
@@ -2553,7 +2661,7 @@ function tekenVlag(f, t, n){   // (v0.97) één zeepbel, met de naam erop
   if(ik){
     const tk = document.getElementById('vlagInvoer').value;
     if(tk){ past(tk, bh*0.62); ctx.fillStyle = '#5a2e10'; ctx.fillText(tk, lx, ly); }
-    else { past('typ je naam', bh*0.42); ctx.fillStyle = 'rgba(90,46,16,0.45)'; ctx.fillText('typ je naam', lx, ly); }
+    else { past(T('typ je naam'), bh*0.42); ctx.fillStyle = 'rgba(90,46,16,0.45)'; ctx.fillText(T('typ je naam'), lx, ly); }
     if(Math.floor(t*2.2) % 2 === 0){   // knipperend streepje
       ctx.font = lettertje(bh*0.62); const tw = tk ? Math.min(ctx.measureText(tk).width, bw) : 0;
       ctx.shadowColor = 'transparent'; ctx.fillStyle = '#1f9e9a'; ctx.fillRect(tk ? lx + tw/2 + 2 : lx - bw*0.5, ly - bh*0.3, 2.5, bh*0.6); }
@@ -2566,7 +2674,7 @@ function tekenVlag(f, t, n){   // (v0.97) één zeepbel, met de naam erop
       ctx.drawImage(im, x - kr2*1.08, y - kr2*1.08, kr2*2.16, kr2*2.16); ctx.restore();
       ctx.strokeStyle = op ? '#c0284a' : '#c0392b'; ctx.lineWidth = 3; ctx.lineCap = 'round'; const q = kr2*0.38;
       ctx.beginPath(); ctx.moveTo(x - q, y - q); ctx.lineTo(x + q, y + q); ctx.moveTo(x + q, y - q); ctx.lineTo(x - q, y + q); ctx.stroke(); }
-  } else { past('+ nieuw', bh*0.5); ctx.fillStyle = wijs ? 'rgba(90,46,16,0.85)' : 'rgba(90,46,16,0.65)'; ctx.fillText('+ nieuw', lx, ly); }
+  } else { past(T('+ nieuw'), bh*0.5); ctx.fillStyle = wijs ? 'rgba(90,46,16,0.85)' : 'rgba(90,46,16,0.65)'; ctx.fillText(T('+ nieuw'), lx, ly); }
   ctx.restore();
 }
 // het bordje 'Vul je naam in op een vlaggetje...': een houten pijl die naar de vlaggen wijst
@@ -2585,7 +2693,7 @@ function tekenNaamBord(V, t){
   ctx.save(); if(rechts) ctx.scale(-1, 1); ctx.drawImage(im, f.x, 0, f.w, f.h, 0, -h/2, w, h); ctx.restore(); ctx.shadowColor = 'transparent';
   const [x0, y0, x1, y1] = f.vilt.map(q => q*s), bw = (x1 - x0)*0.9, bh = (y1 - y0)*0.86, cx = (rechts ? -1 : 1)*(x0 + x1)/2, cy = -h/2 + (y0 + y1)/2;
   // tekst over regels verdelen, zo groot mogelijk
-  const woorden = NAAMBORD_TEKST.split(' '); let fs = 24, regels = [];
+  const woorden = T(NAAMBORD_TEKST).split(' '); let fs = 24, regels = [];
   for(; fs >= 9; fs -= 0.5){ ctx.font = lettertje(fs); regels = []; let r = '';
     for(const wd of woorden){ const p = r ? r + ' ' + wd : wd; if(ctx.measureText(p).width <= bw) r = p; else { regels.push(r); r = wd; } } regels.push(r);
     if(regels.length*fs*1.15 <= bh && regels.every(x => ctx.measureText(x).width <= bw)) break; }
@@ -2835,11 +2943,11 @@ function toonLvl(nr){
   pl.onerror = () => { pl.onerror = null; pl.src = LEVEL_ACHTERGROND[nr] || ''; };
   pl.onload = () => { if(lvlNu === nr) plaatsLvl(nr); };   // (v0.58) pas als het plaatje er is, weten we hoe hoog het kaartje wordt
   pl.src = inMist ? mistPlaatje() : 'plaatjes/levels/level' + nr + '.webp?v=' + (L && L.stempel || 0);   // (v0.90) nieuw plaatje als het level veranderd is
-  document.getElementById('lvlNr').textContent = 'Level ' + nr;
-  document.getElementById('lvlNaam').textContent = st === 'toekomst' ? '???' : L.naam;
-  document.getElementById('lvlMaker').textContent = st !== 'toekomst' && L.maker ? 'door ' + L.maker : '';   // (v0.56)
-  document.getElementById('lvlStand').textContent = st === 'gehaald' ? '★ gehaald' : st === 'volgende' ? 'Dit is je volgende level!'
-    : st === 'half' ? 'Overgeslagen met je toverkrijtje. Haal hem alsnog, dan krijg je je krijtje terug!' : 'Haal eerst de levels hiervoor';
+  document.getElementById('lvlNr').textContent = T('Level {nr}', { nr });
+  document.getElementById('lvlNaam').textContent = st === 'toekomst' ? '???' : T(L.naam);
+  document.getElementById('lvlMaker').textContent = st !== 'toekomst' && L.maker ? T('door {maker}', { maker: L.maker }) : '';   // (v0.56)
+  document.getElementById('lvlStand').textContent = st === 'gehaald' ? T('★ gehaald') : st === 'volgende' ? T('Dit is je volgende level!')
+    : st === 'half' ? T('Overgeslagen met je toverkrijtje. Haal hem alsnog, dan krijg je je krijtje terug!') : T('Haal eerst de levels hiervoor');
   k.classList.toggle('toekomst', st === 'toekomst'); k.classList.remove('vraag');
   plaatsLvl(nr);
   k.classList.add('zichtbaar');
@@ -2924,17 +3032,22 @@ document.getElementById('lvlSpeel').onclick = () => {
   if(!OPTIES.geluid){ setTimeout(ga, 250); return; }
   // (v0.96) een stemmetje (willekeurig begin1 t/m begin7, nooit twee keer achter elkaar hetzelfde); pas als het
   // uitgeklonken is naar het spel, anders kapt de browser het af. Vangnet: na 3 seconden toch door.
-  let i = Math.floor(Math.random()*BEGIN_AANTAL), vorige = -1;
-  try{ vorige = +sessionStorage.getItem('oelieBegin'); }catch(e){}
-  if(i === vorige) i = (i + 1 + Math.floor(Math.random()*(BEGIN_AANTAL - 1))) % BEGIN_AANTAL;
-  try{ sessionStorage.setItem('oelieBegin', i); }catch(e){}
-  const a = new Audio('geluiden/begin' + (i + 1) + '.mp3'); a.volume = 0.9;
+  // (v1.4) in een andere taal dan Nederlands: een geitengeluidje (geit1 t/m geit6) in plaats van een Nederlands zinnetje
+  const nl = TAAL === 'nl', aantal = nl ? BEGIN_AANTAL : GEIT_AANTAL, sleutel = nl ? 'oelieBegin' : 'oelieGeit';
+  let i = Math.floor(Math.random()*aantal), vorige = -1;
+  try{ vorige = +sessionStorage.getItem(sleutel); }catch(e){}
+  if(i === vorige) i = (i + 1 + Math.floor(Math.random()*(aantal - 1))) % aantal;
+  try{ sessionStorage.setItem(sleutel, i); }catch(e){}
+  const a = new Audio('geluiden/' + (nl ? 'begin' : 'geit') + (i + 1) + '.mp3'); a.volume = 0.9;
   a.addEventListener('ended', ga); a.addEventListener('error', ga); setTimeout(ga, 3000);
   a.play().catch(ga);
 };
 // (v0.96) BEGINGELUIDJES bij Speel: Sounds\begin1-7.mp3, stilte voor en na eraf geknipt, even hard gemaakt,
 // mono 64 kbit/s (geluiden/begin1-7.mp3). Hoort bij 'Geluid'.
 const BEGIN_AANTAL = 7; let lvlWeg = false;
+// (v1.4) GEITENGELUIDJES bij Speel in het Engels, Duits en Frans: Sounds\geit.mp3 in zes stukjes geknipt (het laatste,
+// afgebroken stukje niet), even hard als de begingeluidjes (±-17,5 LUFS), mono 64 kbit/s (geluiden/geit1-6.mp3).
+const GEIT_AANTAL = 6;
 window.addEventListener('pageshow', () => { lvlWeg = false; });   // terug met de terugknop van de browser: Speel werkt weer
 // =====================================================================
 // (v0.29) DE JOKER: HET TOVERKRIJTJE (Images\toverkrijtje.png)
@@ -3195,6 +3308,7 @@ function teken(nu){
     ctx.restore();
   }
   wegwijzer(t);
+  taalZicht(t);   // (v1.3) de wereldbol rechtsboven
   if(!hc()){ pluisje(t); vlinder(t, 'voor'); }
   menuGlans(t);
   // tover-flits bij het veranderen in Balloony
@@ -3249,6 +3363,7 @@ function verwerkUitkomst(){
   bewaarBoeken(); return uit;
 }
 const DIEP = location.search.length > 1;   // rechtstreeks naar het boek of het huisje: dan ook die plaatjes eerst
+vertaalPagina(); bordKnoppen();   // (v1.1) vaste teksten en de bordjes van Hooky en Fungy in de gekozen taal
 Promise.all([laadLevels(), laadKaartPlekken(), startLaden(golf1()), DIEP ? startLaden(golf2()) : null]).then(() => {
   if(!DIEP) startLaden(golf2());
   start = performance.now();

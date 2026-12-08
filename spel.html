@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.52</title>
+<title>Oelieboelie v2.54</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -268,42 +268,43 @@
 </div>
 <div id="snelTip" role="status" aria-live="polite"><div class="ballon"></div></div>
 
+<script src="talen.js"></script>
 <script>
 // =====================================================================
 // ALLE TEKSTEN VAN HET SPEL STAAN HIER BIJ ELKAAR (handig voor vertalen)
 // =====================================================================
-const TEKST = {
+const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v2.52 · Treden van Buildy houden niemand meer tegen: je loopt, bouwt, kaatst en vliegt erdoorheen',
-  uitlegTeller: { getekend: 'Getekend', wolk: nodig => `In de toverwolk · nodig: ${nodig}`, af: 'Af' },
-  draaiScherm: 'Draai je scherm een kwartslag',
-  gum: 'Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)',
-  gumNogEens: 'Nog een keer op de gum drukken om alles uit te gummen',
-  levelnaam: (nr, naam, maker) => `Level ${nr} · ${naam}` + (maker ? ` · door ${maker}` : ''),
-  doorMaker: maker => `door ${maker}`,
+  versie: 'v2.54 · Engelse stemmen voor Balloony, Bomby en Hooky (in het Engels, Duits en Frans)',
+  uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
+  draaiScherm: T('Draai je scherm een kwartslag'),
+  gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
+  gumNogEens: T('Nog een keer op de gum drukken om alles uit te gummen'),
+  levelnaam: (nr, naam, maker) => T('Level {nr}', { nr }) + ' · ' + T(naam) + (maker ? ' · ' + T('door {maker}', { maker }) : ''),
+  doorMaker: maker => T('door {maker}', { maker }),
   teller: (getekend, totaal, binnen, nodig, af) =>
-    `Getekend: ${getekend} / ${totaal}   ·   In de toverwolk: ${binnen} (nodig: ${nodig})   ·   Af: ${af}`,
+    T('Getekend: {getekend} / {totaal}   ·   In de toverwolk: {binnen} (nodig: {nodig})   ·   Af: {af}', { getekend, totaal, binnen, nodig, af }),
   typen: { buildy: 'Buildy', fungy: 'Fungy', balloony: 'Balloony', bomby: 'Bomby', rocky: 'Rocky', roby: 'Roby', hooky: 'Hooky', birdy: 'Birdy' },
-  krak: 'KRAK!',
-  bzzt: 'BZZT!',
-  robyNiet: 'Hier kan Roby niet boren',
-  geheimNaam: '???', geheimUitleg: 'Wie zou dit zijn? Je ontmoet hem later!',
-  pauze: 'Pauze', verder: 'Verder', opnieuw: 'Opnieuw', laden: 'Level laden…',
-  snelheid: n => `Snelheid x${n}`,
-  snelTip: 'Mogen de oelieboelies wat meer opschieten? Ze kunnen sneller hoor!',
-  richtTip: 'Druk op een oelieboelie en houd vast. Schuif dan naar links of rechts: die kant gaat Buildy op!',   // (v2.40) tip in level 4   // (v1.86) tip bij de versnelknop in level 1
-  hulp: 'Kies een figuur en klik op een oelieboelie · klik op een bouwende Buildy om te stoppen · klik op de ballon van Balloony: zweven, kussen, knappen · klik op Fungy om te graven, en op zijn draad om hem op te laten springen · Bomby zet meteen een bom neer · Rocky eet zich door zachte grond en muren (klik om te stoppen) · tik net boven of onder Roby om omhoog of omlaag te boren (klik op een borende Roby om te stoppen) · Birdy: tik hem aan en dan een oelieboelie; heeft hij hem in zijn snavel, pak Birdy dan vast en trek om te gooien<br><kbd>1</kbd> Buildy · <kbd>2</kbd> Balloony · <kbd>3</kbd> Fungy · <kbd>4</kbd> Bomby · <kbd>5</kbd> Rocky · <kbd>6</kbd> Roby · <kbd>7</kbd> Hooky · <kbd>8</kbd> Birdy · <kbd>spatie</kbd> pauze · <kbd>R</kbd> opnieuw · <kbd>←</kbd><kbd>→</kbd> kijken',
-  gered: n => n === 1 ? '1 oelieboelie gered!' : `${n} oelieboelies gered!`,
-  nietGehaald: (n, nodig) => `Helaas… ${n} van de ${nodig} gered`,
-  uitslagRegel: (nodig, sec) => `Tijd: ${Math.floor(sec/60)}:${String(Math.floor(sec%60)).padStart(2,'0')}`,
-  volgendLevel: 'Volgend level',
-  komtNog: 'Komt later',
-  teHard: 'Hier is de grond te hard om in te graven',
-  steenBoven: 'Hier zit steen boven de draad: daar kan Fungy niet doorheen',
-  geladen: naam => `Level geladen: ${naam}`,
-  ladenMislukt: reden => `Laden lukte niet: ${reden}`,
-  geenLevel: 'dit is geen Oelieboelie-levelbestand',
-  oudeMaat: 'dit level is gemaakt met een oudere editor (andere maat)'
+  krak: T('KRAK!'),
+  bzzt: T('BZZT!'),
+  robyNiet: T('Hier kan Roby niet boren'),
+  geheimNaam: '???', geheimUitleg: T('Wie zou dit zijn? Je ontmoet hem later!'),
+  pauze: T('Pauze'), verder: T('Verder'), opnieuw: T('Opnieuw'), laden: T('Level laden…'),
+  snelheid: n => T('Snelheid x{n}', { n }),
+  snelTip: T('Mogen de oelieboelies wat meer opschieten? Ze kunnen sneller hoor!'),
+  richtTip: T('Druk op een oelieboelie en houd vast. Schuif dan naar links of rechts: die kant gaat Buildy op!'),   // (v2.40) tip in level 4   // (v1.86) tip bij de versnelknop in level 1
+  hulp: T('Kies een figuur en klik op een oelieboelie · klik op een bouwende Buildy om te stoppen · klik op de ballon van Balloony: zweven, kussen, knappen · klik op Fungy om te graven, en op zijn draad om hem op te laten springen · Bomby zet meteen een bom neer · Rocky eet zich door zachte grond en muren (klik om te stoppen) · tik net boven of onder Roby om omhoog of omlaag te boren (klik op een borende Roby om te stoppen) · Birdy: tik hem aan en dan een oelieboelie; heeft hij hem in zijn snavel, pak Birdy dan vast en trek om te gooien<br><kbd>1</kbd> Buildy · <kbd>2</kbd> Balloony · <kbd>3</kbd> Fungy · <kbd>4</kbd> Bomby · <kbd>5</kbd> Rocky · <kbd>6</kbd> Roby · <kbd>7</kbd> Hooky · <kbd>8</kbd> Birdy · <kbd>spatie</kbd> pauze · <kbd>R</kbd> opnieuw · <kbd>←</kbd><kbd>→</kbd> kijken'),
+  gered: n => n === 1 ? T('1 oelieboelie gered!') : T('{n} oelieboelies gered!', { n }),
+  nietGehaald: (n, nodig) => T('Helaas… {n} van de {nodig} gered', { n, nodig }),
+  uitslagRegel: (nodig, sec) => T('Tijd: {tijd}', { tijd: `${Math.floor(sec/60)}:${String(Math.floor(sec%60)).padStart(2,'0')}` }),
+  volgendLevel: T('Volgend level'),
+  komtNog: T('Komt later'),
+  teHard: T('Hier is de grond te hard om in te graven'),
+  steenBoven: T('Hier zit steen boven de draad: daar kan Fungy niet doorheen'),
+  geladen: naam => T('Level geladen: {naam}', { naam }),
+  ladenMislukt: reden => T('Laden lukte niet: {reden}', { reden }),
+  geenLevel: T('dit is geen Oelieboelie-levelbestand'),
+  oudeMaat: T('dit level is gemaakt met een oudere editor (andere maat)')
 };
 
 // =====================================================================
@@ -1652,6 +1653,9 @@ const GELUID_NAMEN = ['potlood','poof','buildykomt','buildylegt','fungykomt','fu
   'splut','splut2',
   'waterdrop'];   // (v2.49) een o valt in het water
     // (v2.37) te pletter na een val; (v2.38) geplet door plafond, kist of muur   // (v2.32) zes deuntjes   // (v2.29) Hooky; (v2.30) hookyspant2 bij het touw; (v2.31) nieuwe opnames van hookykomt en hookyspant   // (v2.0) Birdy   // (v1.69) Rocky erbij; (v1.70) zijn stem eruit, KRAK erbij; (v1.78) schok; (v1.81) Balloony
+// (v2.54) stemmen met echte woorden: in het Engels, Duits en Frans klinkt de Engelse opname (geluiden/naam_en.mp3).
+// Staat die er (nog) niet, dan klinkt de Nederlandse. buildykomt staat er alvast bij: Arjen spreekt 'Block!' nog in.
+const ENGELSE_STEMMEN = ['buildykomt', 'balloonykomt', 'balloonykussentje', 'bombykomt', 'hookykomt', 'hookyspant2', 'hookyspant3', 'hookyspant4'];
 const GELUID_MAX_TEGELIJK = 4;   // hetzelfde geluid hoogstens zo vaak tegelijk (anders wordt het een brij)
 const POTLOOD_VOLUMES = [1, 0.7, 0.45, 0.28, 0.15, 0.07];   // de eerste o hard, dan steeds zachter; vanaf de 7e stil
 const POOF_STEM_WACHT = 0.3;     // zo lang na de poof begint de stem van het nieuwe figuur
@@ -1670,8 +1674,11 @@ function geluidKlaarzetten(){
   if(GELUID.laden) return GELUID.laden;
   try { GELUID.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ GELUID.laden = Promise.resolve(); return GELUID.laden; }
   GELUID.uit = GELUID.ctx.createGain(); GELUID.uit.gain.value = 0.9; GELUID.uit.connect(GELUID.ctx.destination);
+  // (v2.54) in een andere taal dan Nederlands: de Engelse opname (naam_en.mp3) als die er is, anders gewoon de Nederlandse
+  const haal = n => fetch('geluiden/' + n + '.mp3').then(r => { if(!r.ok) throw new Error(n); return r.arrayBuffer(); });
+  const haalTaal = n => (TAAL !== 'nl' && ENGELSE_STEMMEN.includes(n)) ? fetch('geluiden/' + n + '_en.mp3').then(r => { if(!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => haal(n)) : haal(n);
   GELUID.laden = Promise.all(GELUID_NAMEN.map(n =>
-    fetch('geluiden/' + n + '.mp3').then(r => { if(!r.ok) throw new Error(n); return r.arrayBuffer(); })
+    haalTaal(n)
       .then(b => new Promise((ok, nee) => GELUID.ctx.decodeAudioData(b, ok, nee)))
       .then(buf => { GELUID.buffers[n] = buf; })
       .catch(() => {})));
@@ -1795,7 +1802,7 @@ const LUS_SOORTEN = {
   // (v2.32) Hooky de zanger: bij de kabelbaan elke keer een willekeurig deuntje (hookyspant2 t/m 7).
   // (v2.33) hersteld: in v2.32 was de regel 'soort: ...' per ongeluk in deze uitleg terechtgekomen, waardoor overal gekreund werd.
   hooky: { fasen: ['trekken', 'vasthouden'], stukken: ['hookyspant'], volume: 0.45,
-           stukkenPer: { trek: ['hookyspant'], kabel: ['hookyspant2', 'hookyspant3', 'hookyspant4', 'hookyspant5', 'hookyspant6', 'hookyspant7'] },
+           stukkenPer: { trek: ['hookyspant'], kabel: TAAL === 'nl' ? ['hookyspant2', 'hookyspant3', 'hookyspant4', 'hookyspant5', 'hookyspant6', 'hookyspant7'] : ['hookyspant2', 'hookyspant3', 'hookyspant4'] },   // (v2.54) Engels: alleen de drie Engelse
            soort: o => o.fase === 'vasthouden' ? 'kabel' : 'trek',
            eenmalig: s => s === 'kabel', vasteToon: s => s === 'kabel' }
 };
@@ -7066,7 +7073,7 @@ $('titel').textContent = TEKST.titel; $('versie').textContent = TEKST.versie;
 // Levelnummer en -naam op het titelbordje zetten. Is de naam te lang, dan wordt de letter
 // stapje voor stapje kleiner tot hij op het bordje past.
 function vulTitelbord(nr, naam, maker){
-  const regels = [[$('bordNummer'), 'Level ' + nr, 44, 210], [$('bordNaam'), naam || '', 52, 395],
+  const regels = [[$('bordNummer'), T('Level {nr}', { nr }), 44, 210], [$('bordNaam'), T(naam || ''), 52, 395],
     [$('bordMaker'), maker ? TEKST.doorMaker(maker) : '', 44, 600]];   // (v1.67) leeg als het level geen maker heeft
   for(const [el, tekst, max, breed] of regels){
     el.textContent = tekst; let s = max; el.style.fontSize = s + 'px';
@@ -7497,11 +7504,36 @@ const EIGEN = (() => { const q = new URLSearchParams(location.search); return !I
 // (v1.66) Terugknop tijdens het spelen. Waar hij heen gaat hangt af van hoe je in het level kwam:
 // uit het prentenboek → terug naar dat boek; uit Mijn levels → terug naar je muur; anders → de startpagina. In de editor geen knop.
 const TERUG = IN_EDITOR ? null
-  : UIT_BOEK ? { naar: 'index.html?boek=' + UIT_BOEK.boek + '&level=' + UIT_BOEK.level, tekst: 'Terug naar je boek' }
-  : EIGEN !== null ? { naar: 'index.html?plek=mijn', tekst: 'Terug naar je levels' }
-  : { naar: 'index.html', tekst: 'Terug naar de startpagina' };
+  : UIT_BOEK ? { naar: 'index.html?boek=' + UIT_BOEK.boek + '&level=' + UIT_BOEK.level, tekst: T('Terug naar je boek') }
+  : EIGEN !== null ? { naar: 'index.html?plek=mijn', tekst: T('Terug naar je levels') }
+  : { naar: 'index.html', tekst: T('Terug naar de startpagina') };
 if(TERUG){ const k = $('terugKnop'); k.style.display = 'block'; k.title = TERUG.tekst; k.setAttribute('aria-label', TERUG.tekst);
   k.onclick = () => { location.href = TERUG.naar; }; pasPaneel(); }
+// (v2.53) KNOPPEN MET TEKST IN DE GEKOZEN TAAL. Nederlands: de geschilderde plaatjes zoals altijd.
+// Andere talen: het ronde knopje krijgt Arjens eigen letter (B = Back, Z = Zurück, R = Retour); de brede terugknop en
+// de twee 'druk nog een keer'-bordjes zijn dezelfde plaatjes zonder tekst, waar de code de tekst op schrijft (talen.js).
+// Lukt dat niet (bijvoorbeeld als het spel als los bestand geopend is), dan blijven de Nederlandse plaatjes staan.
+(function taalPlaatjes(){
+  if(TAAL === 'nl') return;
+  const kort = { en: 'terug-b', de: 'terug-z', fr: 'terug-r' }[TAAL], k = document.querySelector('#terugKnop img.kort');
+  if(kort && k) k.src = 'plaatjes/' + kort + '.webp';
+  const zet = (img, leeg, tekst, vak, kleur, regels) => {
+    if(!img) return;
+    const l = new Image();
+    l.onload = () => {
+      const letter = (document.fonts && document.fonts.load) ? document.fonts.load('800 40px Sniglet').catch(() => {}) : Promise.resolve();
+      letter.then(() => { try{
+        const c = document.createElement('canvas'); c.width = l.naturalWidth; c.height = l.naturalHeight; const g = c.getContext('2d');
+        g.drawImage(l, 0, 0); viltLetters(g, T(tekst), vak, kleur, null, regels);
+        img.src = c.toDataURL('image/png');
+      }catch(e){} });
+    };
+    l.src = 'plaatjes/' + leeg;
+  };
+  zet(document.querySelector('#terugKnop img.breed'), 'terug_leeg.webp', 'Terug', [192, 30, 402, 100], null, 1);
+  zet($('gumBevestig'), 'gumbevestig_leeg.webp', 'Druk nog een keer op de gum om uit te vegen', [195, 138, 738, 242], ['#2a6490', '#123a5c'], 2);
+  zet($('opnieuwBevestig'), 'opnieuwbevestig_leeg.webp', 'Druk nog een keer om opnieuw te beginnen', [150, 168, 812, 284], ['#2f6fe0', '#1640a8'], 2);
+})();
 async function laadLevelboek(){
   if(IN_EDITOR) return true;
   if(EIGEN !== null){
@@ -7531,11 +7563,11 @@ async function laadLevelboek(){
 laadLevelboek().then(gelukt => {
   if(!gelukt) meld(location.protocol === 'file:'
     ? 'Open Oelieboelie met "Start Oelieboelie" in je map, dan kan het spel de levels vinden.'
-    : 'Het levelboek (levels/levelboek.json) kon niet geladen worden.');
+    : T('Het levelboek (levels/levelboek.json) kon niet geladen worden.'));
   const startNr = UIT_BOEK ? UIT_BOEK.level : EIGEN !== null ? EIGEN : 1;
   laadLevel(LEVELLIJST.find(d => d.nummer === startNr) || LEVELLIJST[0] || STANDAARD_LEVEL);
-  if(UIT_BOEK){ $('volgend').title = 'Terug naar je boek'; $('volgend').setAttribute('aria-label', 'Terug naar je boek'); }
-  if(EIGEN !== null){ $('volgend').title = 'Terug naar je levels'; $('volgend').setAttribute('aria-label', 'Terug naar je levels'); }
+  if(UIT_BOEK){ $('volgend').title = T('Terug naar je boek'); $('volgend').setAttribute('aria-label', T('Terug naar je boek')); }
+  if(EIGEN !== null){ $('volgend').title = T('Terug naar je levels'); $('volgend').setAttribute('aria-label', T('Terug naar je levels')); }
   requestAnimationFrame(lus);
   if(IN_EDITOR) window.parent.postMessage({ soort: 'spelKlaar' }, '*');
 });
