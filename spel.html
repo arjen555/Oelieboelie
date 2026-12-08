@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.57</title>
+<title>Oelieboelie v2.60</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -275,7 +275,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v2.57 · een trede van Buildy bovenop een stap van 2: de o\'s stappen er toch op (3 hoog)',
+  versie: 'v2.60 · Na een knal van Bomby verdwijnen losse restjes en puntjes steen of rots rond het gat',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -2330,8 +2330,27 @@ function pakParachute(o){
 
 // ---- Buildy ----
 // Waar de volgende steen komt en waar Buildy daarna staat. null = kan niet (muur, plafond, rand).
+// (v2.58) Arjen: begint Buildy op een trap die dezelfde kant op loopt, en komt zijn eerste steen op een steen van die trap,
+// dan legt hij hem één rij hoger. Zijn trap loopt dan één trede boven de oude (de oude truc: de trap een stapje hoger maken).
+// Tegen de richting in, of pas halverwege een andere trap tegenkomen: gewoon zoals in v2.52 (erdoorheen bouwen).
+function eersteSteenHoger(o, cx, rij, d){
+  if(o.treden || rij - 1 < 1) return false;
+  let raak = false;
+  for(let i=1;i<=STEEN_BREED;i++){
+    const k = cx + d*i;
+    if(k < 0 || k >= level.breed) break;
+    if(blokOp(k, rij) !== BAKSTEEN) continue;
+    const id = level.trapVan.get(rij*level.breed + k);
+    if(id !== undefined && id !== o.trapId && level.trapKant.get(id) === d){ raak = true; break; }
+  }
+  if(!raak) return false;
+  const k1 = cx + d;
+  return !(muur(k1, rij - 1) || (zoneOp((k1 + 0.5)*BLOK, (rij - 1)*BLOK) && !zoneOp(o.x, o.y)));
+}
 function volgendeSteen(o){
-  const cx = Math.floor(o.x/BLOK), rij = Math.round(o.y/BLOK) - 1, d = o.richting;
+  const cx = Math.floor(o.x/BLOK), d = o.richting;
+  let rij = Math.round(o.y/BLOK) - 1;
+  if(eersteSteenHoger(o, cx, rij, d)) rij--;   // (v2.58)
   const kolommen = [];
   for(let i=1;i<=STEEN_BREED;i++){
     const k = cx + d*i;
@@ -2837,6 +2856,7 @@ const BOMBY_LEG_FPS = 11;        // tempo van het neerleggen (8 beeldjes = ruim 
 const BOM_LOS_BEELD = 4;         // vanaf dit beeldje (0 t/m 7) staat de staaf los op de grond en tekent de code hem
 const LONT_DUUR = 3;             // zo lang brandt het lontje
 const BOEM_BREED = 6, BOEM_HOOG = 6;   // grootte van het gat, in blokjes (een o is 6 blokjes hoog)
+const BOEM_STEEN = 3;   // (v2.59) in steen en rots maakt de bom maar een klein rondje: ca. 3 blokjes doorsnee, 1 blokje de vloer in
 const DEUK_BREED = 4, DEUK_DIEP = 2;   // de kuil onder de bom: 4 breed, aan de randen 1 diep, in het midden 2
 const BOEM_BEELD = [0.05, 0.06, 0.09, 0.1, 0.12, 0.14, 0.15, 0.18];   // hoe lang elk beeldje van de knal blijft staan
 const BOEM_TOTAAL = BOEM_BEELD.reduce((a, b) => a + b, 0);
@@ -3476,6 +3496,62 @@ function tekenRobyRichter(){
   ctx.restore();
 }
 
+// ---- (v2.60) RESTJES OPRUIMEN NA EEN KNAL VAN BOMBY ----
+// Alleen blokjes vlak naast wat de knal net wegblies (1 blokje eromheen) worden bekeken:
+//  - puntjes: een blokje steen of rots dat nog maar aan hoogstens één kant (boven/onder/links/rechts) vastzit;
+//  - losse kruimels: een stukje grond/steen/rots van hoogstens RESTJE_MAX blokjes dat nergens meer aan vastzit.
+const RESTJE_MAX = 4;
+function boemRestjesWeg(leeg){
+  if(!leeg.size) return;
+  const W = level.breed;
+  const isVastBlok = i => { const v = level.raster[i]; return v === STEEN || v === GROND || v === MUUR || v === BAKSTEEN || v === OBJECT; };
+  const buren = i => { const bx = i % W, by = (i - bx)/W, r = [];
+    if(bx > 0) r.push(i - 1); if(bx < W - 1) r.push(i + 1); if(by > 0) r.push(i - W); if(by < LEVEL_HOOGTE - 1) r.push(i + W); return r; };
+  const randVeld = i => { const bx = i % W, by = (i - bx)/W; return bx === 0 || bx === W - 1 || by === LEVEL_HOOGTE - 1; };
+  // welke blokjes bekijken we: alles binnen 1 blokje (ook schuin) van het gat
+  const teBekijken = new Set();
+  for(const i of leeg){ const bx = i % W, by = (i - bx)/W;
+    for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){
+      const x = bx + dx, y = by + dy;
+      if(x < 0 || y < 0 || x >= W || y >= LEVEL_HOOGTE) continue;
+      const j = y*W + x; if(isVastBlok(j)) teBekijken.add(j);
+    } }
+  const KLEUR = { [GROND]: 'rgb(139,92,52)', [MUUR]: 'rgb(186,98,62)', [BAKSTEEN]: 'rgb(200,92,60)' };
+  const haalWeg = i => {
+    const bx = i % W, by = (i - bx)/W, v = level.raster[i];
+    const std = v === STEEN ? (level.rots && level.rots[i] ? 'rgb(143,124,106)' : 'rgb(150,152,158)') : KLEUR[v];
+    const kl = kruimelKleur(bx, by, v, std);
+    level.raster[i] = LEEG;
+    if(level.rots) level.rots[i] = 0;
+    if(level.mat) level.mat[i] = 0;
+    if(level.onder) level.onder.delete(i);
+    deeltjes((bx + 0.5)*BLOK, (by + 0.5)*BLOK, 2, { hoek: -Math.PI/2, spreiding: 2.6, vMin: 60, vMax: 210, zw: 650, leven: 0.55, r: 1.3, kleur: kl, gloed: false });
+  };
+  // 1. puntjes steen/rots (één ronde, zodat er niet een hele rand wordt weggevreten)
+  const puntjes = [];
+  for(const i of teBekijken){
+    if(level.raster[i] !== STEEN || randVeld(i)) continue;
+    if(buren(i).filter(isVastBlok).length <= 1) puntjes.push(i);
+  }
+  for(const i of puntjes) haalWeg(i);
+  // 2. losse kruimels: klein stukje dat nergens meer aan vastzit
+  const gezien = new Set();
+  for(const start of teBekijken){
+    if(gezien.has(start) || !isVastBlok(start)) continue;
+    const stuk = [start], rij = [start]; gezien.add(start);
+    let teGroot = false;
+    while(rij.length && !teGroot){
+      const i = rij.pop();
+      if(level.raster[i] === OBJECT || randVeld(i)) { teGroot = true; break; }   // staat op een object of tegen de rand: laten staan
+      for(const j of buren(i)){
+        if(gezien.has(j) || !isVastBlok(j)) continue;
+        gezien.add(j); stuk.push(j); rij.push(j);
+        if(stuk.length > RESTJE_MAX){ teGroot = true; break; }
+      }
+    }
+    if(!teGroot) for(const i of stuk) haalWeg(i);
+  }
+}
 // ---- BOEM ----
 function boem(b){
   b.weg = true;
@@ -3501,8 +3577,9 @@ function boem(b){
     if(raakt(p.x*BLOK, p.y*BLOK, m.b*BLOK, m.h*BLOK)){ p.op = true; staat.wolkjes.push({ x: (p.x + m.b/2)*BLOK, y: (p.y + m.h/2)*BLOK, maat: m.h*BLOK*1.5, start: t }); }
   }
   if(weg){ herstempel(); maakDingZones(); }
-  // 2. het gat: zachte grond, zwakke muur, ijs (v1.93, Arjen) en de treden van Buildy gaan kapot; steen en rots blijven heel
+  // 2. het gat: zachte grond, zwakke muur, ijs (v1.93, Arjen) en de treden van Buildy gaan kapot (steen en rots: zie 2b)
   const KLEUR = { [GROND]: 'rgb(139,92,52)', [MUUR]: 'rgb(186,98,62)', [BAKSTEEN]: 'rgb(200,92,60)' };
+  const leeg = new Set();   // (v2.60) welke blokjes deze knal heeft weggeblazen (voor het opruimen van restjes, stap 2c)
   for(let by = r0; by < rv + DEUK_DIEP; by++) for(let bx = k0; bx <= k1; bx++){
     if(by >= rv){   // de kuil: smaller dan het gat, aan de randen 1 diep, in het midden 2
       const plek = bx - kol;   // -2, -1, 0, 1 bij een kuil van 4 breed
@@ -3515,10 +3592,32 @@ function boem(b){
     const s = blokOp(bx, by), ijs = isIjs(bx, by);
     if(s !== GROND && s !== MUUR && s !== BAKSTEEN && !ijs) continue;
     const kl = kruimelKleur(bx, by, s, KLEUR[s]);
-    level.raster[by*level.breed + bx] = LEEG;
+    level.raster[by*level.breed + bx] = LEEG; leeg.add(by*level.breed + bx);
     if(ijs && level.mat) level.mat[by*level.breed + bx] = 0;   // (v1.93) ijs is weg
     deeltjes((bx + 0.5)*BLOK, (by + 0.5)*BLOK, 2, { hoek: -Math.PI/2, spreiding: 2.6, vMin: 60, vMax: 210, zw: 650, leven: 0.55, r: 1.3, kleur: kl, gloed: false });
   }
+  // 2b. (v2.59) Arjen: steen en rots gaan nu ook kapot, maar alleen in een klein rondje rond de bom
+  // (BOEM_STEEN blokjes doorsnee) en hoogstens 1 blokje de vloer in. Een dikke stenen muur kost dus veel Bomby's.
+  {
+    const cx = b.x, cy = (rv - 0.5)*BLOK, R = (BOEM_STEEN/2 + 0.1)*BLOK;
+    for(let by = rv - 3; by <= rv; by++) for(let bx = kol - 3; bx <= kol + 2; bx++){
+      if(bx < 0 || by < 0 || bx >= level.breed || by >= LEVEL_HOOGTE) continue;
+      const dx = (bx + 0.5)*BLOK - cx, dy = (by + 0.5)*BLOK - cy;
+      if(dx*dx + dy*dy > R*R) continue;
+      const i = by*level.breed + bx;
+      if(level.raster[i] !== STEEN) continue;
+      const kl = kruimelKleur(bx, by, STEEN, level.rots && level.rots[i] ? 'rgb(143,124,106)' : 'rgb(150,152,158)');
+      level.raster[i] = LEEG; leeg.add(i);
+      if(level.rots) level.rots[i] = 0;
+      if(level.mat) level.mat[i] = 0;
+      if(level.onder) level.onder.delete(i);
+      deeltjes((bx + 0.5)*BLOK, (by + 0.5)*BLOK, 2, { hoek: -Math.PI/2, spreiding: 2.6, vMin: 60, vMax: 210, zw: 650, leven: 0.55, r: 1.3, kleur: kl, gloed: false });
+    }
+  }
+  // 2c. (v2.60) Arjen: restjes opruimen. Aan de rand van het ronde gat bleven soms losse blokjes rots of steen
+  // zweven, of puntjes die nog maar aan één kant vastzaten. De o's draaiden erop om en je kon er geen bom meer
+  // neerleggen. Vlak rond het gat verdwijnen die nu ook.
+  boemRestjesWeg(leeg);
   // 3. wat niet meer gedragen wordt, valt of kantelt
   // (een balk die al aan het kantelen was en nu ook zijn laatste steunpunt kwijt is, valt alsnog recht naar beneden)
   for(const f of [...staat.vallers]){
