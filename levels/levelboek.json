@@ -57,6 +57,7 @@
     "birdy": 0
    },
    "achtergrond": "level4",
+   "geluid": "natuur",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -353,6 +354,7 @@
     "birdy": 0
    },
    "achtergrond": "level1",
+   "geluid": "natuur",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -524,6 +526,7 @@
     "birdy": 0
    },
    "achtergrond": "level2",
+   "geluid": "wind",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -703,6 +706,7 @@
     "birdy": 0
    },
    "achtergrond": "level3",
+   "geluid": "wind",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -875,6 +879,7 @@
     "birdy": 0
    },
    "achtergrond": "level30",
+   "geluid": "planeet",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -1186,6 +1191,7 @@
     "birdy": 0
    },
    "achtergrond": "level8",
+   "geluid": "donder",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -1346,6 +1352,7 @@
     "birdy": 0
    },
    "achtergrond": "level29",
+   "geluid": "woestijn",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -1527,6 +1534,7 @@
     "birdy": 0
    },
    "achtergrond": "level9",
+   "geluid": "grot",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -1713,6 +1721,7 @@
     "birdy": 0
    },
    "achtergrond": "level5",
+   "geluid": "natuur",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -1902,6 +1911,7 @@
     "birdy": 0
    },
    "achtergrond": "level7",
+   "geluid": "natuur2",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -2195,6 +2205,7 @@
     "birdy": 0
    },
    "achtergrond": "level27",
+   "geluid": "natuur",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -2408,6 +2419,7 @@
     "birdy": 0
    },
    "achtergrond": "level6",
+   "geluid": "stad",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -2625,6 +2637,7 @@
     "birdy": 0
    },
    "achtergrond": "level33",
+   "geluid": "natuur2",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -2836,6 +2849,7 @@
     "birdy": 0
    },
    "achtergrond": "level32",
+   "geluid": "oorlog",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -3035,6 +3049,7 @@
     "birdy": 0
    },
    "achtergrond": "level10",
+   "geluid": "grot",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -3311,6 +3326,7 @@
     "birdy": 0
    },
    "achtergrond": "level11",
+   "geluid": "nacht",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -3578,6 +3594,7 @@
     "birdy": 0
    },
    "achtergrond": "level12",
+   "geluid": "lava",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -3754,6 +3771,7 @@
     "birdy": 0
    },
    "achtergrond": "level9",
+   "geluid": "grot",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -3930,6 +3948,7 @@
     "birdy": 0
    },
    "achtergrond": "level24",
+   "geluid": "grot",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -4106,6 +4125,7 @@
     "birdy": 0
    },
    "achtergrond": "level14",
+   "geluid": "racing",
    "blokGrootte": 8,
    "breedte": 300,
    "hoogte": 112,
@@ -4277,6 +4297,7 @@
     "birdy": 0
    },
    "achtergrond": "level15",
+   "geluid": "middeleeuwen",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -4583,6 +4604,7 @@
     "birdy": 0
    },
    "achtergrond": "level23",
+   "geluid": "vliegveld",
    "blokGrootte": 8,
    "breedte": 300,
    "hoogte": 112,
@@ -4912,6 +4934,7 @@
     "birdy": 0
    },
    "achtergrond": "level25",
+   "geluid": "lava",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -5300,6 +5323,7 @@
     "birdy": 0
    },
    "achtergrond": "level16",
+   "geluid": "bouw",
    "blokGrootte": 8,
    "breedte": 400,
    "hoogte": 112,
@@ -6234,6 +6258,7 @@
     "birdy": 0
    },
    "achtergrond": "level27",
+   "geluid": "natuur2",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -6447,6 +6472,7 @@
     "birdy": 0
    },
    "achtergrond": "level17",
+   "geluid": "grot2",
    "blokGrootte": 8,
    "breedte": 300,
    "hoogte": 112,
@@ -6607,6 +6633,7 @@
     "birdy": 0
    },
    "achtergrond": "level22",
+   "geluid": "raar",
    "blokGrootte": 8,
    "breedte": 400,
    "hoogte": 112,
@@ -6858,6 +6885,7 @@
     "birdy": 0
    },
    "achtergrond": "level18",
+   "geluid": "industrie",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -7120,6 +7148,7 @@
     "birdy": 0
    },
    "achtergrond": "level21",
+   "geluid": "tornado",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -7343,6 +7372,7 @@
     "birdy": 0
    },
    "achtergrond": "level20",
+   "geluid": "natuur2",
    "blokGrootte": 8,
    "breedte": 300,
    "hoogte": 112,
@@ -7553,6 +7583,7 @@
     "birdy": 0
    },
    "achtergrond": "level35",
+   "geluid": "cicadas",
    "blokGrootte": 8,
    "breedte": 300,
    "hoogte": 112,
@@ -7878,6 +7909,7 @@
     "birdy": 4
    },
    "achtergrond": "level31",
+   "geluid": "lowfreq",
    "blokGrootte": 8,
    "breedte": 200,
    "hoogte": 112,
@@ -8063,6 +8095,7 @@
     "birdy": 6
    },
    "achtergrond": "level28",
+   "geluid": "berghut",
    "blokGrootte": 8,
    "breedte": 300,
    "hoogte": 112,
@@ -8264,6 +8297,7 @@
     "birdy": 0
    },
    "achtergrond": "level26",
+   "geluid": "computer",
    "blokGrootte": 8,
    "breedte": 400,
    "hoogte": 112,
@@ -8571,6 +8605,7 @@
     "birdy": 5
    },
    "achtergrond": "level34",
+   "geluid": "zee",
    "blokGrootte": 8,
    "breedte": 300,
    "hoogte": 112,
@@ -9581,6 +9616,7 @@
     "birdy": 0
    },
    "achtergrond": "level19",
+   "geluid": "lava",
    "blokGrootte": 8,
    "breedte": 300,
    "hoogte": 112,

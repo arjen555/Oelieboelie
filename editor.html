@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v2.41</title>
+<title>Oelieboelie Editor v2.55</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -189,7 +189,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v2.41</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v2.55</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -200,6 +200,7 @@
     </select></label>
   <label class="veld"><span data-t>Achtergrond</span><select id="achtergrond" title="De achtergrondafbeelding van dit level" data-t-title></select></label>
   <input id="achtergrondBestand" type="file" accept="image/*">
+  <label class="veld"><span data-t>Geluid</span><select id="geluid" title="Het achtergrondgeluid van dit level" data-t-title></select></label>
   <label class="veld"><span data-t>Oelieboelies</span><input id="aantal" type="number" min="1" max="100" value="10"></label>
   <label class="veld"><span data-t>Moeten er in</span><input id="teRedden" type="number" min="1" max="100" value="5"></label>
   <span class="scheiding"></span>
@@ -1784,6 +1785,7 @@ function naarBestand(){
     oelieboelies: +$('aantal').value, moetenErIn: +$('teRedden').value,
     typen: leesTypen(),
     achtergrond: achtergrondNaam || null,
+    ...($('geluid').value ? { geluid: $('geluid').value } : {}),   // (v2.42) achtergrondgeluid
     blokGrootte: BLOK, breedte: level.breed, hoogte: HOOGTE, schermen: level.schermen,
     potlood: level.potlood, toverwolk: level.wolk,
     objecten: level.objecten.map(o => ({...o})),
@@ -1811,6 +1813,7 @@ function vanBestand(d){
   zetTypen(d.typen);
   achtergrondNaam = (d.achtergrond && achtergronden[d.achtergrond]) ? d.achtergrond : null;
   vulAchtergrondKeuze();
+  $('geluid').value = (d.geluid && ACHTERGRONDGELUIDEN[d.geluid]) ? d.geluid : '';   // (v2.42)
   $('breedte').value = String(level.schermen);
 }
 // =====================================================================
@@ -2015,6 +2018,11 @@ $('achtergrond').onchange = () => {
   if(w === '__laden'){ $('achtergrond').value = achtergrondNaam || ''; $('achtergrondBestand').click(); return; }
   achtergrondNaam = w || null; markeerGewijzigd(); $('achtergrond').blur();
 };
+// (v2.42) ACHTERGRONDGELUID: het keuzevakje 'Geluid' (de lijst staat in gedeeld.js: ACHTERGRONDGELUIDEN).
+// Een nieuw level krijgt hetzelfde geluid als het level waar je was, net als de achtergrond.
+(() => { const k = $('geluid'), o = document.createElement('option'); o.value = ''; o.textContent = T('geen'); k.appendChild(o);
+  for(const [n, g] of Object.entries(ACHTERGRONDGELUIDEN)){ const e = document.createElement('option'); e.value = n; e.textContent = T(g.naam); k.appendChild(e); } })();
+$('geluid').onchange = () => { markeerGewijzigd(); $('geluid').blur(); };
 $('achtergrondBestand').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if(!f) return;
   try{

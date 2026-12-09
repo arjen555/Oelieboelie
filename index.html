@@ -132,9 +132,9 @@
   #wisJa{color:#fff;background:#d9506f;box-shadow:0 4px 0 #a8364f}
   #vlagInvoer{position:fixed;left:0;top:0;width:110px;height:30px;opacity:0;font-size:16px;border:0;padding:0;margin:0;background:transparent;color:transparent;caret-color:transparent;pointer-events:none;z-index:1}
   @keyframes schud{25%{margin-left:-8px}75%{margin-left:8px}}
-  #volume{position:fixed;display:none;-webkit-appearance:none;appearance:none;height:14px;border-radius:7px;background:linear-gradient(90deg,#1f9e9a var(--v,60%),#e9d7ad var(--v,60%));border:2px solid #7a3d12;outline:none}
-  #volume::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff6de;border:3px solid #7a3d12;cursor:pointer}
-  #volume::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff6de;border:3px solid #7a3d12;cursor:pointer}
+  #volume,#volumeAG{position:fixed;display:none;-webkit-appearance:none;appearance:none;height:14px;border-radius:7px;background:linear-gradient(90deg,#1f9e9a var(--v,60%),#e9d7ad var(--v,60%));border:2px solid #7a3d12;outline:none}
+  #volume::-webkit-slider-thumb,#volumeAG::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff6de;border:3px solid #7a3d12;cursor:pointer}
+  #volume::-moz-range-thumb,#volumeAG::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff6de;border:3px solid #7a3d12;cursor:pointer}
   #speel{position:fixed;left:50%;transform:translate(-50%,0) scale(.9);opacity:0;pointer-events:none;
     font:700 22px/1 "Trebuchet MS",system-ui,sans-serif;color:#7a3d12;letter-spacing:.5px;
     padding:16px 34px 16px 30px;border-radius:40px;border:4px solid #1f9e9a;cursor:pointer;
@@ -196,20 +196,21 @@
   <input id="naamInvoer" maxlength="14" autocomplete="off" spellcheck="false" placeholder="je naam" data-t-ph>
   <div><button id="naamNee" data-t>Toch niet</button><button id="naamOk" data-t>Klaar</button></div></div>
 <input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek" data-t-aria>
+<input type="range" id="volumeAG" min="0" max="100" step="1" aria-label="Volume van het achtergrondgeluid" data-t-aria>
 <div id="taalKeuze"><button id="taalKnop" title="Taal" aria-label="Taal" data-t-title data-t-aria aria-expanded="false"><img alt="" src="plaatjes/opening/talen.webp"></button><div id="taalLijst" role="menu"></div></div>
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af" data-t-title data-t>↻ nog een keer</button>
-<div id="versie">openingsscherm v1.5</div>
+<div id="versie">openingsscherm v1.8</div>
 <script src="talen.js"></script>
 <script>
 // =====================================================================
-// OELIEBOELIE – OPENINGSSCHERM v1.4 (v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
+// OELIEBOELIE – OPENINGSSCHERM v1.8 (v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
 // (eerder: v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
 // Stap 1: blauwdruk-wereld → inkleuren → logo met grote O → blauwdrukje schommelt in de O,
 // laat los, ploft op de onderrand, wordt Balloony (zonder ballon) en blijft zitten.
 // Alles staat in 'podiumpixels': het podium is zo groot als de achtergrond (1672×941) en wordt
 // zo geschaald dat het scherm altijd helemaal gevuld is.
 // =====================================================================
-const D = {"A": {"kleur": "plaatjes/opening/kleur.webp", "schets": "plaatjes/opening/schets.webp", "logo": "plaatjes/opening/logo.webp?v=1.5", "O": "plaatjes/opening/O.webp", "sch": "plaatjes/opening/sch.webp", "los": "plaatjes/opening/los.webp", "bal": "plaatjes/opening/bal.webp", "lach": "plaatjes/opening/lach.webp", "kruip": "plaatjes/opening/kruip.webp", "vlinder": "plaatjes/opening/vlinder.webp", "wegwijzer": "plaatjes/opening/wegwijzer.webp", "wieken": "plaatjes/opening/wieken.webp", "kaart1": "plaatjes/opening/kaart1.webp", "belS": "plaatjes/opening/belS.webp", "belP": "plaatjes/opening/belP.webp", "kamer": "plaatjes/opening/kamer.webp", "pluis": "plaatjes/opening/pluis.webp", "thumbs": {}, "plek": "plaatjes/opening/plek.webp", "boeken": [{"x": 400, "y": 371, "w": 307, "h": 288, "img": "plaatjes/opening/boeken1.webp"}, {"x": 712, "y": 370, "w": 284, "h": 288, "img": "plaatjes/opening/boeken2.webp"}, {"x": 999, "y": 372, "w": 316, "h": 288, "img": "plaatjes/opening/boeken3.webp"}], "gum": "plaatjes/opening/gum.webp", "krijt": "plaatjes/opening/krijt.webp", "ok_geluidAan": "plaatjes/opening/ok_geluidAan_leeg.webp", "ok_geluidUit": "plaatjes/opening/ok_geluidUit_leeg.webp", "ok_muziekAan": "plaatjes/opening/ok_muziekAan_leeg.webp", "ok_muziekUit": "plaatjes/opening/ok_muziekUit_leeg.webp", "ok_toeg": "plaatjes/opening/ok_toeg_leeg.webp", "ok_buiten": "plaatjes/opening/ok_buiten_leeg.webp", "ok_balk": "plaatjes/opening/ok_balk.webp", "ok_knop": "plaatjes/opening/ok_knop.webp", "hk_prik": "plaatjes/opening/hk_prik_leeg.webp", "hk_maak": "plaatjes/opening/hk_maak_leeg.webp", "hk_mijn": "plaatjes/opening/hk_mijn_leeg.webp", "hk_speel": "plaatjes/opening/hk_speel_leeg.webp", "hk_bouw": "plaatjes/opening/hk_bouw_leeg.webp", "hk_stuur": "plaatjes/opening/hk_stuur_leeg.webp", "hk_eerst": "plaatjes/opening/hk_eerst_leeg.webp", "huis": "plaatjes/opening/huis.webp", "kaart2": "plaatjes/opening/kaart2.webp", "kaart3": "plaatjes/opening/kaart3.webp", "kaart4": "plaatjes/opening/kaart4.webp", "knG": "plaatjes/opening/knG.webp", "knV": "plaatjes/opening/knV.webp", "knT": "plaatjes/opening/knT.webp", "knS": "plaatjes/opening/knS.webp", "ooglid": "plaatjes/opening/ooglid.png", "kijk": "plaatjes/opening/kijk.webp", "bord_start": "plaatjes/opening/bord_start_leeg.webp"}, "M": {"bg": [1672, 941], "logo": {"w": 1500, "h": 750, "schaal": 0.8455467869222097, "oudeO": [33.82187147688839, 279.0304396843292, 308.62457722660656, 667.9819616685458]}, "O": {"w": 552, "h": 620, "gat": {"top": [288.4160139251523, 166.73629242819842], "bot": [254.96083550913835, 417.65013054830285], "l": 157.56309834638816, "r": 378.798955613577}}, "sch": [{"x": 0, "w": 162, "h": 206, "kx": 89.5, "ky": 81.7, "kr": 45.4, "hx": 92.0, "hy": 30.2}, {"x": 164, "w": 155, "h": 208, "kx": 82.8, "ky": 82.2, "kr": 45.7, "hx": 82.2, "hy": 30.8}, {"x": 321, "w": 147, "h": 197, "kx": 72.7, "ky": 82.2, "kr": 46.8, "hx": 73.0, "hy": 30.8}, {"x": 470, "w": 160, "h": 209, "kx": 72.7, "ky": 82.2, "kr": 46.3, "hx": 71.9, "hy": 31.3}, {"x": 632, "w": 166, "h": 199, "kx": 75.0, "ky": 77.2, "kr": 45.1, "hx": 71.6, "hy": 26.9}, {"x": 800, "w": 148, "h": 204, "kx": 74.4, "ky": 81.1, "kr": 46.3, "hx": 73.6, "hy": 30.8}, {"x": 950, "w": 147, "h": 201, "kx": 72.2, "ky": 82.2, "kr": 46.3, "hx": 73.0, "hy": 30.8}, {"x": 1099, "w": 156, "h": 205, "kx": 82.8, "ky": 81.1, "kr": 45.5, "hx": 83.1, "hy": 30.2}], "los": [{"x": 0, "w": 142, "h": 211, "kx": 70.5, "ky": 85.5, "kr": 45.5, "hx": 70.5, "hy": 34.7}, {"x": 144, "w": 172, "h": 191, "kx": 86.1, "ky": 82.6, "kr": 45.6, "hx": 89.5, "hy": 52.6}, {"x": 318, "w": 168, "h": 200, "kx": 84.3, "ky": 83.8, "kr": 44.8, "hx": 80.6, "hy": 4.0}, {"x": 488, "w": 165, "h": 195, "kx": 82.6, "ky": 87.2, "kr": 46.0, "hx": 78.0, "hy": 6.4}, {"x": 655, "w": 177, "h": 183, "kx": 87.8, "ky": 89.5, "kr": 47.4, "hx": 80.0, "hy": 20.8}, {"x": 834, "w": 170, "h": 188, "kx": 84.3, "ky": 86.1, "kr": 46.0, "hx": 78.3, "hy": 3.5}, {"x": 1006, "w": 139, "h": 194, "kx": 68.7, "ky": 87.8, "kr": 46.6, "hx": 62.4, "hy": 19.6}, {"x": 1147, "w": 144, "h": 193, "kx": 71.6, "ky": 86.6, "kr": 46.1, "hx": 65.3, "hy": 19.6}], "bal": [{"x": 0, "w": 193, "h": 237, "kx": 109.2, "ky": 86.6, "kr": 48.6, "ax": 96.5, "ay": 165.9}, {"x": 195, "w": 193, "h": 237, "kx": 109.2, "ky": 86.6, "kr": 48.3, "ax": 96.5, "ay": 165.9}, {"x": 390, "w": 193, "h": 237, "kx": 108.0, "ky": 86.6, "kr": 48.8, "ax": 96.5, "ay": 165.9}, {"x": 585, "w": 192, "h": 237, "kx": 108.0, "ky": 86.6, "kr": 48.6, "ax": 96.0, "ay": 165.9}, {"x": 779, "w": 193, "h": 236, "kx": 107.4, "ky": 86.0, "kr": 47.9, "ax": 96.5, "ay": 165.2}, {"x": 974, "w": 192, "h": 236, "kx": 107.4, "ky": 89.6, "kr": 45.2, "ax": 96.0, "ay": 165.2}, {"x": 1168, "w": 193, "h": 236, "kx": 107.4, "ky": 86.0, "kr": 48.3, "ax": 96.5, "ay": 165.2}, {"x": 1363, "w": 192, "h": 236, "kx": 108.0, "ky": 86.0, "kr": 48.2, "ax": 96.0, "ay": 165.2}], "lach": [{"x": 0, "w": 194, "h": 237, "ax": 97.0, "ay": 165.9}, {"x": 196, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 391, "w": 194, "h": 237, "ax": 97.0, "ay": 165.9}, {"x": 587, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 782, "w": 193, "h": 238, "ax": 96.5, "ay": 166.9}, {"x": 977, "w": 194, "h": 238, "ax": 97.0, "ay": 166.9}, {"x": 1173, "w": 194, "h": 237, "ax": 97.0, "ay": 165.9}, {"x": 1369, "w": 193, "h": 236, "ax": 96.5, "ay": 164.9}], "kruip": [{"x": 0, "w": 366, "h": 207, "ax": 147.0, "ay": 207}, {"x": 368, "w": 367, "h": 215, "ax": 220.0, "ay": 215}, {"x": 737, "w": 420, "h": 369, "ax": 212.0, "ay": 369}, {"x": 1159, "w": 424, "h": 370, "ax": 218.0, "ay": 370}, {"x": 1585, "w": 417, "h": 370, "ax": 213.0, "ay": 370}, {"x": 2004, "w": 414, "h": 374, "ax": 210.0, "ay": 374}, {"x": 2420, "w": 422, "h": 366, "ax": 214.5, "ay": 366}, {"x": 2844, "w": 420, "h": 370, "ax": 214.5, "ay": 370}], "vlinder": [{"x": 0, "w": 173, "h": 170, "ax": 128.6, "ay": 112.0}, {"x": 175, "w": 184, "h": 122, "ax": 140.0, "ay": 64.0}, {"x": 361, "w": 200, "h": 133, "ax": 138.9, "ay": 54.9}, {"x": 563, "w": 199, "h": 131, "ax": 140.0, "ay": 55.4}, {"x": 764, "w": 171, "h": 162, "ax": 124.6, "ay": 55.4}, {"x": 937, "w": 184, "h": 106, "ax": 140.0, "ay": 55.4}, {"x": 1123, "w": 199, "h": 131, "ax": 140.6, "ay": 54.9}, {"x": 1324, "w": 180, "h": 133, "ax": 136.0, "ay": 77.1}], "ww": {"paal": {"x": 0, "w": 337, "h": 601}, "pijl": [{"x": 339, "w": 820, "h": 364, "vilt": [113, 92, 661, 278]}, {"x": 1161, "w": 535, "h": 251, "vilt": [84, 72, 431, 190]}, {"x": 1698, "w": 522, "h": 249, "vilt": [83, 68, 424, 185]}], "bord": {"w": 840, "h": 359}}, "wieken": {"w": 500, "h": 511}, "pluis": {"w": 185, "h": 240, "ax": 93.3, "ay": 76.2}, "levels": [{"nr": 1, "naam": "Oelieboelie Buildy"}, {"nr": 2, "naam": "Bruggetjes"}, {"nr": 3, "naam": "In de val?"}, {"nr": 4, "naam": "Oelieboelie Fungy"}, {"nr": 5, "naam": "Fungy power!"}, {"nr": 6, "naam": "Paddo poing poing"}, {"nr": 7, "naam": "Oelieboelie Balloony"}, {"nr": 8, "naam": "Zwevend"}, {"nr": 9, "naam": "Holbewoners"}, {"nr": 10, "naam": "Oelieboelie Bomby"}, {"nr": 11, "naam": "Boem!"}, {"nr": 12, "naam": "Vele slachtoffers"}, {"nr": 13, "naam": "Oelieboelie Rocky"}, {"nr": 14, "naam": "Steengoed"}, {"nr": 15, "naam": "Ontsnap uit de kerker"}, {"nr": 16, "naam": "Oelieboelie Roby"}, {"nr": 17, "naam": "Grottenonderzoek"}, {"nr": 18, "naam": "Ughe ughe"}, {"nr": 19, "naam": "Oelieboelie Hooky"}, {"nr": 20, "naam": "Naar beneden"}, {"nr": 21, "naam": "Nog een keer en nog een keer"}], "ooglid": {"x": 1135, "y": 788, "w": 24, "h": 25}, "kijk": [{"x": 0, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 195, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 390, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 585, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}]}};
+const D = {"A": {"kleur": "plaatjes/opening/kleur.webp", "schets": "plaatjes/opening/schets.webp", "logo": "plaatjes/opening/logo.webp?v=1.5", "O": "plaatjes/opening/O.webp", "sch": "plaatjes/opening/sch.webp", "los": "plaatjes/opening/los.webp", "bal": "plaatjes/opening/bal.webp", "lach": "plaatjes/opening/lach.webp", "kruip": "plaatjes/opening/kruip.webp", "vlinder": "plaatjes/opening/vlinder.webp", "wegwijzer": "plaatjes/opening/wegwijzer.webp", "wieken": "plaatjes/opening/wieken.webp", "kaart1": "plaatjes/opening/kaart1.webp", "belS": "plaatjes/opening/belS.webp", "belP": "plaatjes/opening/belP.webp?v=1.8", "kamer": "plaatjes/opening/kamer.webp?v=1.8", "pluis": "plaatjes/opening/pluis.webp", "thumbs": {}, "plek": "plaatjes/opening/plek.webp", "boeken": [{"x": 400, "y": 371, "w": 307, "h": 288, "img": "plaatjes/opening/boeken1.webp"}, {"x": 712, "y": 370, "w": 284, "h": 288, "img": "plaatjes/opening/boeken2.webp"}, {"x": 999, "y": 372, "w": 316, "h": 288, "img": "plaatjes/opening/boeken3.webp"}], "gum": "plaatjes/opening/gum.webp", "krijt": "plaatjes/opening/krijt.webp", "ok_geluidAan": "plaatjes/opening/ok_geluidAan_leeg.webp", "ok_geluidUit": "plaatjes/opening/ok_geluidUit_leeg.webp", "ok_muziekAan": "plaatjes/opening/ok_muziekAan_leeg.webp", "ok_muziekUit": "plaatjes/opening/ok_muziekUit_leeg.webp", "ok_toeg": "plaatjes/opening/ok_toeg_leeg.webp", "ok_buiten": "plaatjes/opening/ok_buiten_leeg.webp", "ok_balk": "plaatjes/opening/ok_balk.webp", "ok_knop": "plaatjes/opening/ok_knop.webp", "hk_prik": "plaatjes/opening/hk_prik_leeg.webp", "hk_maak": "plaatjes/opening/hk_maak_leeg.webp", "hk_mijn": "plaatjes/opening/hk_mijn_leeg.webp", "hk_speel": "plaatjes/opening/hk_speel_leeg.webp", "hk_bouw": "plaatjes/opening/hk_bouw_leeg.webp", "hk_stuur": "plaatjes/opening/hk_stuur_leeg.webp", "hk_eerst": "plaatjes/opening/hk_eerst_leeg.webp", "huis": "plaatjes/opening/huis.webp", "kaart2": "plaatjes/opening/kaart2.webp", "kaart3": "plaatjes/opening/kaart3.webp", "kaart4": "plaatjes/opening/kaart4.webp", "knG": "plaatjes/opening/knG.webp", "knV": "plaatjes/opening/knV.webp", "knT": "plaatjes/opening/knT.webp", "knS": "plaatjes/opening/knS.webp", "ooglid": "plaatjes/opening/ooglid.png", "kijk": "plaatjes/opening/kijk.webp", "bord_start": "plaatjes/opening/bord_start_leeg.webp"}, "M": {"bg": [1672, 941], "logo": {"w": 1500, "h": 750, "schaal": 0.8455467869222097, "oudeO": [33.82187147688839, 279.0304396843292, 308.62457722660656, 667.9819616685458]}, "O": {"w": 552, "h": 620, "gat": {"top": [288.4160139251523, 166.73629242819842], "bot": [254.96083550913835, 417.65013054830285], "l": 157.56309834638816, "r": 378.798955613577}}, "sch": [{"x": 0, "w": 162, "h": 206, "kx": 89.5, "ky": 81.7, "kr": 45.4, "hx": 92.0, "hy": 30.2}, {"x": 164, "w": 155, "h": 208, "kx": 82.8, "ky": 82.2, "kr": 45.7, "hx": 82.2, "hy": 30.8}, {"x": 321, "w": 147, "h": 197, "kx": 72.7, "ky": 82.2, "kr": 46.8, "hx": 73.0, "hy": 30.8}, {"x": 470, "w": 160, "h": 209, "kx": 72.7, "ky": 82.2, "kr": 46.3, "hx": 71.9, "hy": 31.3}, {"x": 632, "w": 166, "h": 199, "kx": 75.0, "ky": 77.2, "kr": 45.1, "hx": 71.6, "hy": 26.9}, {"x": 800, "w": 148, "h": 204, "kx": 74.4, "ky": 81.1, "kr": 46.3, "hx": 73.6, "hy": 30.8}, {"x": 950, "w": 147, "h": 201, "kx": 72.2, "ky": 82.2, "kr": 46.3, "hx": 73.0, "hy": 30.8}, {"x": 1099, "w": 156, "h": 205, "kx": 82.8, "ky": 81.1, "kr": 45.5, "hx": 83.1, "hy": 30.2}], "los": [{"x": 0, "w": 142, "h": 211, "kx": 70.5, "ky": 85.5, "kr": 45.5, "hx": 70.5, "hy": 34.7}, {"x": 144, "w": 172, "h": 191, "kx": 86.1, "ky": 82.6, "kr": 45.6, "hx": 89.5, "hy": 52.6}, {"x": 318, "w": 168, "h": 200, "kx": 84.3, "ky": 83.8, "kr": 44.8, "hx": 80.6, "hy": 4.0}, {"x": 488, "w": 165, "h": 195, "kx": 82.6, "ky": 87.2, "kr": 46.0, "hx": 78.0, "hy": 6.4}, {"x": 655, "w": 177, "h": 183, "kx": 87.8, "ky": 89.5, "kr": 47.4, "hx": 80.0, "hy": 20.8}, {"x": 834, "w": 170, "h": 188, "kx": 84.3, "ky": 86.1, "kr": 46.0, "hx": 78.3, "hy": 3.5}, {"x": 1006, "w": 139, "h": 194, "kx": 68.7, "ky": 87.8, "kr": 46.6, "hx": 62.4, "hy": 19.6}, {"x": 1147, "w": 144, "h": 193, "kx": 71.6, "ky": 86.6, "kr": 46.1, "hx": 65.3, "hy": 19.6}], "bal": [{"x": 0, "w": 193, "h": 237, "kx": 109.2, "ky": 86.6, "kr": 48.6, "ax": 96.5, "ay": 165.9}, {"x": 195, "w": 193, "h": 237, "kx": 109.2, "ky": 86.6, "kr": 48.3, "ax": 96.5, "ay": 165.9}, {"x": 390, "w": 193, "h": 237, "kx": 108.0, "ky": 86.6, "kr": 48.8, "ax": 96.5, "ay": 165.9}, {"x": 585, "w": 192, "h": 237, "kx": 108.0, "ky": 86.6, "kr": 48.6, "ax": 96.0, "ay": 165.9}, {"x": 779, "w": 193, "h": 236, "kx": 107.4, "ky": 86.0, "kr": 47.9, "ax": 96.5, "ay": 165.2}, {"x": 974, "w": 192, "h": 236, "kx": 107.4, "ky": 89.6, "kr": 45.2, "ax": 96.0, "ay": 165.2}, {"x": 1168, "w": 193, "h": 236, "kx": 107.4, "ky": 86.0, "kr": 48.3, "ax": 96.5, "ay": 165.2}, {"x": 1363, "w": 192, "h": 236, "kx": 108.0, "ky": 86.0, "kr": 48.2, "ax": 96.0, "ay": 165.2}], "lach": [{"x": 0, "w": 194, "h": 237, "ax": 97.0, "ay": 165.9}, {"x": 196, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 391, "w": 194, "h": 237, "ax": 97.0, "ay": 165.9}, {"x": 587, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 782, "w": 193, "h": 238, "ax": 96.5, "ay": 166.9}, {"x": 977, "w": 194, "h": 238, "ax": 97.0, "ay": 166.9}, {"x": 1173, "w": 194, "h": 237, "ax": 97.0, "ay": 165.9}, {"x": 1369, "w": 193, "h": 236, "ax": 96.5, "ay": 164.9}], "kruip": [{"x": 0, "w": 366, "h": 207, "ax": 147.0, "ay": 207}, {"x": 368, "w": 367, "h": 215, "ax": 220.0, "ay": 215}, {"x": 737, "w": 420, "h": 369, "ax": 212.0, "ay": 369}, {"x": 1159, "w": 424, "h": 370, "ax": 218.0, "ay": 370}, {"x": 1585, "w": 417, "h": 370, "ax": 213.0, "ay": 370}, {"x": 2004, "w": 414, "h": 374, "ax": 210.0, "ay": 374}, {"x": 2420, "w": 422, "h": 366, "ax": 214.5, "ay": 366}, {"x": 2844, "w": 420, "h": 370, "ax": 214.5, "ay": 370}], "vlinder": [{"x": 0, "w": 173, "h": 170, "ax": 128.6, "ay": 112.0}, {"x": 175, "w": 184, "h": 122, "ax": 140.0, "ay": 64.0}, {"x": 361, "w": 200, "h": 133, "ax": 138.9, "ay": 54.9}, {"x": 563, "w": 199, "h": 131, "ax": 140.0, "ay": 55.4}, {"x": 764, "w": 171, "h": 162, "ax": 124.6, "ay": 55.4}, {"x": 937, "w": 184, "h": 106, "ax": 140.0, "ay": 55.4}, {"x": 1123, "w": 199, "h": 131, "ax": 140.6, "ay": 54.9}, {"x": 1324, "w": 180, "h": 133, "ax": 136.0, "ay": 77.1}], "ww": {"paal": {"x": 0, "w": 337, "h": 601}, "pijl": [{"x": 339, "w": 820, "h": 364, "vilt": [113, 92, 661, 278]}, {"x": 1161, "w": 535, "h": 251, "vilt": [84, 72, 431, 190]}, {"x": 1698, "w": 522, "h": 249, "vilt": [83, 68, 424, 185]}], "bord": {"w": 840, "h": 359}}, "wieken": {"w": 500, "h": 511}, "pluis": {"w": 185, "h": 240, "ax": 93.3, "ay": 76.2}, "levels": [{"nr": 1, "naam": "Oelieboelie Buildy"}, {"nr": 2, "naam": "Bruggetjes"}, {"nr": 3, "naam": "In de val?"}, {"nr": 4, "naam": "Oelieboelie Fungy"}, {"nr": 5, "naam": "Fungy power!"}, {"nr": 6, "naam": "Paddo poing poing"}, {"nr": 7, "naam": "Oelieboelie Balloony"}, {"nr": 8, "naam": "Zwevend"}, {"nr": 9, "naam": "Holbewoners"}, {"nr": 10, "naam": "Oelieboelie Bomby"}, {"nr": 11, "naam": "Boem!"}, {"nr": 12, "naam": "Vele slachtoffers"}, {"nr": 13, "naam": "Oelieboelie Rocky"}, {"nr": 14, "naam": "Steengoed"}, {"nr": 15, "naam": "Ontsnap uit de kerker"}, {"nr": 16, "naam": "Oelieboelie Roby"}, {"nr": 17, "naam": "Grottenonderzoek"}, {"nr": 18, "naam": "Ughe ughe"}, {"nr": 19, "naam": "Oelieboelie Hooky"}, {"nr": 20, "naam": "Naar beneden"}, {"nr": 21, "naam": "Nog een keer en nog een keer"}], "ooglid": {"x": 1135, "y": 788, "w": 24, "h": 25}, "kijk": [{"x": 0, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 195, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 390, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}, {"x": 585, "w": 193, "h": 237, "ax": 96.5, "ay": 165.9}]}};
 const M = D.M;
 // (v0.44) Fungy gluurt uit het gras bij de paddenstoelen (Images\fungy_gluurt.png, losgeknipt van de blauwe achtergrond)
 D.A.fungy = "plaatjes/opening/fungy.webp";
@@ -263,7 +264,7 @@ function golf1(){ return GOLF1.map(k => IMG[k]); }
 function golf2(){ return [...GOLF2_EERST.map(k => IMG[k]), ...Object.keys(IMG).filter(k => !GOLF1.includes(k) && !GOLF2_EERST.includes(k)).map(k => IMG[k]), ...PB.map(b => b.im)]; }
 const IMG = { bel0: laad('plaatjes/opening/bel0.webp'), bel1: laad('plaatjes/opening/bel1.webp'), bel2: laad('plaatjes/opening/bel2.webp'),   // (v0.97) zeepbellen i.p.v. de vlaggen
               kleur: laad(D.A.kleur), schets: laad(D.A.schets), logo: laad(D.A.logo), O: laad(D.A.O),
-              sch: laad(D.A.sch), los: laad(D.A.los), bal: laad(D.A.bal), lach: laad(D.A.lach), kruip: laad(D.A.kruip), vlinder: laad(D.A.vlinder), vlinder2: laad(D.A.vlinder2), wegwijzer: laad(D.A.wegwijzer), wieken: laad(D.A.wieken), kamer: laad(D.A.kamer), plek: laad(D.A.plek), hkPrik: laad(D.A.hk_prik), hkMaak: laad(D.A.hk_maak), hkMijn: laad(D.A.hk_mijn), hkSpeel: laad(D.A.hk_speel), hkBouw: laad(D.A.hk_bouw), hkStuur: laad(D.A.hk_stuur), hkEerst: laad(D.A.hk_eerst), okGA: laad(D.A.ok_geluidAan), okGU: laad(D.A.ok_geluidUit), okMA: laad(D.A.ok_muziekAan), okMU: laad(D.A.ok_muziekUit), okT: laad(D.A.ok_toeg), okBuiten: laad(D.A.ok_buiten), okBalk: laad(D.A.ok_balk), okKnop: laad(D.A.ok_knop), krijt: laad(D.A.krijt), huis: laad(D.A.huis), gum: laad(D.A.gum), kaart1: laad(D.A.kaart1), kaart2: laad(D.A.kaart2), kaart3: laad(D.A.kaart3), kaart4: laad(D.A.kaart4), knG: laad(D.A.knG), knV: laad(D.A.knV), knT: laad(D.A.knT), knS: laad(D.A.knS), belS: laad(D.A.belS), belP: laad(D.A.belP), pluis: laad(D.A.pluis), ooglid: laad(D.A.ooglid), kijk: laad(D.A.kijk), bordStart: laad(D.A.bord_start), fungy: laad(D.A.fungy),
+              sch: laad(D.A.sch), los: laad(D.A.los), bal: laad(D.A.bal), lach: laad(D.A.lach), kruip: laad(D.A.kruip), vlinder: laad(D.A.vlinder), vlinder2: laad(D.A.vlinder2), wegwijzer: laad(D.A.wegwijzer), wieken: laad(D.A.wieken), kamer: laad(D.A.kamer), plek: laad(D.A.plek), hkPrik: laad(D.A.hk_prik), hkMaak: laad(D.A.hk_maak), hkMijn: laad(D.A.hk_mijn), hkSpeel: laad(D.A.hk_speel), hkBouw: laad(D.A.hk_bouw), hkStuur: laad(D.A.hk_stuur), hkEerst: laad(D.A.hk_eerst), okGA: laad(D.A.ok_geluidAan), okGU: laad(D.A.ok_geluidUit), okMA: laad(D.A.ok_muziekAan), okMU: laad(D.A.ok_muziekUit), okAA: laad(D.A.ok_muziekAan), okAU: laad(D.A.ok_muziekUit), okT: laad(D.A.ok_toeg), okBuiten: laad(D.A.ok_buiten), okBalk: laad(D.A.ok_balk), okKnop: laad(D.A.ok_knop), krijt: laad(D.A.krijt), huis: laad(D.A.huis), gum: laad(D.A.gum), kaart1: laad(D.A.kaart1), kaart2: laad(D.A.kaart2), kaart3: laad(D.A.kaart3), kaart4: laad(D.A.kaart4), knG: laad(D.A.knG), knV: laad(D.A.knV), knT: laad(D.A.knT), knS: laad(D.A.knS), belS: laad(D.A.belS), belP: laad(D.A.belP), pluis: laad(D.A.pluis), ooglid: laad(D.A.ooglid), kijk: laad(D.A.kijk), bordStart: laad(D.A.bord_start), fungy: laad(D.A.fungy),
               birdyGl: laad('plaatjes/opening/birdy_gluurt.webp'), birdySch: laad('plaatjes/opening/birdy_schrikt.webp') };   // (v0.81)
 
 // ---- podium ----
@@ -1145,6 +1146,8 @@ const TEKSTKNOP = {   // vak = waar de tekst stond in het plaatje (pixels van he
   okGU:      { tekst: 'Geluid',             vak: [62, 38, 388, 118] },
   okMA:      { tekst: 'Muziek',             vak: [62, 38, 388, 118] },
   okMU:      { tekst: 'Muziek',             vak: [62, 38, 388, 118] },
+  okAA:      { tekst: 'Achtergrond\u00ADgeluiden', vak: [48, 38, 402, 118] },   // (v1.7) zelfde vilten knop als Muziek (aan); (v1.8) langere tekst
+  okAU:      { tekst: 'Achtergrond\u00ADgeluiden', vak: [48, 38, 402, 118] },   // (v1.7) idem (uit)
   okT:       { tekst: 'Toegankelijkheid',   vak: [70, 38, 572, 118] },
   okBuiten:  { tekst: 'Buiten',             vak: [270, 36, 592, 116] },
 };
@@ -1298,6 +1301,11 @@ function beerGeluid(){
 const NATUUR = { buf: null, laden: null, bron: null, gain: null, doel: null, LUS: [0.1, 100.656] };
 const NATUUR_BUITEN = 0.55, NATUUR_BINNEN = 0.18, NATUUR_HUIS = 0.05;   // hoe hard (0 = stil, 1 = zoals het bestand)
 // (v0.92) in het huisje nog maar heel vaag (alsof het door de ramen komt), zodat je vooral het haardvuur hoort
+// (v1.6) Het schuifje 'Achtergrondgeluid' (OPTIES.achtergrond, 0-100, standaard 60) geldt ook hier: natuur, waterval,
+// bos, molen en haardvuur. Op 60 klinkt alles zoals altijd; zachter gaat tot stil, harder tot hoogstens 1,6 keer.
+// In de levels doet het spel hetzelfde schuifje mee (spel.html, agVolume).
+function agFactor(){ if(OPTIES.achtergrondAan === false) return 0;   // (v1.7) de zeeschelp staat uit
+  const v = Math.max(0, Math.min(100, +OPTIES.achtergrond)); return isNaN(v) ? 1 : Math.min(1.6, (v/60)*(v/60)); }
 function geluidLaden(pad){ return fetch(pad).then(r => r.arrayBuffer()).then(b => new Promise((ok, nee) => audio.decodeAudioData(b, ok, nee))); }
 function natuurStart(){
   if(!OPTIES.geluid) return;
@@ -1318,7 +1326,7 @@ function natuurStart(){
 }
 function natuurBijwerk(t){   // elke beeldje: hoe hard moet de natuur nu klinken?
   if(!NATUUR.gain) return;
-  const doel = !OPTIES.geluid ? 0 : opBosKaart() ? 0 : huisAlpha(t) > 0.5 ? NATUUR_HUIS : kamerAlpha(t) > 0.5 ? NATUUR_BINNEN : NATUUR_BUITEN;   // (v1.0) op de boskaart: het bos in plaats van de natuur
+  const doel = agFactor()*(!OPTIES.geluid ? 0 : opBosKaart() ? 0 : huisAlpha(t) > 0.5 ? NATUUR_HUIS : kamerAlpha(t) > 0.5 ? NATUUR_BINNEN : NATUUR_BUITEN);   // (v1.6) agFactor   // (v1.0) op de boskaart: het bos in plaats van de natuur
   if(doel === NATUUR.doel) return;
   const eerste = NATUUR.doel === null; NATUUR.doel = doel;
   NATUUR.gain.gain.setTargetAtTime(doel, audio.currentTime, eerste ? 1.0 : doel === 0 ? 0.25 : 0.6);   // eerste keer: rustig opkomen
@@ -1350,7 +1358,7 @@ function watervalStart(){
 function watervalBijwerk(t){   // elk beeldje: alleen hoorbaar in het startscherm zelf
   if(!WATERVAL.gain) return;
   const weg = kamerAlpha(t) > 0.5 || huisAlpha(t) > 0.5 || inBoek() || inPlek();
-  const doel = !OPTIES.geluid || !WATERVAL.aan || weg ? 0 : WATERVAL_HARD;
+  const doel = !OPTIES.geluid || !WATERVAL.aan || weg ? 0 : WATERVAL_HARD*agFactor();
   if(doel === WATERVAL.doel) return;
   const eerste = WATERVAL.doel === null; WATERVAL.doel = doel;
   WATERVAL.gain.gain.setTargetAtTime(doel, audio.currentTime, eerste ? 0.8 : doel === 0 ? 0.3 : 0.6);   // rustig opkomen en wegebben
@@ -1364,7 +1372,7 @@ const BOS_HARD = 0.55;   // hoe hard (0 = stil, 1 = zoals het bestand); net zo h
 function opBosKaart(){ return inBoek() && kaartNr === 1; }
 function bosBijwerk(t){   // elk beeldje: moet het bos klinken, en hoe hard?
   const G = BOS;
-  const doel = (OPTIES.geluid && audio && opBosKaart()) ? BOS_HARD : 0;
+  const doel = (OPTIES.geluid && audio && opBosKaart()) ? BOS_HARD*agFactor() : 0;
   if(doel > 0 && !G.bron){
     if(!G.buf){ G.laden = G.laden || geluidLaden('geluiden/bos.mp3').then(buf => { G.buf = buf; }).catch(() => {}); return; }
     const g = audio.createGain(); g.gain.value = 0; g.connect(audio.destination);
@@ -1422,7 +1430,7 @@ function molenBuitenGeluid(){
 }
 function molenBinnenBijwerk(t){   // elk beeldje: moet het tandwiel klinken, en hoe hard?
   const G = MOLEN_BINNEN;
-  const doel = (OPTIES.geluid && audio && kamerAlpha(t) > 0.5) ? MOLEN_BINNEN_HARD : 0;
+  const doel = (OPTIES.geluid && audio && kamerAlpha(t) > 0.5) ? MOLEN_BINNEN_HARD*agFactor() : 0;
   if(doel > 0 && !G.bron){
     if(!G.buf){ G.laden = G.laden || geluidLaden('geluiden/molenbinnen.mp3').then(buf => { G.buf = buf; }).catch(() => {}); return; }
     const g = audio.createGain(); g.gain.value = 0; g.connect(audio.destination);
@@ -1441,7 +1449,7 @@ const VUUR = { buf: null, laden: null, bron: null, gain: null, doel: null, stil:
 const VUUR_HARD = 0.9;   // hoe hard (0 = stil, 1 = zoals het bestand)
 function vuurBijwerk(t){   // elk beeldje: moet het haardvuur knapperen, en hoe hard?
   const G = VUUR;
-  const doel = (OPTIES.geluid && audio && huisAlpha(t) > 0.5) ? VUUR_HARD : 0;
+  const doel = (OPTIES.geluid && audio && huisAlpha(t) > 0.5) ? VUUR_HARD*agFactor() : 0;
   if(doel > 0 && !G.bron){
     if(!G.buf){ G.laden = G.laden || geluidLaden('geluiden/haardvuur.mp3').then(buf => { G.buf = buf; }).catch(() => {}); return; }
     const g = audio.createGain(); g.gain.value = 0; g.connect(audio.destination);
@@ -1484,7 +1492,7 @@ document.getElementById('terug').onclick = () => { document.getElementById('kaar
 // =====================================================================
 // (v0.59) De geluidjes staan standaard uit (er komen nu echte geluiden in het spel). Wie ze al eens aan had,
 // begint één keer opnieuw met uit (geluidV: 2). Zet de speler ze aan, dan verschijnt een melding.
-const OPTIES = (() => { const st = { muziek: true, volume: 60, geluid: true, geluidV: 3, loep: false, contrast: false, knoppen: 1, groteKnoppen: false, veld: false, landkaart: false, aanwijs: false };
+const OPTIES = (() => { const st = { muziek: true, volume: 60, geluid: true, geluidV: 3, achtergrond: 60, achtergrondAan: true, loep: false, contrast: false, knoppen: 1, groteKnoppen: false, veld: false, landkaart: false, aanwijs: false };
   try { const oud = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}');
     if(oud.geluidV !== 3){ oud.geluid = true; oud.geluidV = 3; }   // (v0.85) geluid staat voortaan standaard aan (één keer voor iedereen aangezet)
     // (v0.80) de Loep is opgesplitst: wie hem aan had, krijgt Groter speelveld en Grotere landkaart
@@ -1495,7 +1503,7 @@ maat();   // (v0.58) nu OPTIES er is: Hooky en het levelkaartje meteen op de goe
 function bewaarOpties(){ try { localStorage.setItem('oelieboelie_opties', JSON.stringify(OPTIES)); } catch(e){} }
 const KAMER = [
   { id: 'geluid',  rect: [80, 70, 245, 370],   label: [372, 250], tekst: () => 'Geluidjes', aan: () => OPTIES.geluid },
-  { id: 'muziek',  rect: [95, 370, 420, 640],  label: [255, 672], tekst: () => 'Muziek', aan: () => OPTIES.muziek },
+  { id: 'achtergrond', rect: [85, 420, 400, 650], label: [262, 682], breed: 320, tekst: () => 'Achtergrondgeluiden', aan: () => OPTIES.achtergrondAan },   // (v1.7) de zeeschelp (was: speeldoosje 'Muziek')
   { id: 'toeg',    rond: [858, 292, 150], rect: [700, 140, 1110, 560], label: [858, 292], tekst: () => 'Toegankelijkheid' },
   { id: 'deur',    rect: [1305, 215, 1655, 715], label: [1505, 480], breed: 230 },   // (v0.84) toch een bordje 'Buiten': testers zochten de uitgang
 ];
@@ -1539,6 +1547,7 @@ function kamerKlik(id, t){
   if(id === 'muis'){ muisTik(t); return; }   // (v0.70) het muisje rent weg
   if(id === 'spin'){ spinTik(t); return; }   // (v0.73) het spinnetje schrikt en schiet omhoog
   if(id === 'geluid'){ OPTIES.geluid = !OPTIES.geluid; belSchud = t; if(OPTIES.geluid){ belGeluid(); natuurStart(); } }   // (v0.85) geen melding meer
+  if(id === 'achtergrond'){ OPTIES.achtergrondAan = !OPTIES.achtergrondAan; if(OPTIES.achtergrondAan) natuurStart(); }   // (v1.7) achtergrondgeluid aan/uit
   if(id === 'muziek'){ OPTIES.muziek = !OPTIES.muziek; if(OPTIES.muziek){ doosSpeelt = t; doosGeluid(); toonMelding(T('🎵 Muziek'), T('Er zit nog geen muziek in het spel. Daar wordt later aan gewerkt.')); } }   // (v0.80)
   if(id === 'toeg'){ document.getElementById('optLandkaart').checked = OPTIES.landkaart; document.getElementById('optContrast').checked = OPTIES.contrast;
     document.getElementById('optVeld').checked = OPTIES.veld; document.getElementById('optAanwijs').checked = OPTIES.aanwijs;
@@ -1563,6 +1572,7 @@ const VOLUME_BALK = [255, 728, 270, 46];   // midden x, midden y, breedte, hoogt
 function optieBeeld(d){
   if(d.id === 'geluid') return OPTIES.geluid ? TB('okGA') : TB('okGU');
   if(d.id === 'muziek') return OPTIES.muziek ? TB('okMA') : TB('okMU');
+  if(d.id === 'achtergrond') return OPTIES.achtergrondAan ? TB('okAA') : TB('okAU');   // (v1.7)
   if(d.id === 'deur') return TB('okBuiten');   // (v0.84)
   return TB('okT');
 }
@@ -1579,6 +1589,15 @@ function optieKnop(d, oplicht){
 vol.value = OPTIES.volume; vol.style.setProperty('--v', OPTIES.volume + '%');
 vol.oninput = () => { OPTIES.volume = +vol.value; vol.style.setProperty('--v', vol.value + '%'); bewaarOpties(); };
 vol.onchange = () => { doosSpeelt = (performance.now() - start)/1000; doosGeluid(); };
+// (v1.6) ACHTERGRONDGELUID: een eigen schuifje. (v1.7) Het staat nu onder het bordje 'Achtergrond' bij de zeeschelp,
+// op de plek van het oude muziekschuifje, en is te zien zolang het achtergrondgeluid aanstaat.
+// Bijvoorbeeld voor slechtziende spelers: zachter (of uit) zodat de belangrijke geluidjes goed te horen blijven.
+// Je hoort het meteen: de molen en de natuur buiten worden zachter of harder. In de levels geldt het ook.
+const volAG = document.getElementById('volumeAG');
+volAG.style.opacity = '0';   // net als het muziekschuifje: onzichtbaar over een getekend vilten balkje
+const AG_BALK = [255, 736, 270, 46];   // midden x, midden y, breedte, hoogte (podium)
+volAG.value = OPTIES.achtergrond; volAG.style.setProperty('--v', OPTIES.achtergrond + '%');
+volAG.oninput = () => { OPTIES.achtergrond = +volAG.value; volAG.style.setProperty('--v', volAG.value + '%'); bewaarOpties(); };
 function viltBordje(x, y, tekst, aan, oplicht){
   ctx.save(); if(hc()){ ctx.translate(x, y); ctx.scale(1.25, 1.25); ctx.translate(-x, -y); }   // (v0.34) hoog contrast: bordjes groter
   ctx.font = '700 26px "Trebuchet MS", system-ui, sans-serif';
@@ -2159,7 +2178,8 @@ function spinnetje(t){
 }
 function kamer(t){
   const a = kamerAlpha(t);
-  vol.style.display = (a >= 1 && OPTIES.muziek && kamerUit === null) ? 'block' : 'none';
+  vol.style.display = 'none';   // (v1.7) geen muziek meer in de opties
+  volAG.style.display = (a >= 1 && OPTIES.achtergrondAan && kamerUit === null) ? 'block' : 'none';   // (v1.6; v1.7: hoort bij de zeeschelp)
   if(a <= 0){ if(kamerUit !== null && t - kamerUit > 0.5){ kamerIn = null; kamerUit = null; menuUit = t; } return; }
   ctx.save(); ctx.setTransform(dpr*schaal, 0, 0, dpr*schaal, dpr*ox, dpr*oy); ctx.globalAlpha = a;
   ctx.fillStyle = '#2a170c'; ctx.fillRect(-ox/schaal - 2, -oy/schaal - 2, innerWidth/schaal + 4, innerHeight/schaal + 4);
@@ -2203,11 +2223,22 @@ function kamer(t){
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
     ctx.drawImage(IMG.okKnop, kx - k/2, by - k/2, k, k); ctx.restore();
   }
+  if(volAG.style.display === 'block'){   // (v1.6) balkje voor het achtergrondgeluid
+    const [bx, by, bw, bh] = AG_BALK, k = 38*(hc() ? 1.2 : 1), x0 = bx - bw/2 + bh*0.55, x1 = bx + bw/2 - bh*0.55;
+    ctx.drawImage(IMG.okBalk, bx - bw/2, by - bh/2, bw, bh);
+    const kx = x0 + (x1 - x0)*OPTIES.achtergrond/100;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+    ctx.drawImage(IMG.okKnop, kx - k/2, by - k/2, k, k); ctx.restore();
+  }
   ctx.restore();
   // volumeschuifje onder het bordje 'Muziek'
   if(vol.style.display === 'block'){   // het echte schuifje ligt onzichtbaar over het getekende balkje (muis, vinger en toetsen werken)
     const [bx, by, bw, bh] = VOLUME_BALK;
     vol.style.left = (ox + (bx - bw/2)*schaal) + 'px'; vol.style.top = (oy + (by - bh/2)*schaal) + 'px'; vol.style.width = (bw*schaal) + 'px'; vol.style.height = (bh*schaal) + 'px';
+  }
+  if(volAG.style.display === 'block'){   // (v1.6) idem voor het achtergrondgeluid
+    const [bx, by, bw, bh] = AG_BALK;
+    volAG.style.left = (ox + (bx - bw/2)*schaal) + 'px'; volAG.style.top = (oy + (by - bh/2)*schaal) + 'px'; volAG.style.width = (bw*schaal) + 'px'; volAG.style.height = (bh*schaal) + 'px';
   }
 }
 

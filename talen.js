@@ -50,8 +50,13 @@ function knopLetter(f){ return `800 ${f}px Sniglet, "Trebuchet MS", system-ui, s
 function viltLetters(g, tekst, vak, kleur, groot, maxRegels){
   const [x0, y0, x1, y1] = vak, bw = (x1 - x0)*0.94, bh = y1 - y0, cx = (x0 + x1)/2, cy = (y0 + y1)/2;
   kleur = kleur || ['#5c2a12', '#3a1608']; groot = groot || 0.95;
-  const opties = [[tekst]], w = tekst.split(' ');
-  for(let i = 1; i < w.length; i++) opties.push([w.slice(0, i).join(' '), w.slice(i).join(' ')]);
+  // (openingsscherm v1.8) een zacht afbreekstreepje (\u00AD) in een lang woord mag ook een afbreekplek zijn: op twee regels
+  // komt daar een '-', op één regel zie je er niets van (bijv. 'Achtergrond\u00ADgeluiden')
+  const opties = [[tekst.replace(/\u00AD/g, '')]];
+  for(let i = 0; i < tekst.length; i++){
+    if(tekst[i] !== ' ' && tekst[i] !== '\u00AD') continue;
+    opties.push([(tekst.slice(0, i) + (tekst[i] === '\u00AD' ? '-' : '')).replace(/\u00AD/g, ''), tekst.slice(i + 1).replace(/\u00AD/g, '')]);
+  }
   const maat = r => { let fs = r.length === 1 ? bh*groot : bh*0.5; g.font = knopLetter(fs);
     while(fs > 6 && (!r.every(x => g.measureText(x).width <= bw) || r.length*fs*1.0 > bh*1.05)){ fs -= 0.5; g.font = knopLetter(fs); } return fs; };
   let best = null;
@@ -111,6 +116,9 @@ const WOORDEN = {
       de: 'Im Spiel gibt es noch keine Musik. Daran wird später gearbeitet.',
       fr: 'Il n’y a pas encore de musique dans le jeu. Elle arrivera plus tard.' },
   'Volume van de muziek':  { en: 'Music volume', de: 'Lautstärke der Musik', fr: 'Volume de la musique' },
+  'Volume van het achtergrondgeluid': { en: 'Background sound volume', de: 'Lautstärke der Hintergrundgeräusche', fr: 'Volume des bruits de fond' },   // (v1.6)
+  'Achtergrondgeluid':     { en: 'Background sound', de: 'Hintergrundgeräusche', fr: 'Bruits de fond' },
+  'Achtergrond\u00ADgeluiden': { en: 'Background sounds', de: 'Hintergrund\u00ADgeräusche', fr: 'Bruits de fond' },   // (openingsscherm v1.8) \u00AD = mag hier afbreken
   '🔍 Toegankelijkheid':   { en: '🔍 Accessibility', de: '🔍 Barrierefreiheit', fr: '🔍 Accessibilité' },
   'Hoog contrast':         { en: 'High contrast', de: 'Hoher Kontrast', fr: 'Contraste élevé' },
   'rustige achtergrond, de oelieboelies en gevaren duidelijk omlijnd':
@@ -251,10 +259,10 @@ const WOORDEN = {
   'Level laden…':          { en: 'Loading level…', de: 'Level wird geladen…', fr: 'Chargement du niveau…' },
   'Snelheid x{n}':         { en: 'Speed x{n}', de: 'Tempo x{n}', fr: 'Vitesse x{n}' },
   'Mogen de oelieboelies wat meer opschieten? Ze kunnen sneller hoor!': { en: 'Should the oelieboelies hurry up a bit? They can go faster, you know!', de: 'Sollen sich die Oelieboelies ein bisschen beeilen? Sie können schneller, weißt du!', fr: 'Les oelieboelies doivent se dépêcher un peu ? Ils peuvent aller plus vite, tu sais !' },
-  'Druk op een oelieboelie en houd vast. Schuif dan naar links of rechts: die kant gaat Buildy op!':
-    { en: 'Press on an oelieboelie and hold. Then slide left or right: that’s the way Buildy will go!',
-      de: 'Drück auf einen Oelieboelie und halte fest. Schieb dann nach links oder rechts: In diese Richtung geht Buildy!',
-      fr: 'Appuie sur un oelieboelie et garde le doigt dessus. Glisse ensuite à gauche ou à droite : Buildy partira de ce côté !' },
+  'Druk op een oelieboelie en houd vast. Schuif dan naar links of rechts: Buildy bouwt die kant op!':   // (v2.76)
+    { en: 'Press on an oelieboelie and hold. Then slide left or right: Buildy builds that way!',
+      de: 'Drück auf einen Oelieboelie und halte fest. Schieb dann nach links oder rechts: In diese Richtung baut Buildy!',
+      fr: 'Appuie sur un oelieboelie et garde le doigt dessus. Glisse ensuite à gauche ou à droite : Buildy construit de ce côté !' },
   'Kies een figuur en klik op een oelieboelie · klik op een bouwende Buildy om te stoppen · klik op de ballon van Balloony: zweven, kussen, knappen · klik op Fungy om te graven, en op zijn draad om hem op te laten springen · Bomby zet meteen een bom neer · Rocky eet zich door zachte grond en muren (klik om te stoppen) · tik net boven of onder Roby om omhoog of omlaag te boren (klik op een borende Roby om te stoppen) · Birdy: tik hem aan en dan een oelieboelie; heeft hij hem in zijn snavel, pak Birdy dan vast en trek om te gooien<br><kbd>1</kbd> Buildy · <kbd>2</kbd> Balloony · <kbd>3</kbd> Fungy · <kbd>4</kbd> Bomby · <kbd>5</kbd> Rocky · <kbd>6</kbd> Roby · <kbd>7</kbd> Hooky · <kbd>8</kbd> Birdy · <kbd>spatie</kbd> pauze · <kbd>R</kbd> opnieuw · <kbd>←</kbd><kbd>→</kbd> kijken':
     { en: 'Choose a character and click an oelieboelie · click a building Buildy to stop · click Balloony’s balloon: float, cushion, pop · click Fungy to dig, and his thread to make him jump up · Bomby puts down a bomb right away · Rocky eats his way through soft ground and walls (click to stop) · tap just above or below Roby to drill up or down (click a drilling Roby to stop) · Birdy: tap him and then an oelieboelie; once it’s in his beak, grab Birdy and pull to throw<br><kbd>1</kbd> Buildy · <kbd>2</kbd> Balloony · <kbd>3</kbd> Fungy · <kbd>4</kbd> Bomby · <kbd>5</kbd> Rocky · <kbd>6</kbd> Roby · <kbd>7</kbd> Hooky · <kbd>8</kbd> Birdy · <kbd>space</kbd> pause · <kbd>R</kbd> restart · <kbd>←</kbd><kbd>→</kbd> look around',
       de: 'Wähle eine Figur und klicke auf einen Oelieboelie · klicke auf einen bauenden Buildy, um ihn zu stoppen · klicke auf Balloonys Ballon: schweben, Kissen, platzen · klicke auf Fungy zum Graben und auf seinen Faden, damit er hochspringt · Bomby legt sofort eine Bombe · Rocky frisst sich durch weichen Boden und Mauern (klicken zum Stoppen) · tippe knapp über oder unter Roby, um nach oben oder unten zu bohren (klicke auf einen bohrenden Roby zum Stoppen) · Birdy: tippe ihn an und dann einen Oelieboelie; hat er ihn im Schnabel, pack Birdy und zieh, um zu werfen<br><kbd>1</kbd> Buildy · <kbd>2</kbd> Balloony · <kbd>3</kbd> Fungy · <kbd>4</kbd> Bomby · <kbd>5</kbd> Rocky · <kbd>6</kbd> Roby · <kbd>7</kbd> Hooky · <kbd>8</kbd> Birdy · <kbd>Leertaste</kbd> Pause · <kbd>R</kbd> neu · <kbd>←</kbd><kbd>→</kbd> schauen',
@@ -320,6 +328,30 @@ const WOORDEN = {
   '3 schermen': { en: '3 screens', de: '3 Bildschirme', fr: '3 écrans' },
   'Achtergrond': { en: 'Background', de: 'Hintergrund', fr: 'Arrière-plan' },
   'De achtergrondafbeelding van dit level': { en: 'The background picture of this level', de: 'Das Hintergrundbild dieses Levels', fr: 'L’image d’arrière-plan de ce niveau' },
+  'Het achtergrondgeluid van dit level': { en: 'The background sound of this level', de: 'Das Hintergrundgeräusch dieses Levels', fr: 'Le bruit de fond de ce niveau' },   // (editor v2.42)
+  'geen': { en: 'none', de: 'keins', fr: 'aucun' },
+  'Natuur': { en: 'Nature', de: 'Natur', fr: 'Nature' },
+  'Wind': { en: 'Wind', de: 'Wind', fr: 'Vent' },
+  'Donder': { en: 'Thunder', de: 'Donner', fr: 'Tonnerre' },
+  'Woestijn': { en: 'Desert', de: 'Wüste', fr: 'Désert' },
+  'Grot': { en: 'Cave', de: 'Höhle', fr: 'Grotte' },
+  'Natuur 2': { en: 'Nature 2', de: 'Natur 2', fr: 'Nature 2' },
+  'Stad': { en: 'City', de: 'Stadt', fr: 'Ville' },
+  'Oorlog': { en: 'War', de: 'Krieg', fr: 'Guerre' },
+  'Nacht': { en: 'Night', de: 'Nacht', fr: 'Nuit' },
+  'Lava': { en: 'Lava', de: 'Lava', fr: 'Lave' },
+  'Racing': { en: 'Racing', de: 'Autorennen', fr: 'Course automobile' },
+  'Middeleeuwen': { en: 'Middle Ages', de: 'Mittelalter', fr: 'Moyen Âge' },
+  'Vliegveld': { en: 'Airport', de: 'Flughafen', fr: 'Aéroport' },
+  'Bouwplaats': { en: 'Building site', de: 'Baustelle', fr: 'Chantier' },
+  'Grot 2': { en: 'Cave 2', de: 'Höhle 2', fr: 'Grotte 2' },
+  'Raar': { en: 'Weird', de: 'Seltsam', fr: 'Bizarre' },
+  'Industrie': { en: 'Industry', de: 'Industrie', fr: 'Industrie' },
+  'Tornado': { en: 'Tornado', de: 'Tornado', fr: 'Tornade' },
+  'Cicaden': { en: 'Cicadas', de: 'Zikaden', fr: 'Cigales' },
+  'Lage tonen': { en: 'Low hum', de: 'Tiefes Brummen', fr: 'Bourdonnement grave' },
+  'Berghut': { en: 'Mountain hut', de: 'Berghütte', fr: 'Refuge de montagne' },
+  'Zee': { en: 'Sea', de: 'Meer', fr: 'Mer' },
   'Oelieboelies': { en: 'Oelieboelies', de: 'Oelieboelies', fr: 'Oelieboelies' },
   'Moeten er in': { en: 'Must get in', de: 'Müssen rein', fr: 'Doivent entrer' },
   'Hoeveel Buildy\'s de speler in dit level mag maken (0 = geen)': { en: 'How many Buildys the player may make in this level (0 = none)', de: 'Wie viele Buildys der Spieler in diesem Level machen darf (0 = keine)', fr: 'Combien de Buildy le joueur peut créer dans ce niveau (0 = aucun)' },

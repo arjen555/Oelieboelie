@@ -718,3 +718,73 @@ function klikLatVast(o, lijst){
   if(bx) o.x = bx.w; if(by) o.y = by.w;
   return o;
 }
+// =====================================================================
+// (spel v2.75 / editor v2.42) ACHTERGRONDGELUIDEN
+// Een level kan een eigen achtergrondgeluid hebben (levelbestand: geluid: 'natuur'; in de editor het keuzevakje
+// 'Geluid'). De bestanden staan in geluiden/achtergrond/ en zijn naadloze lussen: het spel speelt steeds het stuk
+// van lus[0] tot lus[1] seconden; wat ervoor en erna zit is marge, zodat je de naad niet hoort.
+// Een nieuw achtergrondgeluid toevoegen: het bestand in geluiden/achtergrond/ zetten en hier één regel erbij.
+//   natuur: Sounds\achtergrond\natuur.mp3 (60 s) -> naadloze lus van 56,5 s (4 s overvloeier), 96 kbit/s
+//   wind:   Sounds\achtergrond\wind.mp3 (43 s)   -> naadloze lus van 38,6 s (4 s overvloeier), 96 kbit/s
+//   planeet: Sounds\achtergrond\planeet.mp3 (89 s, eindigt met wegebben) -> stuk 2-74 s, naadloze lus van 67,9 s, 96 kbit/s
+//   donder: Sounds\achtergrond\donder.mp3 (121 s, vanaf 92 s stil) -> stuk 17-91 s (begint in een stil moment), lus van 69,9 s
+//   woestijn: Sounds\achtergrond\woestijn.mp3 (32 s) -> naadloze lus van 29,3 s (3 s overvloeier)
+//   grot: Sounds\achtergrond\grot.mp3 (24 s, eindigt stil) -> stuk 0-21,3 s, lus van 18,2 s (3 s overvloeier); de druppels
+//         zijn scherpe pieken en worden iets afgevlakt, daardoor klinkt hij een fractie zachter (-25 LUFS)
+//   natuur2: Sounds\achtergrond\natuur2.mp3 (36 s, erg zacht opgenomen, flink versterkt) -> lus van 31,9 s
+//   stad: Sounds\achtergrond\stad.mp3 (55 s, ebt aan het eind weg) -> stuk 1-51 s, lus van 45,9 s
+//   oorlog: Sounds\achtergrond\oorlog.mp3 (90 s, eindigt stil) -> stuk 1-88 s, lus van 82,9 s
+//   nacht: Sounds\achtergrond\nacht.mp3 (3 min, erg zacht opgenomen) -> stuk 119-179 s, lus van 55,9 s
+//   lava: Sounds\achtergrond\lava.mp3 (20 s) -> lus van 16,9 s (3 s overvloeier)
+//   racing: Sounds\achtergrond\racing.mp3 (29 s, heel hard opgenomen, flink zachter gemaakt) -> lus van 25,7 s (3 s overvloeier)
+//   middeleeuwen: Sounds\achtergrond\middeleeuwen.mp3 (40 s, zacht opgenomen) -> lus van 36,3 s
+//   vliegveld: Sounds\achtergrond\vliegveld.mp3 (52 s, hard opgenomen) -> lus van 47,9 s
+//   bouw: een combinatie van Sounds\achtergrond\bouw.mp3 (60 s) en bouw2.mp3 (64 s): eerst even luid gemaakt, dan
+//         achter elkaar met een overvloeier van 4 s, en het eind vloeit weer over in het begin. Lus van 114,6 s, zodat
+//         het niet eentonig wordt. 64 kbit/s (de opnames zelf zijn 24 kHz, hogere kwaliteit voegt niets toe).
+//   grot2: Sounds\achtergrond\grot2.mp3 (70 s, zacht opgenomen) -> lus van 66 s
+//   raar: Sounds\achtergrond\raar.mp3 (118 s, eindigt zacht) -> stuk 3-104 s, lus van 97 s, 64 kbit/s
+//   industrie: Sounds\achtergrond\industrie.mp3 (94 s) -> lus van 90 s, 64 kbit/s
+//   tornado: Sounds\achtergrond\tornado.mp3 (50 s, wind) als naadloze lus van 45,4 s, twee keer achter elkaar (91 s).
+//            Daar doorheen klinkt twee keer de waarschuwingssirene uit tornado2.mp3: eerst 15 s (3 LU zachter dan de
+//            wind, vanaf 14 s), later 11 s (5 LU zachter, vanaf 64 s), steeds met 2,5 s opkomen en wegebben. 80 kbit/s
+//   cicadas: Sounds\achtergrond\cicadas.mp3 (71 s, zacht) -> lus van 67,3 s, 64 kbit/s
+//   lowfreq: Sounds\achtergrond\lowfreq.mp3 (52 s, hard) -> lus van 47,7 s, 64 kbit/s (lage brom: op laptopspeakers zwak)
+//   berghut: Sounds\achtergrond\berghut.mp3 (139 s) -> lus van 135 s, 64 kbit/s; de uitschieters (bij 28 s en 68 s
+//            ruim 10 LU harder dan de rest) zijn afgevlakt met een compressor, zodat je er niet van schrikt
+//   computer: een mix van comp1 t/m comp5 (Sounds\achtergrond), lus van 97,2 s, 80 kbit/s:
+//         - onder alles door de brom van de computers (comp5), zacht;
+//         - daarboven datagekwetter (comp1, eerste deel) -> getik (comp4) -> datagekwetter (comp1, tweede deel), met overvloeiers;
+//         - midden in het getik zacht 18 s van de pieptoon (comp2), opkomend en wegebbend;
+//         - losse bliepjes (comp3) op onregelmatige momenten, soms twee achter elkaar, steeds een tikje anders van hoogte.
+//   zee: Sounds\achtergrond\zee.mp3 (75 s) -> lus van 71 s
+//   Allemaal even luid gemaakt als het natuurgeluid van het startscherm (-23 LUFS).
+// Het geluid hoort bij het level zelf (het staat in het level in het levelboek), niet bij het levelnummer:
+// verschuif je een level in de editor, dan gaat zijn geluid gewoon mee.
+// =====================================================================
+const ACHTERGRONDGELUIDEN = {
+  natuur: { naam: 'Natuur', lus: [0.1, 56.552] },
+  wind:   { naam: 'Wind',   lus: [0.1, 38.744] },
+  planeet: { naam: 'Planeet', lus: [0.1, 68.0] },   // (spel v2.77)
+  donder:  { naam: 'Donder',  lus: [0.1, 70.0] },    // (spel v2.78)
+  woestijn: { naam: 'Woestijn', lus: [0.1, 29.39] }, // (spel v2.78)
+  grot:    { naam: 'Grot',     lus: [0.1, 18.3] },   // (spel v2.79)
+  natuur2: { naam: 'Natuur 2', lus: [0.1, 31.95] },  // (spel v2.79)
+  stad:    { naam: 'Stad',     lus: [0.1, 46.0] },   // (spel v2.79)
+  oorlog:  { naam: 'Oorlog',   lus: [0.1, 83.0] },   // (spel v2.80)
+  nacht:   { naam: 'Nacht',    lus: [0.1, 56.0] },   // (spel v2.80)
+  lava:    { naam: 'Lava',     lus: [0.1, 17.03] },  // (spel v2.80)
+  racing:  { naam: 'Racing',   lus: [0.1, 25.8] },   // (spel v2.81)
+  middeleeuwen: { naam: 'Middeleeuwen', lus: [0.1, 36.4] },   // (spel v2.82)
+  vliegveld:    { naam: 'Vliegveld',    lus: [0.1, 48.0] },   // (spel v2.82)
+  bouw:    { naam: 'Bouwplaats', lus: [0.1, 114.7] },  // (spel v2.84) bouw + bouw2
+  grot2:     { naam: 'Grot 2',    lus: [0.1, 66.0] },   // (spel v2.85)
+  raar:      { naam: 'Raar',      lus: [0.1, 97.0] },   // (spel v2.85)
+  industrie: { naam: 'Industrie', lus: [0.1, 90.0] },   // (spel v2.85)
+  tornado:   { naam: 'Tornado',   lus: [0.1, 91.0] },   // (spel v2.85) wind met af en toe een sirene
+  cicadas:   { naam: 'Cicaden',    lus: [0.1, 67.4] },  // (spel v2.86)
+  lowfreq:   { naam: 'Lage tonen', lus: [0.1, 47.8] },  // (spel v2.86)
+  berghut:   { naam: 'Berghut',    lus: [0.1, 135.2] }, // (spel v2.86)
+  computer:  { naam: 'Computer',   lus: [0.1, 97.3] },  // (spel v2.87) mix van comp1 t/m comp5
+  zee:       { naam: 'Zee',        lus: [0.1, 71.1] },  // (spel v2.88)
+};
