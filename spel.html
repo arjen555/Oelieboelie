@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.98</title>
+<title>Oelieboelie v2.99</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -301,7 +301,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v2.98 · Een volumeschuifje voor de spelgeluiden (schelpknop en molen)',
+  versie: 'v2.99 · Een vallend ding plet alleen wie er echt onder staat',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -4804,12 +4804,17 @@ function startKantel(o, px, kant, oud, pyNieuw){
 // (v1.77) Arjen: valt er iets stevigs op een o, dan wordt hij geplet (platgedrukt, 'plof') en verdwijnt.
 // Daarvoor bleef hij zenuwachtig op en neer lopen in het ding. af = hoe ver het ding nu al gevallen is (in spelpixels).
 const NIET_PLETBAAR = new Set(['dood', 'binnen', 'weg']);
-function pletOnder(ob, af){
+// (v2.99) Arjen: Balloony hing half vóór een paal; de onderste balk ontplofte, de paal zakte recht omlaag langs hem heen
+// en hij werd geplet. Te streng: de paal viel niet óp hem. Nu wordt bij recht vallen (startOnder = de onderkant van het
+// ding vóór het viel) alleen geplet wie er echt ONDER stond: zijn hoofd lag lager dan die onderkant. Wie er al naast of
+// half in hing, ziet het ding gewoon langs zich heen schuiven. Bij kantelen en glijden (zonder startOnder) blijft het zoals het was.
+function pletOnder(ob, af, startOnder){
   if(!objectIsVast(ob)) return;
   const m = objectMaat(ob); if(!m) return;
   const x0 = ob.x*BLOK, x1 = (ob.x + m.b)*BLOK, boven = ob.y*BLOK + af, onder = (ob.y + m.h)*BLOK + af;
   for(const o of staat.oelies){
     if(NIET_PLETBAAR.has(o.fase)) continue;
+    if(startOnder !== undefined && o.y - FIGUUR_HOOGTE*0.6 < startOnder - 2) continue;   // (v2.99) stond er niet onder, maar ernaast
     if(o.x > x0 + 2 && o.x < x1 - 2 && o.y > boven + 4 && o.y - FIGUUR_HOOGTE*0.6 < onder){ gaatDood(o, 'plof'); speel('splut2', { variatie: 0.05 }); }   // (v2.38) er valt iets op hem
   }
 }
@@ -4819,6 +4824,9 @@ function opPlaneetBodem(e){
   if(r >= LEVEL_HOOGTE) return false;
   for(let bx = e.x; bx < e.x + m.b; bx++) if(vast(bx, r)){ if(!isPlaneet(bx, r)) return false; steun++; }
   return steun > 0;
+}
+function valStartOnder(f){   // (v2.99) de onderkant van een recht vallend ding vóór het begon te vallen (spelpixels)
+  const m = objectMaat(f.o); return m ? (f.o.y + m.h)*BLOK : undefined;
 }
 function vallerStap(f, dt){
   const t = staat.tijd;
@@ -4836,7 +4844,7 @@ function vallerStap(f, dt){
     if(f.af > f.dy) f.af = f.dy;
     f.top = Math.min(f.top === undefined ? 0 : f.top, f.af);   // (v2.19) het hoogste punt (na een stuiter)
     if(isZwaar(f.o)) zwaarBreekt(f);   // (v1.55) door de trap heen zakken
-    pletOnder(f.o, f.af);   // (v1.77) wie eronder staat, wordt geplet
+    pletOnder(f.o, f.af, valStartOnder(f));   // (v1.77) wie eronder staat, wordt geplet (v2.99: alleen wie er echt onder stond)
     if(f.af < f.dy) return;
     // (v2.19) Op de planeetbodem stuiteren spullen op, net als de o's (Arjen: minder zwaartekracht daar)
     const h = f.dy - f.top;
@@ -4854,7 +4862,7 @@ function vallerStap(f, dt){
   const staand = f.soort === 'val' && f.o.stand === 'verticaal';
   if(staand){ f.wiebel = t; f.eind.wiebelt = true; } else f.klaar = true;
   f.geland = true;
-  pletOnder(f.eind, 0);   // (v1.77) ook na kantelen of glijden: wie nu ín het ding staat, wordt geplet
+  pletOnder(f.eind, 0, f.soort === 'val' ? valStartOnder(f) : undefined);   // (v1.77) ook na kantelen of glijden: wie nu ín het ding staat, wordt geplet (v2.99: bij recht vallen alleen wie er echt onder stond)
   level.objecten.push(f.eind); herstempel(); vernieuwVast(); maakDingZones();
   staat.steunCheck = true;   // misschien landt hij op iets wat nu zelf weer niet goed staat
   // stofwolkje waar hij neerkomt
