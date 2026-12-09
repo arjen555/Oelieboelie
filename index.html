@@ -172,6 +172,9 @@
   #introOver{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));font:800 clamp(15px,1.4vw,21px) Sniglet,"Trebuchet MS",system-ui,sans-serif;color:#5c2a12;
     background:linear-gradient(#fff6de,#f3dfb0);border:3px solid #7a3d12;border-radius:16px;padding:7px 16px;cursor:pointer;opacity:.85;box-shadow:0 4px 10px rgba(0,0,0,.4)}
   #introOver:hover,#introOver:focus-visible{opacity:1}
+  #introSpeel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(90px,11vw,150px);height:clamp(90px,11vw,150px);border-radius:50%;display:none;
+    background:linear-gradient(#fff6de,#f3dfb0);border:5px solid #7a3d12;color:#7a3d12;font:900 clamp(40px,5vw,70px)/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.5);padding-left:.12em}
+  #intro.wacht #introSpeel{display:block}
   #versie{position:fixed;left:10px;bottom:8px;font:12px system-ui,sans-serif;color:#fff;opacity:.6;text-shadow:0 1px 2px #000}
 </style>
 </head>
@@ -207,12 +210,12 @@
 <input type="range" id="volumeAG" min="0" max="100" step="1" aria-label="Volume van het achtergrondgeluid" data-t-aria>
 <div id="taalKeuze"><button id="taalKnop" title="Taal" aria-label="Taal" data-t-title data-t-aria aria-expanded="false"><img alt="" src="plaatjes/opening/talen.webp"></button><div id="taalLijst" role="menu"></div></div>
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af" data-t-title data-t>↻ nog een keer</button>
-<div id="intro"><video id="introFilm" playsinline preload="none"></video><button id="introOver" data-t>Overslaan</button></div>
-<div id="versie">openingsscherm v1.14</div>
+<div id="intro"><video id="introFilm" playsinline preload="none"></video><button id="introSpeel" aria-label="Afspelen" data-t-aria>▶</button><button id="introOver" data-t>Overslaan</button></div>
+<div id="versie">openingsscherm v1.16</div>
 <script src="talen.js"></script>
 <script>
 // =====================================================================
-// OELIEBOELIE – OPENINGSSCHERM v1.14 (v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
+// OELIEBOELIE – OPENINGSSCHERM v1.16 (v1.16: uitgespeeld? tik op 'Eeuwige roem!' = eindfilmpje opnieuw; v1.15: eindfilmpje filmpjes/einde.mp4 na level 100; afspeelknop als de browser niet vanzelf wil afspelen; v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
 // (eerder: v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
 // Stap 1: blauwdruk-wereld → inkleuren → logo met grote O → blauwdrukje schommelt in de O,
 // laat los, ploft op de onderrand, wordt Balloony (zonder ballon) en blijft zitten.
@@ -2322,7 +2325,10 @@ function speelIntro(pad){   // (v1.12) pad = welk filmpje (zonder pad: het intro
   try { v.currentTime = 0; } catch(e){}
   box.classList.add('zichtbaar'); requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('aan')));
   const p = v.play();
-  if(p && p.catch) p.catch(() => { v.muted = true; v.play().catch(stopIntro); });   // mag het niet met geluid, dan zonder
+  if(p && p.catch) p.catch(() => {   // (v1.15) de browser wil (nog) niet afspelen, bijv. na het laden van de pagina:
+    if(!introBezig) return;          // dan een grote afspeelknop; één tik en het filmpje speelt met geluid
+    clearTimeout(introKlok); box.classList.add('wacht');
+  });
   clearTimeout(introKlok);
   introKlok = setTimeout(() => { if(introBezig && v.currentTime < 0.05) stopIntro(); }, INTRO.WACHT_MAX);   // laadt het niet: gewoon door
 }
@@ -2338,17 +2344,32 @@ function kaartFilm(van, naar){
   if((BOEKEN[gekozen].gehaald || 0) < naar*PER_KAART) return;   // eerst alle levels van de vorige kaart halen
   speelIntro(pad);
 }
+// (v1.15) HET EINDFILMPJE (filmpjes/einde.mp4, met Bomby en Roby): speelt één keer per prentenboek, zodra de
+// speler level 100 (het laatste level) voor het eerst heeft gehaald en terugkomt op de landkaart. Bewaard als
+// BOEKEN[i].einde = true. Even wachten, zodat je eerst het laatste bolletje ziet inkleuren.
+const EINDE = { pad: 'filmpjes/einde.mp4', WACHT: 2600 };
+function eindeBijTerugkomst(b){
+  const B = BOEKEN[b], laatste = KAARTEN.length*PER_KAART;
+  if(!B || !B.naam || B.einde || (B.gehaald || 0) < laatste) return;
+  B.einde = true; bewaarBoeken();
+  setTimeout(() => speelIntro(EINDE.pad), EINDE.WACHT);
+}
+// (v1.16) Wie het spel heeft uitgespeeld, kan het eindfilmpje opnieuw zien door op 'Eeuwige roem!' te tikken.
+function eindeTerugMag(){ return spelerActief() && (BOEKEN[gekozen].gehaald || 0) >= KAARTEN.length*PER_KAART; }
 function stopIntro(){
   if(!introBezig) return;
   introBezig = false; clearTimeout(introKlok);
   const box = document.getElementById('intro'), v = document.getElementById('introFilm');
-  box.classList.remove('aan'); try { v.pause(); } catch(e){}
+  box.classList.remove('aan'); box.classList.remove('wacht'); try { v.pause(); } catch(e){}
   setTimeout(() => { if(!introBezig) box.classList.remove('zichtbaar'); }, 480);
 }
 { const box = document.getElementById('intro'), v = document.getElementById('introFilm');
   v.addEventListener('ended', stopIntro); v.addEventListener('error', stopIntro);
   box.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); stopIntro(); });
   box.addEventListener('click', e => e.stopPropagation());
+  const sp = document.getElementById('introSpeel');   // (v1.15) de afspeelknop
+  sp.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault();
+    box.classList.remove('wacht'); v.play().catch(() => { v.muted = true; v.play().catch(stopIntro); }); });
   window.addEventListener('keydown', e => { if(!introBezig) return; e.preventDefault(); e.stopImmediatePropagation(); stopIntro(); }, true); }
 function plekAlpha(t){ if(plekIn === null) return 0; if(plekUit !== null) return 1 - glad((t - plekUit)/0.5); return glad((t - plekIn)/0.55); }
 function inPlek(){ const t = (performance.now() - start)/1000;
@@ -2569,7 +2590,7 @@ function bordZichtbaar(n, soort){ return true; }   // (v0.96) Arjen: ook op een 
 function bordOnder(px, py){
   if(blad) return null; const R = boekRect();
   for(const soort of ['verder', 'terug']){ if(!bordZichtbaar(kaartNr, soort)) continue;
-    if(soort === 'verder' && kaartNr === KAARTEN.length - 1) continue;   // 'Eeuwige roem!' wijst alleen
+    if(soort === 'verder' && kaartNr === KAARTEN.length - 1 && !eindeTerugMag()) continue;   // 'Eeuwige roem!' wijst alleen; (v1.16) uitgespeeld: tik = eindfilmpje
     const [a, b, c, d] = bordVorm(kaartNr, soort).box;
     if(px > R.x + a*R.k && px < R.x + c*R.k && py > R.y + b*R.k && py < R.y + d*R.k) return soort; }
   return null;
@@ -2946,6 +2967,7 @@ function boekKlik(px, py, t){
   const v = vlagOnder(px, py);
   if(v){ if(v.soort === 'kruis') openWis(v.i); else if(BOEKEN[v.i].naam) kiesSpeler(v.i); else startBewerk(v.i); return; }
   const b = bordOnder(px, py);
+  if(b === 'verder' && kaartNr === KAARTEN.length - 1){ houtKlik(); if(eindeTerugMag()) speelIntro(EINDE.pad); return; }   // (v1.16) eindfilmpje opnieuw
   if(b === 'verder'){ houtKlik(); const van = kaartNr; sla(kaartNr + 1); if(kaartNr !== van) kaartFilm(van, kaartNr); return; }   // (v0.85) houten klikje; (v1.12) reisfilmpje
   if(b === 'terug'){ houtKlik(); if(kaartNr === 0) naarHuis(); else sla(kaartNr - 1); return; }
   if(kistOnder(px, py)){ kistKlik(); return; }
@@ -3498,6 +3520,7 @@ Promise.all([laadLevels(), laadKaartPlekken(), startLaden(golf1()), DIEP ? start
     const nr = +q.get('level') || (uit && uit.nr) || 0;
     if(nr) kaartNr = Math.min(KAARTEN.length - 1, Math.floor((nr - 1)/PER_KAART));
     if(uit && uit.nieuw) kleurAnim = { nr: uit.nr, t: T0 + 0.6 };
+    if(uit) eindeBijTerugkomst(b);   // (v1.15) het laatste level gehaald: het eindfilmpje
     if(uit && uit.krijt){ jokerAnim = { nr: uit.nr, t: T0 + 0.9, soort: 'terug' }; setTimeout(() => jokerGeluid(true), 900); }
   } else if(q.get('plek') === 'huisje' || q.get('plek') === 'mijn'){
     start = performance.now() - T0*1000; menuKeuze = 'maken'; keuzeTijd = T0 - 3; huisIn = T0 - 2;
