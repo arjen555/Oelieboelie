@@ -208,11 +208,11 @@
 <div id="taalKeuze"><button id="taalKnop" title="Taal" aria-label="Taal" data-t-title data-t-aria aria-expanded="false"><img alt="" src="plaatjes/opening/talen.webp"></button><div id="taalLijst" role="menu"></div></div>
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af" data-t-title data-t>↻ nog een keer</button>
 <div id="intro"><video id="introFilm" playsinline preload="none"></video><button id="introOver" data-t>Overslaan</button></div>
-<div id="versie">openingsscherm v1.11</div>
+<div id="versie">openingsscherm v1.14</div>
 <script src="talen.js"></script>
 <script>
 // =====================================================================
-// OELIEBOELIE – OPENINGSSCHERM v1.11 (v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
+// OELIEBOELIE – OPENINGSSCHERM v1.14 (v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
 // (eerder: v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
 // Stap 1: blauwdruk-wereld → inkleuren → logo met grote O → blauwdrukje schommelt in de O,
 // laat los, ploft op de onderrand, wordt Balloony (zonder ballon) en blijft zitten.
@@ -2312,11 +2312,11 @@ function introBijNieuwBoek(i){
   BOEKEN[i].intro = true;
   if(!w) speelIntro();
 }
-function speelIntro(){
+function speelIntro(pad){   // (v1.12) pad = welk filmpje (zonder pad: het introfilmpje)
   const box = document.getElementById('intro'), v = document.getElementById('introFilm');
   if(!box || !v || introBezig) return;
-  introBezig = true;
-  if(!v.getAttribute('src')) v.src = INTRO.pad;
+  introBezig = true; pad = pad || INTRO.pad;
+  if(v.getAttribute('src') !== pad) v.src = pad;
   const sterk = Math.min(1, effFactor());
   v.muted = !OPTIES.geluid || sterk <= 0; v.volume = Math.max(0, Math.min(1, sterk));
   try { v.currentTime = 0; } catch(e){}
@@ -2325,6 +2325,18 @@ function speelIntro(){
   if(p && p.catch) p.catch(() => { v.muted = true; v.play().catch(stopIntro); });   // mag het niet met geluid, dan zonder
   clearTimeout(introKlok);
   introKlok = setTimeout(() => { if(introBezig && v.currentTime < 0.05) stopIntro(); }, INTRO.WACHT_MAX);   // laadt het niet: gewoon door
+}
+// (v1.12) FILMPJES BIJ HET REIZEN NAAR EEN VOLGENDE KAART (Arjens keuze, 9-12-2026)
+// Ga je met de wegwijzer (of door te vegen) van een kaart naar de volgende, en heeft de speler alle levels van de
+// kaart waar hij vandaan komt gehaald, dan speelt het reisfilmpje. Elke keer opnieuw, en altijd over te slaan.
+// Niet bij het terugbladeren, niet bij het wisselen van speler en niet als Start je meteen op de nieuwe kaart zet.
+// Woepiedal -> Boeliebos: filmpjes/naarboeliebos.mp4 (Seedance, 720p, met Fungy). Later erbij: 2 en 3.
+const KAART_FILM = { 1: 'filmpjes/naarboeliebos.mp4', 2: 'filmpjes/naaroeliegebergte.mp4', 3: 'filmpjes/naarzwiezozee.mp4' };   // (v1.14) Oeliegebergte -> Zwiezozee (met Hooky en Birdy)   // (v1.13) Boeliebos -> Oeliegebergte (met Rocky)
+function kaartFilm(van, naar){
+  const pad = KAART_FILM[naar];
+  if(!pad || naar !== van + 1 || !spelerActief()) return;
+  if((BOEKEN[gekozen].gehaald || 0) < naar*PER_KAART) return;   // eerst alle levels van de vorige kaart halen
+  speelIntro(pad);
 }
 function stopIntro(){
   if(!introBezig) return;
@@ -2934,7 +2946,7 @@ function boekKlik(px, py, t){
   const v = vlagOnder(px, py);
   if(v){ if(v.soort === 'kruis') openWis(v.i); else if(BOEKEN[v.i].naam) kiesSpeler(v.i); else startBewerk(v.i); return; }
   const b = bordOnder(px, py);
-  if(b === 'verder'){ houtKlik(); sla(kaartNr + 1); return; }   // (v0.85) houten klikje
+  if(b === 'verder'){ houtKlik(); const van = kaartNr; sla(kaartNr + 1); if(kaartNr !== van) kaartFilm(van, kaartNr); return; }   // (v0.85) houten klikje; (v1.12) reisfilmpje
   if(b === 'terug'){ houtKlik(); if(kaartNr === 0) naarHuis(); else sla(kaartNr - 1); return; }
   if(kistOnder(px, py)){ kistKlik(); return; }
   const nr = bereikt(kaartNr) ? bolletjeOnder(px, py) : null;
@@ -2948,7 +2960,7 @@ doek.addEventListener('pointerup', e => {
   if(!veegStart || !inBoek()) { veegStart = null; return; }
   const dx = e.clientX - veegStart[0], dy = e.clientY - veegStart[1]; veegStart = null;
   if(loepAan() && (BZ.z > 1.01 || BZ.hadKnijp)) return;   // (v0.58) ingezoomd: slepen = rondkijken, niet bladeren
-  if(Math.abs(dx) > 80 && Math.abs(dx) > 1.5*Math.abs(dy)){ veegde = true; sla(kaartNr + (dx < 0 ? 1 : -1)); }
+  if(Math.abs(dx) > 80 && Math.abs(dx) > 1.5*Math.abs(dy)){ veegde = true; const van = kaartNr; sla(kaartNr + (dx < 0 ? 1 : -1)); if(kaartNr !== van) kaartFilm(van, kaartNr); }   // (v1.12) reisfilmpje
 });
 // =====================================================================
 // (v0.58) DE LOEP IN HET BOEK (alleen als 'Loep' aanstaat in de molen)
