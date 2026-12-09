@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v2.55</title>
+<title>Oelieboelie Editor v2.57</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -189,7 +189,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v2.55</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v2.57</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -1785,7 +1785,7 @@ function naarBestand(){
     oelieboelies: +$('aantal').value, moetenErIn: +$('teRedden').value,
     typen: leesTypen(),
     achtergrond: achtergrondNaam || null,
-    ...($('geluid').value ? { geluid: $('geluid').value } : {}),   // (v2.42) achtergrondgeluid
+    geluid: $('geluid').value || null,   // (v2.42) achtergrondgeluid; (v2.56) 'geen' staat er nu ook in (null), zodat je ziet dat het een keuze is
     blokGrootte: BLOK, breedte: level.breed, hoogte: HOOGTE, schermen: level.schermen,
     potlood: level.potlood, toverwolk: level.wolk,
     objecten: level.objecten.map(o => ({...o})),
@@ -2500,6 +2500,25 @@ async function boekUitMap(){
     return true;
   }catch(e){ return false; }
 }
+// (v2.56) Werk dat nog niet is opgeslagen (in deze browser bewaard) kan van vóór de achtergrondgeluiden zijn. Dan hebben
+// die levels nog geen 'geluid'. Zonder deze stap zou Opslaan de geluiden uit het levelboek in je map weer wissen.
+// Daarom: een level dat nog nooit een geluid-keuze had (ook geen 'geen'), krijgt het geluid van hetzelfde level in de
+// map (zelfde naam; anders zelfde nummer). Wat je zelf in de editor hebt gekozen, blijft altijd staan.
+async function geluidenUitMap(){
+  try{
+    const r = await fetch('levels/levelboek.json', { cache: 'no-store' }); if(!r.ok) return;
+    const d = await r.json(); if(!Array.isArray(d.levels)) return;
+    const opNaam = new Map(d.levels.map(l => [l.naam, l])), opNr = new Map(d.levels.map(l => [l.nummer, l]));
+    let n = 0;
+    for(const l of boek){
+      if(l.geluid !== undefined) continue;
+      const m = opNaam.get(l.naam) || opNr.get(l.nummer);
+      if(m && m.geluid){ l.geluid = m.geluid; n++; }
+    }
+    // let op: hier géén bewaarConcept() (dat schrijft eerst het lege beginlevel weg, zie v1.50); alleen het boek zelf bewaren
+    if(n){ try{ localStorage.setItem(BOEK_SLEUTEL, JSON.stringify({ boek, huidigNr, gewijzigd })); }catch(e){} setTimeout(() => meld(`Je werk is teruggezet. ${n} level${n === 1 ? '' : 's'} ${n === 1 ? 'kreeg' : 'kregen'} het achtergrondgeluid uit het levelboek in je map.`, 9000), 600); }
+  }catch(e){}
+}
 // (v1.47) stand tonen; in de spelersstand geen 'Opslaan' naar de map en meteen naar het gevraagde level (?level=3)
 $('stand').textContent = MAKER ? ' · makersstand' : '';
 if(MAKER) $('postvakKnop').style.display = 'inline-block';   // (v1.56) het Postvak is alleen voor Arjen
@@ -2528,6 +2547,7 @@ if(!MAKER) $('opslaan').title = T('Bewaar je levels in deze browser (Ctrl+S)');
     return;
   }
   if(concept && gewijzigd){
+    await geluidenUitMap();   // (v2.56)
     const d = boek.find(l => l.nummer === huidigNr) || boek[0];
     try{ toonLevel(d); vulAchtergrondKeuze(); meld(dubbelMelding || 'Je vorige werk (nog niet opgeslagen) is teruggezet.', dubbelMelding ? 30000 : 0); if(dubbelMelding) bewaarConcept(); return; }
     catch(e){ /* dan het boek uit de map */ }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.88</title>
+<title>Oelieboelie v2.89</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -300,7 +300,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v2.88 · Achtergrondgeluid zee erbij; alle levels hebben nu een achtergrondgeluid',
+  versie: 'v2.89 · Het hondje blaft afwisselend (1, 2 of 3 wafjes) en heeft geen snotneus meer',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -2208,9 +2208,36 @@ const HOND_SLAAP_NA = 2.5;        // zo lang na de laatste o valt de hond weer i
 // Het eerste waf-waf na het schrikken en opspringen (0,32 s), daarna elke 2,5 tot 4 s (willekeurig), steeds iets andere toon.
 const HOND_BLAF_EERST = 0.32, HOND_BLAF_MIN = 2.5, HOND_BLAF_MAX = 4;
 function hondWordtWakker(h, t){ h.wakker = t; h.volgendBlaf = t + HOND_BLAF_EERST; h.blafStart = null; }
+// (v2.89) AFWISSELEND BLAFFEN. hondje.mp3 bevat drie wafjes (HOND_STUK: van-tot in het bestand, met de naklank erbij;
+// HOND_BEK: wanneer binnen dat stukje de bek open is). Elk blafje kiest het spel er 1, 2 of 3 uit, in willekeurige
+// volgorde, nooit twee keer hetzelfde patroon achter elkaar; elk wafje een tikje anders van hoogte. Het plaatje volgt
+// (h.blafWafs, zie hondBeeld in gedeeld.js), ook als het geluid uit staat.
+const HOND_STUK = [[0.01, 0.35], [0.36, 0.63], [0.63, 0.96]];
+const HOND_BEK = [0.02, 0.12];
+const HOND_WAF_AFSTAND = [0.27, 0.36];   // van het begin van het ene wafje tot het begin van het volgende (seconden)
+let hondVorigPatroon = '';
+function speelStuk(naam, van, duur, opt = {}){   // een stukje uit een geluid, met een heel korte overvloeier aan het eind
+  if(!GELUID.aan || !GELUID.ctx || GELUID.ctx.state !== 'running') return;
+  const buf = GELUID.buffers[naam]; if(!buf) return;
+  const ctx = GELUID.ctx, bron = ctx.createBufferSource(), g = ctx.createGain(), t0 = ctx.currentTime + (opt.wacht || 0), toon = opt.toon || 1;
+  bron.buffer = buf; bron.playbackRate.value = toon;
+  const echt = duur/toon, v = opt.volume == null ? 1 : opt.volume;
+  g.gain.setValueAtTime(v, t0); g.gain.setValueAtTime(v, t0 + Math.max(0, echt - 0.04)); g.gain.linearRampToValueAtTime(0, t0 + echt);
+  bron.connect(g).connect(GELUID.uit); bron.start(t0, van, duur);
+}
 function hondBlafGeluid(h, t){
   if(h.wakker == null || h.volgendBlaf == null || t < h.volgendBlaf) return;
-  speel('hondje', { volume: 0.75, variatie: 0.07 });
+  const r = Math.random(), n = r < 0.3 ? 1 : r < 0.7 ? 2 : 3;
+  let keuze, patroon, poging = 0;
+  do { keuze = [0, 1, 2].sort(() => Math.random() - 0.5).slice(0, n); patroon = keuze.join(); } while(patroon === hondVorigPatroon && ++poging < 6);
+  hondVorigPatroon = patroon;
+  h.blafWafs = []; let tijd = 0;
+  for(const i of keuze){
+    const [van, tot] = HOND_STUK[i], toon = 1 + (Math.random()*2 - 1)*0.07;
+    speelStuk('hondje', van, tot - van, { volume: 0.75, toon, wacht: tijd });
+    h.blafWafs.push([tijd + HOND_BEK[0]/toon, tijd + HOND_BEK[1]/toon]);
+    tijd += (HOND_WAF_AFSTAND[0] + Math.random()*(HOND_WAF_AFSTAND[1] - HOND_WAF_AFSTAND[0]))/toon;
+  }
   h.blafStart = t;   // (v2.65) het plaatje volgt het geluid (zie hondBeeld in gedeeld.js); ook als het geluid uit staat
   h.volgendBlaf = t + HOND_BLAF_MIN + Math.random()*(HOND_BLAF_MAX - HOND_BLAF_MIN);
 }

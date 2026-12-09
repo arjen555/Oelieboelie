@@ -68,7 +68,7 @@ function hellingOppervlak(o, x){
 // Arjens tekeningen (getekend met ChatGPT, bijgesneden en verkleind). Zolang een plaatje nog niet
 // geladen is, tekenen we een nette grijze vorm.
 const OBJ_BRON = {"boog": "plaatjes/boog.webp", "balk": "plaatjes/balk.webp", "plank": "plaatjes/plank.webp", "parachute_pakket": "plaatjes/parachute_pakket.webp", "parachute_rugzak": "plaatjes/parachute_rugzak.webp", "parachute_open": "plaatjes/parachute_open.webp"};
-Object.assign(OBJ_BRON, {"boom": "plaatjes/boom.webp", "put": "plaatjes/put.webp", "kist": "plaatjes/kist.webp", "hond": "plaatjes/hond.webp", "cactus": "plaatjes/cactus.webp", "leeglopen": "plaatjes/leeglopen.webp", "molenkern": "plaatjes/molenkern.webp", "molenkruis": "plaatjes/molenkruis.webp", "huis": "plaatjes/huis.webp", "struik1": "plaatjes/struik1.webp", "struik2": "plaatjes/struik2.webp", "struik3": "plaatjes/struik3.webp", "lantaarn": "plaatjes/lantaarn.webp", "bank": "plaatjes/bank.webp"});
+Object.assign(OBJ_BRON, {"boom": "plaatjes/boom.webp", "put": "plaatjes/put.webp", "kist": "plaatjes/kist.webp", "hond": "plaatjes/hond.webp?v=2.89", "cactus": "plaatjes/cactus.webp", "leeglopen": "plaatjes/leeglopen.webp", "molenkern": "plaatjes/molenkern.webp", "molenkruis": "plaatjes/molenkruis.webp", "huis": "plaatjes/huis.webp", "struik1": "plaatjes/struik1.webp", "struik2": "plaatjes/struik2.webp", "struik3": "plaatjes/struik3.webp", "lantaarn": "plaatjes/lantaarn.webp", "bank": "plaatjes/bank.webp"});
 Object.assign(OBJ_BRON, {"slee": "plaatjes/slee.webp", "metaalkist": "plaatjes/metaalkist.webp", "zeemanskist": "plaatjes/zeemanskist.webp"});   // (v2.7)
 // (v2.20) Kisten uit een andere wereld (Images\kistenanderewereld.png): een variant (maat 'buitenaards') van de houten kist
 // en van de zeemanskist. Ze gedragen zich daardoor precies hetzelfde (opstapje en stapelen; brug, glijden, Hooky, stuiteren);
@@ -225,9 +225,9 @@ function hondBeeld(o, t){
   const v = t - o.wakker;
   if(v < 0.32) return v < 0.14 ? 2 : 3;                         // schrikken en opspringen
   if(o.blafStart != null){
-    const b = t - o.blafStart;
-    for(let i = 0; i < HOND_WAFS.length; i++){
-      const [van, tot] = HOND_WAFS[i];
+    const b = t - o.blafStart, wafs = o.blafWafs || HOND_WAFS;   // (spel v2.89) blafWafs: de wafjes van dít blafje (1, 2 of 3)
+    for(let i = 0; i < wafs.length; i++){
+      const [van, tot] = wafs[i];
       if(b >= van - 0.04 && b < tot) return i % 2 ? 7 : 5;     // WAF: bek wijd open, met blafstreepjes
       if(b >= tot && b < tot + 0.06) return 4;                  // bek gaat weer dicht
     }
