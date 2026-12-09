@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.89</title>
+<title>Oelieboelie v2.97</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -300,7 +300,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v2.89 · Het hondje blaft afwisselend (1, 2 of 3 wafjes) en heeft geen snotneus meer',
+  versie: 'v2.97 · Nieuwe voetstapjes (elke o zijn eigen voetjes) en rustiger water',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -1200,9 +1200,9 @@ kolenImg.addEventListener('load', () => { if(level) vernieuwVast(); });
 // het vuur opdelen in rechthoekjes van hoogstens VUUR_STROOK blokjes breed (zo pulseert de gloed
 // van links naar rechts nog net zo licht verschillend als vroeger per blokje)
 const VUUR_STROOK = 2;
-let vuurVlakken = [], vuurRanden = [];
+let vuurVlakken = [], vuurRanden = [], waterRanden = [];   // (v2.93) waterRanden: het wateroppervlak, voor het watergeluid
 function maakVuurVlakken(){
-  vuurVlakken = []; vuurRanden = [];
+  vuurVlakken = []; vuurRanden = []; waterRanden = [];
   const open = {};   // per strook: het vlak dat nog naar beneden kan groeien
   for(let y = 0; y < LEVEL_HOOGTE; y++){
     for(let x0 = 0; x0 < level.breed; x0 += VUUR_STROOK){
@@ -1219,6 +1219,7 @@ function maakVuurVlakken(){
       }
     }
     for(let x = 0; x < level.breed; x++) if(level.raster[y*level.breed + x] === VUUR && blokOp(x, y-1) !== VUUR) vuurRanden.push({ x, y });
+    for(let x = 0; x < level.breed; x++) if(level.raster[y*level.breed + x] === WATER && blokOp(x, y-1) !== WATER) waterRanden.push({ x, y });   // (v2.93)
   }
 }
 function tekenVuurGloed(c, t, k0, k1){
@@ -1693,8 +1694,13 @@ const GELUID_NAMEN = ['potlood','poof','buildykomt','buildylegt','fungykomt','fu
   'mijnexplosie',  // (v2.67) de mijn ontploft
   'sliding', 'ijs',   // (v2.68) een voorwerp schuift over de grond / glijdt over ijs (naadloze lussen)
   'houtraakt1', 'houtraakt2', 'houtraakt3', 'houtraakt4', 'houtraakt5', 'houtraakt6', 'houtgrond',   // (v2.69) een balk komt neer
-  'stapjes_los', 'stapjes2_los',   // (v2.70) proef: voetstapjes (losse stapjes achter elkaar in één bestand)
+  'voetstap1_los', 'voetstap2_los',   // (v2.97) voetstapjes (losse stapjes achter elkaar in één bestand); waren stapjes_los/stapjes2_los
   'gum',           // (v2.71) de gum wrijft (naadloze lus)
+  'vuur',          // (v2.90) knetterend vuur in beeld (naadloze lus)
+  'water2',        // (v2.97) kabbelend water in beeld (naadloze lus); was 'water' (v2.93)
+  'hoera', 'fail', // (v2.91) het uitslagbord verschijnt: gehaald of niet gehaald
+  'paraopen', 'paraklaar',   // (v2.92) de parachute klapt open / veilig geland
+  'binnen',        // (v2.94) genoeg oelieboelies binnen: het doel van het level is gehaald
   'knop'];         // (v2.72) klikje van de knoppen   // (v2.61) de wolk in (swoosh) en aan het eind de wolk uit (pop)
     // (v2.37) te pletter na een val; (v2.38) geplet door plafond, kist of muur   // (v2.32) zes deuntjes   // (v2.29) Hooky; (v2.30) hookyspant2 bij het touw; (v2.31) nieuwe opnames van hookykomt en hookyspant   // (v2.0) Birdy   // (v1.69) Rocky erbij; (v1.70) zijn stem eruit, KRAK erbij; (v1.78) schok; (v1.81) Balloony
 // (v2.54) stemmen met echte woorden: in het Engels, Duits en Frans klinkt de Engelse opname (geluiden/naam_en.mp3).
@@ -1794,6 +1800,10 @@ function agVolume(){   // schuifje 0-100 -> versterking; kwadratisch, zodat het 
   try { const o = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}'); if(typeof o.achtergrond === 'number') v = o.achtergrond; } catch(e){}
   v = Math.max(0, Math.min(100, v))/100; return v*v;
 }
+// (v2.95) Arjen: in de pauze gaat ook het achtergrondgeluid op pauze. Het ebt snel weg (AG_PAUZE_EB) en komt bij
+// 'verder' terug op de plek waar het was (het blijft stilletjes doorlopen, dus het loopt gewoon verder).
+const AG_PAUZE_EB = 0.12;
+function agDoel(){ return (staat && staat.pauze) ? 0 : agVolume(); }
 function agStop(duur = 1.2){   // laten wegebben en daarna loslaten
   if(!AG.bron) return;
   const bron = AG.bron, g = AG.g; AG.bron = null; AG.g = null; AG.naam = null;
@@ -1805,7 +1815,7 @@ function agBijwerk(){   // zorgt dat precies het goede achtergrondgeluid klinkt,
   toonSchelp();   // (v2.83) de schelpknop alleen als Geluid aanstaat
   const wil = (GELUID.aan && GELUID.ctx && agAan() && ACHTERGRONDGELUIDEN[AG.gewenst]) ? AG.gewenst : null;   // (v2.76) agAan
   if(wil && wil === AG.naam){   // klinkt al: alleen de sterkte bijwerken (het schuifje kan verschoven zijn)
-    try { AG.g.gain.setTargetAtTime(agVolume(), GELUID.ctx.currentTime, 0.3); } catch(e){}
+    try { AG.g.gain.setTargetAtTime(agDoel(), GELUID.ctx.currentTime, (staat && staat.pauze) ? AG_PAUZE_EB : 0.3); } catch(e){}   // (v2.95) agDoel: stil in de pauze
     return;
   }
   if(wil === AG.naam) return;
@@ -1820,7 +1830,7 @@ function agBijwerk(){   // zorgt dat precies het goede achtergrondgeluid klinkt,
       if(nr !== AG.laadNr || AG.gewenst !== wil || !GELUID.aan || !agAan()) return;
       const ctx = GELUID.ctx, bron = ctx.createBufferSource(), g = ctx.createGain();
       bron.buffer = buf; bron.loop = true; bron.loopStart = lus[0]; bron.loopEnd = lus[1];
-      g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(agVolume(), ctx.currentTime + 2.5);   // rustig opkomen
+      g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(agDoel(), ctx.currentTime + 2.5);   // rustig opkomen (v2.95: niet in de pauze)
       bron.connect(g).connect(GELUID.uit); bron.start(0, lus[0]);
       AG.bron = bron; AG.g = g; AG.naam = wil;
     })
@@ -1970,11 +1980,21 @@ const lusFasen = soort => soort.fasen || [soort.fase];   // (v2.29) een doorlope
 // - Meer o's: niet ieder stapje klinkt meer, maar een deel (zo wordt het 'drukker' met de wortel van het aantal, niet
 //   evenredig), elk stapje wat zachter, en steeds vaker een stap uit stapjes2 ertussen: een zacht geschuifel.
 // Alle getallen staan hieronder bij elkaar, om makkelijk bij te stellen.
-const STAP_BANK = { stapjes_los: { aantal: 20, vak: 0.2, lengte: 0.15 }, stapjes2_los: { aantal: 17, vak: 0.35, lengte: 0.28 } };
-const STAP_AANLOOP = 0.03;    // elk stapje begint zo ver in zijn vak (een randje stilte ervoor)
-const STAP_LOS = 4;           // tot zoveel lopende o's in beeld hoor je ieder stapje
-const STAP_VOL = 0.3;         // volume van één stapje bij weinig o's
+// (v2.97) Arjen: nieuwe opnames, Sounds\voetstap.mp3 (46 s) en voetstap2.mp3 (27 s), allebei iemand die loopt.
+// De losse stappen zijn er automatisch uitgeknipt (49 en 58 stuks; te zachte stapjes overgeslagen), elk even hard
+// gemaakt, met een kort uitdoven, en in vakjes van 0,3 s achter elkaar gezet: geluiden/voetstap1_los.mp3 en
+// voetstap2_los.mp3 (24 kHz mono, 64 kbit/s).
+// Arjen wil weer een opbouw (weinig o's -> veel o's) en een wirwar van verschillende stapjes die niet te aanwezig is:
+// - Elke o heeft zijn eigen 'voetjes': bij de eerste stap krijgt hij een van de twee opnames en een eigen toonhoogte
+//   (STAP_TOON_SPREIDING). Zo klinken verschillende o's echt anders, en wordt een groep een wirwar.
+// - Weinig o's (hoogstens STAP_LOS): ieder stapje klinkt (zacht). Meer o's: een deel (kans √(STAP_LOS/n)), dus het wordt
+//   drukker met de wortel van het aantal, en elk stapje zakt in volume (tot STAP_VOL_MIN).
+const STAP_BANK = { voetstap1_los: { aantal: 49, vak: 0.3, lengte: 0.27 }, voetstap2_los: { aantal: 58, vak: 0.3, lengte: 0.27 } };
+const STAP_AANLOOP = 0.02;    // elk stapje begint zo ver in zijn vak (een randje stilte ervoor)
+const STAP_LOS = 3;           // tot zoveel lopende o's in beeld klinkt elk stapje (daarboven: kans √(STAP_LOS/n))
+const STAP_VOL = 0.15;        // volume van één stapje bij weinig o's
 const STAP_VOL_MIN = 0.45;    // bij heel veel o's zakt het volume per stapje tot dit deel
+const STAP_TOON_SPREIDING = 0.15;   // elke o een eigen toonhoogte, tussen 0,85 en 1,15
 const STAP_PAN = 0.6;         // hoe ver links/rechts (0 = midden, 1 = helemaal)
 GELUID.stappenInBeeld = 0;
 function inBeeldX(x){ const cx = camera(); return x > cx - 10 && x < cx + beeld.breed + 10; }
@@ -1990,14 +2010,17 @@ function stapGeluid(o){
   if(!inBeeldX(o.x) || !inBeeldY(o.y)) return;
   const n = Math.max(1, GELUID.stappenInBeeld);
   if(n > STAP_LOS && Math.random() > Math.sqrt(STAP_LOS*n)/n) return;   // bij veel o's klinkt een deel van de stapjes
-  const kans2 = n <= STAP_LOS ? 0 : Math.min(0.6, (n - STAP_LOS)/20);   // steeds vaker een geschuifelde stap
-  const naam = Math.random() < kans2 ? 'stapjes2_los' : 'stapjes_los', bank = STAP_BANK[naam], buf = GELUID.buffers[naam];
+  if(!o.stapVoet){   // (v2.97) zijn eigen voetjes: een van de twee opnames en een eigen toonhoogte
+    o.stapVoet = Math.random() < 0.5 ? 'voetstap1_los' : 'voetstap2_los';
+    o.stapToon = 1 + (Math.random()*2 - 1)*STAP_TOON_SPREIDING;
+  }
+  const naam = o.stapVoet, bank = STAP_BANK[naam], buf = GELUID.buffers[naam];
   if(!buf) return;
   let i; do { i = Math.floor(Math.random()*bank.aantal); } while(i === vorigStapje && bank.aantal > 1);
   vorigStapje = i;
   const vol = STAP_VOL*(n <= STAP_LOS ? 1 : Math.max(STAP_VOL_MIN, Math.pow(STAP_LOS/n, 0.35)))*(0.8 + Math.random()*0.4);
   const ctx = GELUID.ctx, bron = ctx.createBufferSource(), g = ctx.createGain();
-  bron.buffer = buf; bron.playbackRate.value = 1 + (Math.random()*2 - 1)*0.08; g.gain.value = vol;
+  bron.buffer = buf; bron.playbackRate.value = o.stapToon*(1 + (Math.random()*2 - 1)*0.04); g.gain.value = vol;
   let uit = g;
   if(ctx.createStereoPanner){
     const p = ctx.createStereoPanner();
@@ -2051,8 +2074,80 @@ function schuifGeluiden(mag){
     try { s.bron.versterker.gain.setTargetAtTime(doel, GELUID.ctx.currentTime, 0.06); } catch(e){}
   }
 }
+// (v2.90) VUURGELUID (Sounds\achtergrond\vuur.mp3: het zachte begin eraf, het wegebben aan het eind eraf,
+// gemaakt tot een naadloze lus van 38 s). Arjen: zodra er vuur op het scherm te zien is, hoor je het knetteren;
+// 1 of 2 blokjes veel zachter dan 10 of 20. Het spel telt de bovenste vuurblokjes (waar de vlammen zitten) die in
+// beeld zijn: een diepe vuurkuil klinkt zo niet harder dan een ondiepe. Het volume groeit met de wortel van dat
+// aantal en is vanaf VUUR_VOL_AANTAL blokjes op zijn hardst. Het klinkt uit de kant van het scherm waar het vuur
+// zit (links/rechts). Het is een gewoon spelgeluid (Geluid aan/uit), niet een achtergrondgeluid van de zeeschelp.
+// Ook tijdens de rondleiding hoor je het; in de pauze zwijgt het, net als de andere doorlopende geluiden.
+const VUUR_VOL = 0.65;          // volume als er veel vuur in beeld is
+const VUUR_VOL_AANTAL = 20;     // vanaf zoveel (bovenste) vuurblokjes in beeld: op zijn hardst
+const VUUR_PAN = 0.6;           // hoe ver links/rechts (0 = midden, 1 = helemaal)
+const VUUR_LUS = [0.1, 38.1];   // de lus in geluiden/vuur.mp3
+// (v2.93) WATERGELUID (Sounds\water.mp3, 4 min; Arjen: alleen de eerste 30 s, golfjes tegen een kade; daarna hoor je
+// iemand door het water waden). Gebruikt: 0,2-29,5 s, met een overvloeier van 3 s tot een naadloze lus van 26,3 s.
+// Erg zacht opgenomen (-38,5 LUFS), flink versterkt tot -23,5 LUFS, mono, 80 kbit/s. Werkt precies als het vuur:
+// het wateroppervlak in beeld telt, hoe meer water, hoe harder, links/rechts naar waar het water zit.
+// (v2.97) Arjen: dat water klotste te zenuwachtig. Nieuw: Sounds\water2.mp3 (2 min 16 s, erg zacht opgenomen: -37 LUFS).
+// Het rustige, gelijkmatige stuk van 26 tot 76 s is gebruikt (aan het eind ebt het weg en rond 106 s zit een uitschieter),
+// met een overvloeier van 3 s tot een naadloze lus van 47 s; +17,8 dB tot -23,6 LUFS, mono, 64 kbit/s.
+// Nieuwe bestandsnaam (geluiden/water2.mp3), zodat de browser niet het oude water uit zijn geheugen haalt.
+const WATER_VOL = 0.55, WATER_VOL_AANTAL = 30, WATER_LUS = [0.1, 47.1];
+const VLAK_GELUIDEN = {
+  vuur:  { randen: () => vuurRanden,  vol: () => VUUR_VOL,  aantal: () => VUUR_VOL_AANTAL,  lus: () => VUUR_LUS },
+  water: { buf: 'water2', randen: () => waterRanden, vol: () => WATER_VOL, aantal: () => WATER_VOL_AANTAL, lus: () => WATER_LUS },
+};
+GELUID.vlakken = {};
+function vlakGeluid(naam){
+  const d = VLAK_GELUIDEN[naam], randen = d.randen();
+  const mag = GELUID.aan && GELUID.ctx.state === 'running' && !staat.pauze && level && randen.length > 0;
+  let n = 0, som = 0;
+  if(mag){
+    const cx = camera(), cy = staat.camY || 0;
+    for(const r of randen){
+      const x = (r.x + 0.5)*BLOK, y = r.y*BLOK;
+      if(x < cx || x > cx + beeld.breed || y < cy - 2*BLOK || y > cy + beeld.hoog + BLOK) continue;
+      n++; som += (x - cx)/beeld.breed;
+    }
+  }
+  let v = GELUID.vlakken[naam];
+  if(!mag){ if(v){ zwijg(v.bron, 0.4); GELUID.vlakken[naam] = null; } return; }
+  if(!v){
+    if(!n) return;                                   // pas beginnen als het in beeld komt
+    const buf = GELUID.buffers[d.buf || naam]; if(!buf) return;
+    const lus = d.lus(), ctx = GELUID.ctx, bron = ctx.createBufferSource(), g = ctx.createGain();
+    bron.buffer = buf; bron.loop = true; bron.loopStart = lus[0]; bron.loopEnd = lus[1];
+    g.gain.value = 0; bron.connect(g);
+    let p = null;
+    if(ctx.createStereoPanner){ p = ctx.createStereoPanner(); g.connect(p); p.connect(GELUID.uit); } else g.connect(GELUID.uit);
+    bron.versterker = g;   // voor zwijg()
+    bron.start(0, lus[0] + Math.random()*(lus[1] - lus[0] - 1));   // elke keer ergens anders in de lus beginnen
+    v = GELUID.vlakken[naam] = { bron, g, p };
+  }
+  const t = GELUID.ctx.currentTime;
+  const doel = n ? d.vol()*Math.min(1, Math.sqrt(n/d.aantal())) : 0;
+  try {
+    v.g.gain.setTargetAtTime(doel, t, 0.35);         // rustig op- en wegebben als je het in of uit beeld schuift
+    if(v.p && n) v.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, (som/n - 0.5)*2*VUUR_PAN)), t, 0.3);
+  } catch(e){}
+}
+// (v2.94) DOELGELUID (Sounds\binnen.mp3, door Arjen gekozen). Klinkt één keer per level, op het moment dat er
+// genoeg oelieboelies binnen zijn (staat.binnen bereikt level.nodig). Het level loopt dan gewoon door. Arjen vindt het
+// lange nagalmen van de pieptoon juist leuk: dat is er bijna helemaal in gebleven (6,8 s, de laatste seconde dooft uit).
+// -17,2 LUFS, net zo hard als hoera en fail. Komt het uitslagbord terwijl het nog naklinkt, dan dooft het snel uit
+// zodat de hoera vrij klinkt (zie uitslagGeluid). Ook een duidelijk signaal voor slechtziende spelers.
+GELUID.doel = null;
+function doelGeluid(){
+  if(staat.doelGeklonken || !level || !(level.nodig > 0) || staat.binnen < level.nodig) return;
+  staat.doelGeklonken = true;   // ook als het geluid uit staat: dan klinkt het later niet alsnog
+  GELUID.doel = speel('binnen', { volume: 0.85 });
+}
 function geluidLussen(){
   if(!GELUID.ctx || !staat) return;
+  doelGeluid();        // (v2.94) genoeg oelieboelies binnen?
+  vlakGeluid('vuur');  // (v2.90) knetterend vuur in beeld
+  vlakGeluid('water'); // (v2.93) kabbelend water in beeld
   const mag = GELUID.aan && GELUID.ctx.state === 'running' && !staat.pauze && !staat.rondleiding;
   for(const [o, lus] of GELUID.lussen) if(!mag || !lus.fasen.includes(o.fase) || !staat.oelies.includes(o)) stopLus(o, lus);
   lontGeluiden(mag);   // (v1.82) sissende lontjes van Bomby's bommen
@@ -2496,7 +2591,8 @@ function valStap(o, dt){
   o.vy = Math.min(MAX_VALSNELHEID/tr, o.vy + ZWAARTEKRACHT/(tr*tr)*dt);
   // met een parachute: zodra hij naar beneden gaat, klapt de parachute open en zweeft hij langzaam
   if(o.parachute && o.vy > 0){
-    if(!o.parachute.open){ o.parachute.open = staat.tijd; deeltjes(o.x, o.y - FIGUUR_HOOGTE - 20, 8, { vMin:15, vMax:50, leven:0.4, r:1, fonkel:0.5, kleur:'rgb(235,240,248)' }); }
+    if(!o.parachute.open){ o.parachute.open = staat.tijd; speel('paraopen', { volume: 0.8, variatie: 0.05 });   // (v2.92) floep!
+      deeltjes(o.x, o.y - FIGUUR_HOOGTE - 20, 8, { vMin:15, vMax:50, leven:0.4, r:1, fonkel:0.5, kleur:'rgb(235,240,248)' }); }
     o.vy = Math.min(o.vy, PARACHUTE_VALSNELHEID); o.vx *= 0.97;
   }
   // zijwaarts (na het wegkaatsen van een paddenstoel)
@@ -2539,6 +2635,7 @@ function valStap(o, dt){
     if(vast(cx, r)){
       o.y = r*BLOK;
       if(o.parachute){   // veilig geland: de parachute is op
+        if(o.parachute.open) speel('paraklaar', { volume: 0.8, variatie: 0.06 });   // (v2.92) zacht plofje
         deeltjes(o.x, o.y - FIGUUR_HOOGTE - 14, 12, { hoek:-Math.PI/2, spreiding:2.4, vMin:20, vMax:60, leven:0.5, r:1.3, kleur:'rgb(200,208,218)', gloed:false, breed:30 });
         o.parachute = null; o.valStart = o.y;
       }
@@ -7054,6 +7151,27 @@ function toonUitslag(){
     }
   }
   $('uitslag').classList.add('zichtbaar');
+  uitslagGeluid(gehaald);   // (v2.91)
+}
+// (v2.92) PARACHUTEGELUID (Sounds\paraopen.mp3 en Sounds\paraklaar.mp3, door Arjen gekozen): 'paraopen' als de
+// parachute openklapt, 'paraklaar' (een zacht plofje) als hij met open parachute veilig landt. Allebei bijgeknipt
+// (stilte vooraf eraf, korte uitdoving) en even hard gemaakt als de andere figuurgeluiden. Zie vallen().
+// (v2.91) UITSLAGGELUID. Arjen: 'hoera' als het level gehaald is, 'fail' als het niet gehaald is (Sounds\hoera.mp3 en
+// Sounds\fail.mp3, de stille staart eraf met een korte uitdoving, allebei even hard gemaakt: -17,4 LUFS; hoera was
+// veel harder opgenomen). Klinkt één keer, tegelijk met het uitslagbord. Zolang het klinkt, gaat het achtergrondgeluid
+// even zachter (UITSLAG_DIP), daarna komt het rustig terug. Ook een duidelijk signaal voor slechtziende spelers.
+const UITSLAG_DIP = 0.45;
+function uitslagGeluid(gehaald){
+  if(GELUID.doel){ zwijg(GELUID.doel, 0.5); GELUID.doel = null; }   // (v2.94) het doelgeluid maakt plaats
+  const naam = gehaald ? 'hoera' : 'fail', bron = speel(naam, { volume: 0.9 });
+  if(!bron || !AG.g) return;
+  const t = GELUID.ctx.currentTime, duur = GELUID.buffers[naam].duration, vol = agVolume();
+  try {
+    AG.g.gain.cancelScheduledValues(t); AG.g.gain.setValueAtTime(AG.g.gain.value, t);
+    AG.g.gain.linearRampToValueAtTime(vol*UITSLAG_DIP, t + 0.3);
+    AG.g.gain.setValueAtTime(vol*UITSLAG_DIP, t + duur - 0.5);
+    AG.g.gain.linearRampToValueAtTime(vol, t + duur + 1.5);
+  } catch(e){}
 }
 
 // =====================================================================
@@ -7389,6 +7507,8 @@ window.addEventListener('keydown', e => {
 const toetsen = {};
 function zetPauze(p){
   if(staat) staat.pauze = p;
+  if(AG.g && GELUID.ctx){ try { AG.g.gain.cancelScheduledValues(GELUID.ctx.currentTime); AG.g.gain.setValueAtTime(AG.g.gain.value, GELUID.ctx.currentTime); } catch(e){} }
+  agBijwerk();   // (v2.95) achtergrondgeluid mee op pauze (en bij verder weer terug)
   const k = $('pauze'); k.classList.toggle('k-pauze', !p); k.classList.toggle('k-verder', p);
   k.title = p ? TEKST.verder : TEKST.pauze; k.setAttribute('aria-label', k.title);
 }

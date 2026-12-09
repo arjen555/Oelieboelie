@@ -199,7 +199,7 @@
 <input type="range" id="volumeAG" min="0" max="100" step="1" aria-label="Volume van het achtergrondgeluid" data-t-aria>
 <div id="taalKeuze"><button id="taalKnop" title="Taal" aria-label="Taal" data-t-title data-t-aria aria-expanded="false"><img alt="" src="plaatjes/opening/talen.webp"></button><div id="taalLijst" role="menu"></div></div>
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af" data-t-title data-t>↻ nog een keer</button>
-<div id="versie">openingsscherm v1.8</div>
+<div id="versie">openingsscherm v1.9</div>
 <script src="talen.js"></script>
 <script>
 // =====================================================================
@@ -3095,11 +3095,13 @@ function jokerGeluid(terug){ if(!OPTIES.geluid) return; const f = terug ? [1568,
   f.forEach((v, i) => toon(v, i*0.08, 0.5, 0.07, 'triangle')); }
 // (v1.0) BUBBEL: tik op de zeepbel met het toverkrijtje (Sounds\bubbel.mp3, de stilte eromheen weggeknipt, mono:
 // geluiden/bubbel.mp3). Alleen als 'Geluid' aanstaat.
+// (v1.9) Arjen: de luchtbellen mogen juist harder. Opnieuw gemaakt uit Sounds\bubbel.mp3: 0,115-0,515 s (de
+// naklank zit er nu ook in), +19 dB met een begrenzer (pieken -0,6 dB), ongeveer 3,5 dB voller dan eerst; volume 0,9 -> 1.
 const BUBBEL = { buf: null, laden: null };
 function bubbelGeluid(){
   if(!OPTIES.geluid) return;
   natuurStart();
-  const speel = () => { if(!BUBBEL.buf) return; const b = audio.createBufferSource(), g = audio.createGain(); g.gain.value = 0.9;
+  const speel = () => { if(!BUBBEL.buf) return; const b = audio.createBufferSource(), g = audio.createGain(); g.gain.value = 1;
     b.buffer = BUBBEL.buf; b.connect(g); g.connect(audio.destination); b.start(); };
   if(BUBBEL.buf) return speel();
   BUBBEL.laden = BUBBEL.laden || geluidLaden('geluiden/bubbel.mp3').then(buf => { BUBBEL.buf = buf; }).catch(() => {});
