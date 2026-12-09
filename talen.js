@@ -176,6 +176,7 @@ const WOORDEN = {
       de: 'Arjen darf mein Level in Oelieboelie einbauen, auch wenn das Spiel später etwas kostet.',
       fr: 'Arjen peut mettre mon niveau dans Oelieboelie, même si le jeu devient payant plus tard.' },
   'Toch niet':             { en: 'Never mind', de: 'Doch nicht', fr: 'Annuler' },
+  'Overslaan':             { en: 'Skip', de: 'Überspringen', fr: 'Passer' },   // (v1.11) introfilmpje
   'Versturen':             { en: 'Send', de: 'Abschicken', fr: 'Envoyer' },
   'Dit level heb je al ingestuurd. Heb je het verbeterd? Dan verdwijnt de stempel vanzelf en kun je de nieuwe versie sturen.':
     { en: 'You have already sent in this level. Did you improve it? Then the stamp disappears by itself and you can send the new version.',
