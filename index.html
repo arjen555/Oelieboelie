@@ -195,11 +195,11 @@
 <div id="naamVraag"><div id="naamTitel" data-t>Wie gaat er in dit boek spelen?</div>
   <input id="naamInvoer" maxlength="14" autocomplete="off" spellcheck="false" placeholder="je naam" data-t-ph>
   <div><button id="naamNee" data-t>Toch niet</button><button id="naamOk" data-t>Klaar</button></div></div>
-<input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de muziek" data-t-aria>
+<input type="range" id="volume" min="0" max="100" step="1" aria-label="Volume van de spelgeluiden" data-t-aria>
 <input type="range" id="volumeAG" min="0" max="100" step="1" aria-label="Volume van het achtergrondgeluid" data-t-aria>
 <div id="taalKeuze"><button id="taalKnop" title="Taal" aria-label="Taal" data-t-title data-t-aria aria-expanded="false"><img alt="" src="plaatjes/opening/talen.webp"></button><div id="taalLijst" role="menu"></div></div>
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af" data-t-title data-t>↻ nog een keer</button>
-<div id="versie">openingsscherm v1.9</div>
+<div id="versie">openingsscherm v1.10</div>
 <script src="talen.js"></script>
 <script>
 // =====================================================================
@@ -551,7 +551,7 @@ function oelieboelieZegt(){
   const speel = () => {
     if(!G.bufs || audio.currentTime < G.tot) return;
     const buf = G.bufs[G.beurt]; G.beurt = (G.beurt + 1) % G.bufs.length;
-    const bron = audio.createBufferSource(); bron.buffer = buf; bron.connect(audio.destination); bron.start();
+    const bron = audio.createBufferSource(); bron.buffer = buf; bron.connect(effUit()); bron.start();
     G.tot = audio.currentTime + buf.duration;
   };
   if(G.bufs) return speel();
@@ -688,7 +688,7 @@ function rockySchrikGeluid(){
   const G = ROCKY_SCHRIK_GELUID;
   const speel = () => {
     if(!G.buf || audio.currentTime < G.tot) return;
-    const bron = audio.createBufferSource(); bron.buffer = G.buf; bron.connect(audio.destination); bron.start();
+    const bron = audio.createBufferSource(); bron.buffer = G.buf; bron.connect(effUit()); bron.start();
     G.tot = audio.currentTime + G.buf.duration;
   };
   if(G.buf) return speel();
@@ -859,7 +859,7 @@ function birdySchrikGeluid(){
   const G = BIRDY_SCHRIK_GELUID;
   const speel = () => {
     if(!G.buf) return;
-    const bron = audio.createBufferSource(); bron.buffer = G.buf; bron.connect(audio.destination); bron.start();
+    const bron = audio.createBufferSource(); bron.buffer = G.buf; bron.connect(effUit()); bron.start();
   };
   if(G.buf) return speel();
   G.laden = G.laden || fetch('geluiden/birdyschrikt.mp3').then(r => r.arrayBuffer())
@@ -1280,7 +1280,7 @@ function beerGeluid(){
   if(audio.state === 'suspended') audio.resume().catch(() => {});
   const speel = () => {
     if(!BEER.buf || audio.currentTime < BEER.tot) return;
-    const bron = audio.createBufferSource(); bron.buffer = BEER.buf; bron.connect(audio.destination); bron.start();
+    const bron = audio.createBufferSource(); bron.buffer = BEER.buf; bron.connect(effUit()); bron.start();
     BEER.tot = audio.currentTime + BEER.buf.duration;
   };
   if(BEER.buf) return speel();
@@ -1397,7 +1397,7 @@ function deurGeluid(n){
   natuurStart();
   const d = DEUR[n]; if(!d) return;
   const speel = () => { if(!d.buf) return; const b = audio.createBufferSource(), g = audio.createGain(); g.gain.value = 0.9;
-    b.buffer = d.buf; b.connect(g); g.connect(audio.destination); b.start(); };
+    b.buffer = d.buf; b.connect(g); g.connect(effUit()); b.start(); };
   if(d.buf) return speel();
   if(d.laden) d.laden.then(speel);
 }
@@ -1405,7 +1405,7 @@ function houtKlik(){
   if(!OPTIES.geluid) return;
   natuurStart();
   const speel = () => { if(!HOUT.buf) return; const b = audio.createBufferSource(), g = audio.createGain(); g.gain.value = 0.8;
-    b.buffer = HOUT.buf; b.connect(g); g.connect(audio.destination); b.start(); };
+    b.buffer = HOUT.buf; b.connect(g); g.connect(effUit()); b.start(); };
   if(HOUT.buf) return speel();
   if(HOUT.laden) HOUT.laden.then(speel);
 }
@@ -1422,7 +1422,7 @@ function molenBuitenGeluid(){
   if(!OPTIES.geluid) return;
   natuurStart();
   const speel = () => { if(!MOLEN_BUITEN.buf) return; const b = audio.createBufferSource(), g = audio.createGain(); g.gain.value = MOLEN_BUITEN_HARD;
-    b.buffer = MOLEN_BUITEN.buf; b.connect(g); g.connect(audio.destination); b.start(); };
+    b.buffer = MOLEN_BUITEN.buf; b.connect(g); g.connect(effUit()); b.start(); };
   MOLEN_BINNEN.laden = MOLEN_BINNEN.laden || geluidLaden('geluiden/molenbinnen.mp3').then(buf => { MOLEN_BINNEN.buf = buf; }).catch(() => {});   // alvast laden
   if(MOLEN_BUITEN.buf) return speel();
   MOLEN_BUITEN.laden = MOLEN_BUITEN.laden || geluidLaden('geluiden/molenbuiten.mp3').then(buf => { MOLEN_BUITEN.buf = buf; }).catch(() => {});
@@ -1492,7 +1492,7 @@ document.getElementById('terug').onclick = () => { document.getElementById('kaar
 // =====================================================================
 // (v0.59) De geluidjes staan standaard uit (er komen nu echte geluiden in het spel). Wie ze al eens aan had,
 // begint één keer opnieuw met uit (geluidV: 2). Zet de speler ze aan, dan verschijnt een melding.
-const OPTIES = (() => { const st = { muziek: true, volume: 60, geluid: true, geluidV: 3, achtergrond: 60, achtergrondAan: true, loep: false, contrast: false, knoppen: 1, groteKnoppen: false, veld: false, landkaart: false, aanwijs: false };
+const OPTIES = (() => { const st = { muziek: true, volume: 60, effecten: 60, geluid: true, geluidV: 3, achtergrond: 60, achtergrondAan: true, loep: false, contrast: false, knoppen: 1, groteKnoppen: false, veld: false, landkaart: false, aanwijs: false };
   try { const oud = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}');
     if(oud.geluidV !== 3){ oud.geluid = true; oud.geluidV = 3; }   // (v0.85) geluid staat voortaan standaard aan (één keer voor iedereen aangezet)
     // (v0.80) de Loep is opgesplitst: wie hem aan had, krijgt Groter speelveld en Grotere landkaart
@@ -1533,7 +1533,7 @@ function toon(freq, wanneer, duur, sterk, soort = 'sine'){
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     const o = audio.createOscillator(), g = audio.createGain(), t0 = audio.currentTime + wanneer;
     o.type = soort; o.frequency.value = freq; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(sterk, t0 + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duur); o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + duur + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duur); o.connect(g).connect(effUit()); o.start(t0); o.stop(t0 + duur + 0.05);
   } catch(e){}
 }
 function belGeluid(){ toon(1568, 0, 1.2, 0.18); toon(2093, 0, 0.9, 0.08); toon(3136, 0, 0.5, 0.04); }
@@ -1568,7 +1568,17 @@ document.getElementById('optKnoppen').onchange = e => { OPTIES.groteKnoppen = e.
 window.addEventListener('keydown', e => { if(e.key === 'Escape') toegDicht(); });
 const vol = document.getElementById('volume');
 vol.style.opacity = '0';   // (v0.35) onzichtbaar: het vilten balkje wordt getekend
-const VOLUME_BALK = [255, 728, 270, 46];   // midden x, midden y, breedte, hoogte (podium)
+// (v1.10) Het oude muziekschuifje is nu het schuifje SPELGELUIDEN (OPTIES.effecten, 0-100, standaard 60), onder het
+// bordje Geluid bij de bel. Het geldt voor alle geluidjes hier (bel, deuren, houtklik, bubbel, beer, muisje, stemmen...)
+// en in het spel voor alle spelgeluiden. Niet voor de achtergrondgeluiden: die hebben het schuifje bij de zeeschelp.
+// Sterkte = kwadraat van de stand; op 60 klinkt alles zoals altijd, zachter tot stil, harder tot hoogstens 1,6 keer.
+const VOLUME_BALK = [372, 306, 250, 46];   // midden x, midden y, breedte, hoogte (podium) — onder het bordje Geluid
+const EFF = { g: null, ctx: null };
+function effFactor(){ const v = Math.max(0, Math.min(100, +OPTIES.effecten))/60; return isNaN(v) ? 1 : Math.min(1.6, v*v); }
+function effUit(){   // de gezamenlijke uitgang van alle geluidjes (niet de achtergrondgeluiden)
+  if(!EFF.g || EFF.ctx !== audio){ EFF.g = audio.createGain(); EFF.g.connect(audio.destination); EFF.ctx = audio; }
+  EFF.g.gain.value = effFactor(); return EFF.g;
+}
 function optieBeeld(d){
   if(d.id === 'geluid') return OPTIES.geluid ? TB('okGA') : TB('okGU');
   if(d.id === 'muziek') return OPTIES.muziek ? TB('okMA') : TB('okMU');
@@ -1586,9 +1596,9 @@ function optieKnop(d, oplicht){
   if(oplicht){ ctx.translate(x, y); ctx.scale(1.04, 1.04); ctx.translate(-x, -y); }
   ctx.drawImage(im, x - w/2, y - h/2, w, h); ctx.restore();
 }
-vol.value = OPTIES.volume; vol.style.setProperty('--v', OPTIES.volume + '%');
-vol.oninput = () => { OPTIES.volume = +vol.value; vol.style.setProperty('--v', vol.value + '%'); bewaarOpties(); };
-vol.onchange = () => { doosSpeelt = (performance.now() - start)/1000; doosGeluid(); };
+vol.value = OPTIES.effecten; vol.style.setProperty('--v', OPTIES.effecten + '%');   // (v1.10) spelgeluiden
+vol.oninput = () => { OPTIES.effecten = +vol.value; vol.style.setProperty('--v', vol.value + '%'); bewaarOpties(); if(EFF.g) EFF.g.gain.value = effFactor(); };
+vol.onchange = () => { houtKlik(); };   // (v1.10) loslaten: een houten klikje, zodat je hoort hoe hard het nu is
 // (v1.6) ACHTERGRONDGELUID: een eigen schuifje. (v1.7) Het staat nu onder het bordje 'Achtergrond' bij de zeeschelp,
 // op de plek van het oude muziekschuifje, en is te zien zolang het achtergrondgeluid aanstaat.
 // Bijvoorbeeld voor slechtziende spelers: zachter (of uit) zodat de belangrijke geluidjes goed te horen blijven.
@@ -1990,7 +2000,7 @@ function muisPiep(t, een){
   for(let i = 0; i < (twee ? 2 : 1); i++){
     const bron = audio.createBufferSource(), g = audio.createGain();
     bron.buffer = MUIS_PIEP.bufs[i ? 1 - eerste : eerste]; bron.playbackRate.value = 1 + (Math.random()*2 - 1)*0.06;
-    g.gain.value = 0.7; bron.connect(g).connect(audio.destination); bron.start(audio.currentTime + i*(0.17 + Math.random()*0.06));
+    g.gain.value = 0.7; bron.connect(g).connect(effUit()); bron.start(audio.currentTime + i*(0.17 + Math.random()*0.06));
   }
 }
 function muisFase(f, t, extra){ MUIS = Object.assign(MUIS || {}, { fase: f, start: t }, extra || {}); }
@@ -2178,7 +2188,7 @@ function spinnetje(t){
 }
 function kamer(t){
   const a = kamerAlpha(t);
-  vol.style.display = 'none';   // (v1.7) geen muziek meer in de opties
+  vol.style.display = (a >= 1 && OPTIES.geluid && kamerUit === null) ? 'block' : 'none';   // (v1.10) schuifje Spelgeluiden, zolang Geluid aanstaat
   volAG.style.display = (a >= 1 && OPTIES.achtergrondAan && kamerUit === null) ? 'block' : 'none';   // (v1.6; v1.7: hoort bij de zeeschelp)
   if(a <= 0){ if(kamerUit !== null && t - kamerUit > 0.5){ kamerIn = null; kamerUit = null; menuUit = t; } return; }
   ctx.save(); ctx.setTransform(dpr*schaal, 0, 0, dpr*schaal, dpr*ox, dpr*oy); ctx.globalAlpha = a;
@@ -2219,7 +2229,7 @@ function kamer(t){
   if(vol.style.display === 'block'){
     const [bx, by, bw, bh] = VOLUME_BALK, k = 38*(hc() ? 1.2 : 1), x0 = bx - bw/2 + bh*0.55, x1 = bx + bw/2 - bh*0.55;
     ctx.drawImage(IMG.okBalk, bx - bw/2, by - bh/2, bw, bh);
-    const kx = x0 + (x1 - x0)*OPTIES.volume/100;
+    const kx = x0 + (x1 - x0)*OPTIES.effecten/100;   // (v1.10)
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
     ctx.drawImage(IMG.okKnop, kx - k/2, by - k/2, k, k); ctx.restore();
   }
@@ -2312,12 +2322,12 @@ function sluitWis(){ wisVoor = null; houdStart = null; const v = document.getEle
 function wisKlaar(){
   const i = wisVoor; sluitWis(); verwijderNaam(i);   // (v0.66) de naam verdwijnt van de vlag
 }
-function wisGeluid(){   // gum-geschuur (proefgeluid)
+function wisGeluid(){   // gum-geschuur (proefgeluid); (v1.10) sterkte 0,36 (was 0,6 × muziekvolume 60), via het schuifje Spelgeluiden
   try{ if(!OPTIES.geluid) return; audio = audio || new (window.AudioContext || window.webkitAudioContext)(); const ac = audio;
     const n = ac.sampleRate*1.3, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
     for(let i = 0; i < n; i++){ const v = i/n; d[i] = (Math.random()*2 - 1)*(0.5 + 0.5*Math.sin(i/ac.sampleRate*2*Math.PI*9))*Math.min(1, v*8, (1 - v)*5)*0.4; }
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 1400;
-    g.gain.value = 0.6*OPTIES.volume/100; s.buffer = buf; s.connect(f); f.connect(g); g.connect(ac.destination); s.start(); }catch(e){}
+    g.gain.value = 0.36; s.buffer = buf; s.connect(f); f.connect(g); g.connect(effUit()); s.start(); }catch(e){}
 }
 document.getElementById('wisNee').onclick = sluitWis;
 document.getElementById('wisJa').onclick = () => { if(wisVoor !== null) wisKlaar(); };   // (v0.66) gewoon Ja/Nee (geen vasthouden meer)
@@ -2829,11 +2839,11 @@ function sla(naar){
   blad = { van: kaartNr, naar, t0: (performance.now() - start)/1000 }; kaartNr = naar;
   boekKeuze = null; boekWijs = null; sluitLvl(); bladGeluid();
 }
-function bladGeluid(){   // zacht ritselend geluidje (proefgeluid)
+function bladGeluid(){   // zacht ritselend geluidje (proefgeluid); (v1.10) sterkte 0,3 (was 0,5 × muziekvolume 60), via het schuifje Spelgeluiden
   try{ if(!OPTIES.geluid) return; audio = audio || new (window.AudioContext || window.webkitAudioContext)(); const ac = audio; const n = ac.sampleRate*0.35, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
     for(let i = 0; i < n; i++){ const v = i/n; d[i] = (Math.random()*2 - 1)*Math.sin(Math.PI*v)*0.35; }
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.7;
-    g.gain.value = 0.5*OPTIES.volume/100; s.buffer = buf; s.connect(f); f.connect(g); g.connect(ac.destination); s.start(); }catch(e){}
+    g.gain.value = 0.3; s.buffer = buf; s.connect(f); f.connect(g); g.connect(effUit()); s.start(); }catch(e){}
 }
 function boekBeweeg(px, py){
   if(schik.aan){ vlagWijs = null; kistWijs = false; bordWijs = schik.sleep ? null : bordOnder(px, py); doek.style.cursor = schik.sleep ? 'grabbing' : opPaal(px, py) ? 'grab' : bordWijs ? 'pointer' : 'default'; return; }   // (v0.66)
@@ -3102,7 +3112,7 @@ function bubbelGeluid(){
   if(!OPTIES.geluid) return;
   natuurStart();
   const speel = () => { if(!BUBBEL.buf) return; const b = audio.createBufferSource(), g = audio.createGain(); g.gain.value = 1;
-    b.buffer = BUBBEL.buf; b.connect(g); g.connect(audio.destination); b.start(); };
+    b.buffer = BUBBEL.buf; b.connect(g); g.connect(effUit()); b.start(); };
   if(BUBBEL.buf) return speel();
   BUBBEL.laden = BUBBEL.laden || geluidLaden('geluiden/bubbel.mp3').then(buf => { BUBBEL.buf = buf; }).catch(() => {});
   BUBBEL.laden.then(speel);

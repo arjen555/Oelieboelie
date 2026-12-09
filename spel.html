@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.97</title>
+<title>Oelieboelie v2.98</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -187,6 +187,7 @@
   #agPop::after{content:'';position:absolute;left:var(--staart,50%);bottom:-19px;transform:translateX(-50%);
     border-left:16px solid transparent;border-right:16px solid transparent;border-top:16px solid #1f9e9a}
   #agPop .kop{margin-bottom:8px;white-space:nowrap}
+  #agPop #agKop{margin-top:14px}   /* (v2.98) tweede schuifje: Achtergrondgeluiden onder Spelgeluiden */
   #agPop input{-webkit-appearance:none;appearance:none;display:block;width:240px;height:42px;margin:0;background:url(plaatjes/opening/ok_balk.webp) center/100% 100% no-repeat;cursor:pointer;touch-action:none}
   #agPop input::-webkit-slider-runnable-track{background:transparent;height:42px}
   #agPop input::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:38px;margin-top:2px;border:none;background:url(plaatjes/opening/ok_knop.webp) center/contain no-repeat;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
@@ -291,7 +292,7 @@
   <button id="terugKnop"><img class="breed" alt="" draggable="false" src="plaatjes/terug.webp"><img class="kort" alt="" draggable="false" src="plaatjes/terug-t.webp" onerror="this.parentNode.classList.add('geenKort')" onload="if(window.pasPaneel)pasPaneel()"></button>
 </div>
 <div id="snelTip" role="status" aria-live="polite"><div class="ballon"></div></div>
-<div id="agPop" role="dialog"><div class="kop"></div><input type="range" id="agSchuif" min="0" max="100" step="1"></div>
+<div id="agPop" role="dialog"><div class="kop" id="effKop"></div><input type="range" id="effSchuif" min="0" max="100" step="1"><div class="kop" id="agKop"></div><input type="range" id="agSchuif" min="0" max="100" step="1"></div>
 
 <script src="talen.js"></script>
 <script>
@@ -300,7 +301,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v2.97 · Nieuwe voetstapjes (elke o zijn eigen voetjes) en rustiger water',
+  versie: 'v2.98 · Een volumeschuifje voor de spelgeluiden (schelpknop en molen)',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -1714,16 +1715,26 @@ const POOF_STEM_WACHT = 0.3;     // zo lang na de poof begint de stem van het ni
 const KOMT_STEM = { buildy: [['buildykomt', 0]], fungy: [['fungykomt', 0]], rocky: [['rockkomt2', 0]], balloony: [['balloonykomt', 0]], bomby: [['bombykomt', 0]], roby: [['robykomt', 0]], birdy: [['birdykomt', 0]], hooky: [['hookykomt', 0]] };   // (v2.29) Hooky   // (v1.81) Balloony: de ballon wordt opgeblazen
 const GELUID = { aan: false, ctx: null, uit: null, laden: null, buffers: {}, bezig: {},
   stil: (() => { try { return !!(window.frameElement && window.frameElement.getAttribute('aria-hidden') === 'true'); } catch(e){ return false; } })() };
+// (v2.98) SCHUIFJE SPELGELUIDEN (oelieboelie_opties.effecten, 0-100, standaard 60), in de molen onder Geluid en in het
+// wolkje van de schelpknop. Geldt voor alle spelgeluiden (niet voor het achtergrondgeluid, dat heeft een eigen schuifje).
+// Net als bij het achtergrondgeluid: de sterkte is het kwadraat van de stand, op 60 klinkt alles zoals altijd (1),
+// zachter gaat tot stil, harder tot hoogstens 1,6 keer.
+const EFF_STANDAARD = 60;
+function effStand(){ try { const o = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}'); if(typeof o.effecten === 'number') return Math.max(0, Math.min(100, o.effecten)); } catch(e){} return EFF_STANDAARD; }
+function effFactor(){ const v = effStand()/EFF_STANDAARD; return Math.min(1.6, v*v); }
+function effBijwerk(){ if(GELUID.uit && GELUID.ctx) try { GELUID.uit.gain.setTargetAtTime(0.9*effFactor(), GELUID.ctx.currentTime, 0.05); } catch(e){} }
 function leesGeluid(){
   let aan = false;
   try { aan = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}').geluid === true; } catch(e){}
   GELUID.aan = aan && !GELUID.stil;
   if(GELUID.aan) geluidKlaarzetten();
+  effBijwerk();   // (v2.98)
 }
 function geluidKlaarzetten(){
   if(GELUID.laden) return GELUID.laden;
   try { GELUID.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ GELUID.laden = Promise.resolve(); return GELUID.laden; }
-  GELUID.uit = GELUID.ctx.createGain(); GELUID.uit.gain.value = 0.9; GELUID.uit.connect(GELUID.ctx.destination);
+  GELUID.uit = GELUID.ctx.createGain(); GELUID.uit.gain.value = 0.9*effFactor(); GELUID.uit.connect(GELUID.ctx.destination);   // (v2.98) spelgeluiden: met het schuifje
+  GELUID.agUit = GELUID.ctx.createGain(); GELUID.agUit.gain.value = 0.9; GELUID.agUit.connect(GELUID.ctx.destination);   // (v2.98) het achtergrondgeluid heeft zijn eigen schuifje
   // (v2.54) in een andere taal dan Nederlands: de Engelse opname (naam_en.mp3) als die er is, anders gewoon de Nederlandse
   const haal = n => fetch('geluiden/' + n + '.mp3').then(r => { if(!r.ok) throw new Error(n); return r.arrayBuffer(); });
   const haalTaal = n => (TAAL !== 'nl' && ENGELSE_STEMMEN.includes(n)) ? fetch('geluiden/' + n + '_en.mp3').then(r => { if(!r.ok) throw new Error(n); return r.arrayBuffer(); }).catch(() => haal(n)) : haal(n);
@@ -1831,7 +1842,7 @@ function agBijwerk(){   // zorgt dat precies het goede achtergrondgeluid klinkt,
       const ctx = GELUID.ctx, bron = ctx.createBufferSource(), g = ctx.createGain();
       bron.buffer = buf; bron.loop = true; bron.loopStart = lus[0]; bron.loopEnd = lus[1];
       g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(agDoel(), ctx.currentTime + 2.5);   // rustig opkomen (v2.95: niet in de pauze)
-      bron.connect(g).connect(GELUID.uit); bron.start(0, lus[0]);
+      bron.connect(g).connect(GELUID.agUit); bron.start(0, lus[0]);   // (v2.98) eigen uitgang, los van het schuifje Spelgeluiden
       AG.bron = bron; AG.g = g; AG.naam = wil;
     })
     .catch(() => {});
@@ -1858,8 +1869,8 @@ function plaatsAgPop(){
   pop.style.setProperty('--staart', Math.max(28, Math.min(b - 28, cx - links)) + 'px');
 }
 function openAgPop(){
-  const pop = $('agPop'); pop.querySelector('.kop').textContent = T('Achtergrond\u00ADgeluiden');
-  $('agSchuif').value = agSchuifWaarde(); pop.classList.add('open'); $('schelpKnop').classList.add('open'); plaatsAgPop();
+  const pop = $('agPop'); $('agKop').textContent = T('Achtergrond\u00ADgeluiden'); $('effKop').textContent = T('Spelgeluiden');   // (v2.98)
+  $('agSchuif').value = agSchuifWaarde(); $('effSchuif').value = effStand(); pop.classList.add('open'); $('schelpKnop').classList.add('open'); plaatsAgPop();
 }
 function sluitAgPop(){ $('agPop').classList.remove('open'); $('schelpKnop').classList.remove('open'); }
 $('schelpKnop').onclick = e => { e.stopPropagation(); knopKlik(); if($('agPop').classList.contains('open')) sluitAgPop(); else openAgPop(); };
@@ -1868,9 +1879,17 @@ $('agSchuif').addEventListener('input', () => {
   try { localStorage.setItem('oelieboelie_opties', JSON.stringify(o)); } catch(e){}
   agBijwerk();
 });
+$('effSchuif').addEventListener('input', () => {   // (v2.98) schuifje Spelgeluiden
+  const o = agOpties(); o.effecten = +$('effSchuif').value;
+  try { localStorage.setItem('oelieboelie_opties', JSON.stringify(o)); } catch(e){}
+  effBijwerk();
+});
+$('effSchuif').addEventListener('change', () => knopKlik());   // loslaten: een klikje, zodat je hoort hoe hard het nu is
+$('effSchuif').addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Escape'){ sluitAgPop(); $('schelpKnop').focus(); } });
 $('agSchuif').addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Escape'){ sluitAgPop(); $('schelpKnop').focus(); } });   // pijltjes schuiven, niet rondkijken
 $('agPop').addEventListener('pointerdown', e => e.stopPropagation());
-$('schelpKnop').title = T('Volume van het achtergrondgeluid'); $('schelpKnop').setAttribute('aria-label', T('Volume van het achtergrondgeluid'));
+$('schelpKnop').title = T('Volume van het geluid'); $('schelpKnop').setAttribute('aria-label', T('Volume van het geluid'));   // (v2.98) nu twee schuifjes
+$('effSchuif').setAttribute('aria-label', T('Volume van de spelgeluiden'));
 $('agSchuif').setAttribute('aria-label', T('Volume van het achtergrondgeluid'));
 toonSchelp();
 document.addEventListener('pointerdown', e => { if($('agPop').classList.contains('open') && !$('schelpKnop').contains(e.target) && !$('agPop').contains(e.target)) sluitAgPop(); }, true);   // tik ernaast: dicht

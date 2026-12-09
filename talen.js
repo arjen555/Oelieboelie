@@ -119,6 +119,9 @@ const WOORDEN = {
   'Volume van het achtergrondgeluid': { en: 'Background sound volume', de: 'Lautstärke der Hintergrundgeräusche', fr: 'Volume des bruits de fond' },   // (v1.6)
   'Achtergrondgeluid':     { en: 'Background sound', de: 'Hintergrundgeräusche', fr: 'Bruits de fond' },
   'Achtergrond\u00ADgeluiden': { en: 'Background sounds', de: 'Hintergrund\u00ADgeräusche', fr: 'Bruits de fond' },   // (openingsscherm v1.8) \u00AD = mag hier afbreken
+  'Spelgeluiden':          { en: 'Game sounds', de: 'Spielgeräusche', fr: 'Bruitages' },   // (spel v2.98 / openingsscherm v1.10)
+  'Volume van de spelgeluiden': { en: 'Game sounds volume', de: 'Lautstärke der Spielgeräusche', fr: 'Volume des bruitages' },   // (spel v2.98 / openingsscherm v1.10)
+  'Volume van het geluid': { en: 'Sound volume', de: 'Lautstärke', fr: 'Volume du son' },   // (spel v2.98) de schelpknop
   '🔍 Toegankelijkheid':   { en: '🔍 Accessibility', de: '🔍 Barrierefreiheit', fr: '🔍 Accessibilité' },
   'Hoog contrast':         { en: 'High contrast', de: 'Hoher Kontrast', fr: 'Contraste élevé' },
   'rustige achtergrond, de oelieboelies en gevaren duidelijk omlijnd':
