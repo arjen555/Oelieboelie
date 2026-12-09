@@ -272,6 +272,7 @@ const WOORDEN = {
   'dit is geen Oelieboelie-levelbestand': { en: 'this is not an Oelieboelie level file', de: 'das ist keine Oelieboelie-Leveldatei', fr: 'ce n’est pas un fichier de niveau Oelieboelie' },
   'dit level is gemaakt met een oudere editor (andere maat)': { en: 'this level was made with an older editor (different size)', de: 'dieses Level wurde mit einem älteren Editor gemacht (andere Größe)', fr: 'ce niveau a été fait avec un éditeur plus ancien (autre taille)' },
   'Terug naar je boek':    { en: 'Back to your book', de: 'Zurück zu deinem Buch', fr: 'Retour à ton livre' },
+  'Naar de levelkaart':    { en: 'To the level map', de: 'Zur Levelkarte', fr: 'Vers la carte des niveaux' },
   'Terug naar je levels':  { en: 'Back to your levels', de: 'Zurück zu deinen Levels', fr: 'Retour à tes niveaux' },
   'Terug naar de startpagina': { en: 'Back to the start page', de: 'Zurück zur Startseite', fr: 'Retour à l’accueil' },
   'Het levelboek (levels/levelboek.json) kon niet geladen worden.': { en: 'The level book (levels/levelboek.json) could not be loaded.', de: 'Das Levelbuch (levels/levelboek.json) konnte nicht geladen werden.', fr: 'Le livre des niveaux (levels/levelboek.json) n’a pas pu être chargé.' },

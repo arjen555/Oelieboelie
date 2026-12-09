@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v2.60</title>
+<title>Oelieboelie v2.74</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -106,9 +106,11 @@
     color:#b0702a;letter-spacing:.5px}
   #uitslag .knoppen{justify-content:center;gap:18px;margin-top:10px;opacity:0;transition:opacity .4s ease .4s}
   #uitslag.zichtbaar .knoppen{opacity:1}
-  #uitslag button.rond{width:clamp(44px,3.8vw,56px);height:clamp(44px,3.8vw,56px)}
+  /* (v2.74) drie knoppen: opnieuw, levelkaart (boekje) en volgend level; wat groter dan eerst (was 44-56px) */
+  #uitslag button.rond{width:clamp(60px,5.2vw,76px);height:clamp(60px,5.2vw,76px)}
   #uitslag button.rond.k-opnieuw{background-image:url(plaatjes/k-opnieuw.webp)}
   #uitslag button.rond.k-volgend{background-image:url(plaatjes/k-volgend.webp)}
+  #uitslag button.rond.k-kaart{background-image:url(plaatjes/k-kaart.webp)}
   #uitslag button.rond:disabled{filter:grayscale(1) opacity(.5);cursor:default;transform:none}
   /* Vilten vakjes voor de figuren: bekende figuren met een aantal, nog komende figuren als silhouet */
   .typen{display:flex;gap:16px;align-items:flex-start}
@@ -119,15 +121,15 @@
   .type .vak{position:relative;width:80px;height:98px;display:flex;align-items:center;justify-content:center;
     background:url(plaatjes/type.webp) center/contain no-repeat;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));
     transition:transform .12s ease}
-  .type:not(:disabled):hover .vak{transform:scale(1.07) rotate(-2deg)}
-  .type:not(:disabled):active .vak{transform:scale(.94)}
+  .type:not(:disabled):not(.op):hover .vak{transform:scale(1.07) rotate(-2deg)}
+  .type:not(:disabled):not(.op):active .vak{transform:scale(.94)}
   .type.aan .vak{background-image:url(plaatjes/aan.webp);background-size:117% auto;transform:scale(1.07)}
   .type .ikoon{width:50px;height:60px;background-repeat:no-repeat;background-size:800% 100%;background-position:0 0}
   .type .ikoon.los{background-size:contain;background-position:center}
   .type .aantal{position:absolute;top:-10px;right:-10px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;
     background:url(plaatjes/type_2.webp) center/contain no-repeat;color:#163f8f;font-size:15px;padding-top:1px}
   .type .naam{line-height:1.1;color:#f3e3c3}
-  .type:disabled{cursor:default}
+  .type:disabled, .type.op{cursor:default}   /* (v2.72) een opgebruikt figuur is niet meer 'disabled' (dan hoor je het doffe tikje), maar doet verder niets */
   .type.op .vak{filter:grayscale(.85) opacity(.55) drop-shadow(0 2px 2px rgba(0,0,0,.35))}
   .type.op .naam{opacity:.5}
   .type.geheim .ikoon{filter:brightness(0) opacity(.6)}
@@ -246,7 +248,7 @@
     <h2 id="geredTxt"></h2>
     <p id="tijdTxt"></p>
   </div>
-  <div class="knoppen"><button id="uitslagOpnieuw" class="rond k-opnieuw"></button><button id="volgend" class="rond k-volgend" disabled></button></div>
+  <div class="knoppen"><button id="uitslagOpnieuw" class="rond k-opnieuw"></button><button id="naarKaart" class="rond k-kaart"></button><button id="volgend" class="rond k-volgend" disabled></button></div>
   </div>
   <div id="melding"></div>
   <img id="opnieuwBevestig" alt="" draggable="false" src="plaatjes/opnieuwbevestig.webp">
@@ -275,7 +277,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v2.60 · Na een knal van Bomby verdwijnen losse restjes en puntjes steen of rots rond het gat',
+  versie: 'v2.74 · Na een gehaald level brengt de pijl je meteen naar het volgende level; het boekje brengt je naar de levelkaart',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -1658,7 +1660,18 @@ const GELUID_NAMEN = ['potlood','poof','buildykomt','buildylegt','fungykomt','fu
   'birdykomt','birdypakt','birdyspant','birdygooit',
   'hookykomt','hookyspant','hookylos','hookyspant2','hookyspant3','hookyspant4','hookyspant5','hookyspant6','hookyspant7',
   'splut','splut2',
-  'waterdrop'];   // (v2.49) een o valt in het water
+  'waterdrop',   // (v2.49) een o valt in het water
+  'swoosh', 'pop1', 'pop2', 'pop3', 'pop4', 'pop5',
+  'olooptleeg',   // (v2.62) leeglopen in een cactus
+  'burn',          // (v2.63) verbranden in het vuur
+  'hondje',        // (v2.64) het hondje blaft
+  'mijnklik',      // (v2.66) een o stapt op de mijn (drukplaat)
+  'mijnexplosie',  // (v2.67) de mijn ontploft
+  'sliding', 'ijs',   // (v2.68) een voorwerp schuift over de grond / glijdt over ijs (naadloze lussen)
+  'houtraakt1', 'houtraakt2', 'houtraakt3', 'houtraakt4', 'houtraakt5', 'houtraakt6', 'houtgrond',   // (v2.69) een balk komt neer
+  'stapjes_los', 'stapjes2_los',   // (v2.70) proef: voetstapjes (losse stapjes achter elkaar in één bestand)
+  'gum',           // (v2.71) de gum wrijft (naadloze lus)
+  'knop'];         // (v2.72) klikje van de knoppen   // (v2.61) de wolk in (swoosh) en aan het eind de wolk uit (pop)
     // (v2.37) te pletter na een val; (v2.38) geplet door plafond, kist of muur   // (v2.32) zes deuntjes   // (v2.29) Hooky; (v2.30) hookyspant2 bij het touw; (v2.31) nieuwe opnames van hookykomt en hookyspant   // (v2.0) Birdy   // (v1.69) Rocky erbij; (v1.70) zijn stem eruit, KRAK erbij; (v1.78) schok; (v1.81) Balloony
 // (v2.54) stemmen met echte woorden: in het Engels, Duits en Frans klinkt de Engelse opname (geluiden/naam_en.mp3).
 // Staat die er (nog) niet, dan klinkt de Nederlandse. buildykomt staat er alvast bij: Arjen spreekt 'Block!' nog in.
@@ -1711,6 +1724,22 @@ function speel(naam, opt = {}){
   bron.versterker = g;   // (v1.82) zodat zwijg() hem kan laten uitdoven
   return bron;
 }
+// (v2.61) WOLKGELUIDEN. Swoosh (Sounds\swoosh.mp3, de stilte ervoor eraf): als een o de wolk in springt, wordt
+// opgezogen of (Roby) erin vliegt. Het geluid zwelt aan en is op zijn hardst na ±0,45 s: precies als de o erin verdwijnt.
+// Pop (Sounds\pop.mp3 bevatte vijf popjes, losgeknipt tot pop1 t/m pop5): aan het eind, als een o uit de wolk komt en
+// het boek in springt. Elke keer een willekeurig popje, nooit twee keer hetzelfde achter elkaar.
+const WOLK_SWOOSH_PIEK = 0.45;
+function speelSwoosh(wacht = 0){ speel('swoosh', { volume: 0.7, variatie: 0.05, wacht }); }
+let vorigePop = 0;
+function speelPop(){
+  let n; do { n = 1 + Math.floor(Math.random()*5); } while(n === vorigePop);
+  vorigePop = n; speel('pop' + n, { volume: 0.85, variatie: 0.04 });
+}
+// (v2.72) KNOPGELUID (Sounds\switch.mp3, alleen de eerste klik: 0,105-0,265 s). Arjen: alle knoppen hetzelfde klikje.
+// Kleine verschillen: aan/uit (pauze, versnellen) iets hoger of lager; een figuur dat op is: dof en zacht.
+// Klikken op een o (veranderen in een figuur) geeft geen klikje: daar hoor je de poef al.
+const KNOP_TOON = { gewoon: 1, aan: 1.12, uit: 0.88, op: 0.62 };
+function knopKlik(soort = 'gewoon'){ speel('knop', { volume: soort === 'op' ? 0.35 : 0.7, toon: KNOP_TOON[soort] || 1, variatie: 0.02 }); }
 // (v1.82) een geluid dat nog klinkt (of nog moet beginnen) heel snel laten uitdoven
 function zwijg(bron, duur = 0.06){
   if(!bron || !GELUID.ctx) return;
@@ -1815,11 +1844,105 @@ const LUS_SOORTEN = {
 };
 const lusFasen = soort => soort.fasen || [soort.fase];   // (v2.29) een doorlopend geluid kan bij meer fasen horen
 // elk beeldje: wie graaft (of boort) er, wie niet meer?
+// (v2.70) PROEF: VOETSTAPJES (Arjen: 'te repetitief? een paar o's moet anders klinken dan tientallen').
+// - Een stapje klinkt als in de loopanimatie een voet neerkomt (beeldje 0 en 4 van de 8), dus precies in het tempo
+//   van die o (om de 0,44 s). Niet tijdens het glijden op ijs, niet buiten beeld.
+// - Geen opname die steeds herhaald wordt: Sounds\stapjes.mp3 (20 trippelpasjes) en stapjes2.mp3 (17 duidelijkere
+//   stappen) zijn losgeknipt; elk stapje is willekeurig gekozen, met een tikje andere toon, en klinkt een beetje links
+//   of rechts, net als waar de o in beeld loopt.
+// - Weinig o's (hoogstens STAP_LOS): ieder stapje van iedere o, met de lichte trippelpasjes.
+// - Meer o's: niet ieder stapje klinkt meer, maar een deel (zo wordt het 'drukker' met de wortel van het aantal, niet
+//   evenredig), elk stapje wat zachter, en steeds vaker een stap uit stapjes2 ertussen: een zacht geschuifel.
+// Alle getallen staan hieronder bij elkaar, om makkelijk bij te stellen.
+const STAP_BANK = { stapjes_los: { aantal: 20, vak: 0.2, lengte: 0.15 }, stapjes2_los: { aantal: 17, vak: 0.35, lengte: 0.28 } };
+const STAP_AANLOOP = 0.03;    // elk stapje begint zo ver in zijn vak (een randje stilte ervoor)
+const STAP_LOS = 4;           // tot zoveel lopende o's in beeld hoor je ieder stapje
+const STAP_VOL = 0.3;         // volume van één stapje bij weinig o's
+const STAP_VOL_MIN = 0.45;    // bij heel veel o's zakt het volume per stapje tot dit deel
+const STAP_PAN = 0.6;         // hoe ver links/rechts (0 = midden, 1 = helemaal)
+GELUID.stappenInBeeld = 0;
+function inBeeldX(x){ const cx = camera(); return x > cx - 10 && x < cx + beeld.breed + 10; }
+function inBeeldY(y){ const cy = staat.camY || 0; return y > cy - 10 && y - FIGUUR_HOOGTE < cy + beeld.hoog + 10; }
+function stapTelling(mag){
+  let n = 0;
+  if(mag && level) for(const o of staat.oelies) if(o.fase === 'lopen' && !o.ijsGlijdt && !o.bevroren && inBeeldX(o.x) && inBeeldY(o.y)) n++;
+  GELUID.stappenInBeeld = n;
+}
+let vorigStapje = -1;
+function stapGeluid(o){
+  if(!GELUID.aan || !GELUID.ctx || GELUID.ctx.state !== 'running' || staat.pauze || staat.rondleiding) return;
+  if(!inBeeldX(o.x) || !inBeeldY(o.y)) return;
+  const n = Math.max(1, GELUID.stappenInBeeld);
+  if(n > STAP_LOS && Math.random() > Math.sqrt(STAP_LOS*n)/n) return;   // bij veel o's klinkt een deel van de stapjes
+  const kans2 = n <= STAP_LOS ? 0 : Math.min(0.6, (n - STAP_LOS)/20);   // steeds vaker een geschuifelde stap
+  const naam = Math.random() < kans2 ? 'stapjes2_los' : 'stapjes_los', bank = STAP_BANK[naam], buf = GELUID.buffers[naam];
+  if(!buf) return;
+  let i; do { i = Math.floor(Math.random()*bank.aantal); } while(i === vorigStapje && bank.aantal > 1);
+  vorigStapje = i;
+  const vol = STAP_VOL*(n <= STAP_LOS ? 1 : Math.max(STAP_VOL_MIN, Math.pow(STAP_LOS/n, 0.35)))*(0.8 + Math.random()*0.4);
+  const ctx = GELUID.ctx, bron = ctx.createBufferSource(), g = ctx.createGain();
+  bron.buffer = buf; bron.playbackRate.value = 1 + (Math.random()*2 - 1)*0.08; g.gain.value = vol;
+  let uit = g;
+  if(ctx.createStereoPanner){
+    const p = ctx.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, ((o.x - camera())/Math.max(1, beeld.breed) - 0.5)*2*STAP_PAN));
+    g.connect(p); uit = p;
+  }
+  bron.connect(g); uit.connect(GELUID.uit);
+  try { bron.start(ctx.currentTime, i*bank.vak + STAP_AANLOOP - 0.01, bank.lengte + 0.02); } catch(e){}
+}
+// (v2.71) GUMGELUID (Sounds\gum.mp3, het gelijkmatige wrijven 0,4-4,2 s, gemaakt tot een naadloze lus van 3,5 s).
+// Klinkt zolang de gum aan het werk is: vol als hij over een o wrijft (0,3 s), zacht tijdens het korte vliegje naar
+// de volgende (0,14 s). Zo hoor je het ritme van het gummen. Vliegt de gum aan het eind weg: uitdoven.
+const GUM_LUS = 3.5, GUM_VOL_WRIJF = 0.7, GUM_VOL_VLIEG = 0.12;
+GELUID.gum = null;
+function gumGeluid(mag){
+  const g = staat.gum, bezig = mag && g && (g.fase === 'wrijf' || g.fase === 'vlieg');
+  if(!bezig){ if(GELUID.gum){ zwijg(GELUID.gum, 0.15); GELUID.gum = null; } return; }
+  if(!GELUID.gum){
+    const bron = speel('gum', { volume: 0 }); if(!bron) return;
+    bron.loop = true; bron.loopStart = SCHUIF_RAND; bron.loopEnd = SCHUIF_RAND + GUM_LUS;
+    GELUID.gum = bron;
+  }
+  try { GELUID.gum.versterker.gain.setTargetAtTime(g.fase === 'wrijf' ? GUM_VOL_WRIJF : GUM_VOL_VLIEG, GELUID.ctx.currentTime, 0.03); } catch(e){}
+}
+// (v2.68) SCHUIFGELUID. Arjen: 'sliding' voor het schuiven van voorwerpen, 'ijs' als ze over het ijs glijden
+// (o's op het ijs voorlopig geen geluid). Een voorwerp beweegt als Hooky eraan trekt, of als het (van een ijshelling)
+// glijdt. Zolang het beweegt klinkt een doorlopend geluid; welk hangt af van waar het op staat: alleen op ijs = 'ijs',
+// anders 'sliding'. Hoe harder het gaat, hoe luider (tot SCHUIF_VOL_SNEL). Stopt of valt het, dan dooft het snel uit.
+// De bestanden zijn naadloze lussen: SCHUIF_RAND seconden ervoor en erna zijn een stukje van de lus zelf.
+const SCHUIF_RAND = 0.1, SCHUIF_LUS = { sliding: 2.1, ijs: 1.55 }, SCHUIF_VOL = { sliding: 0.5, ijs: 0.55 };
+const SCHUIF_VOL_SNEL = 70, SCHUIF_MAX = 3;
+GELUID.schuiven = new Map();   // voorwerp → { naam, bron }
+function schuifSoort(d){ const o = dingOndergrond(d); return o === 'ijs' ? 'ijs' : o === 'grond' ? 'sliding' : null; }
+function schuifGeluiden(mag){
+  const nu = new Map();   // voorwerp → snelheid
+  if(mag && level && staat.glij){
+    for(const o of staat.oelies) if(o.fase === 'trekken' && o.haak && o.haak.ding && !o.haak.paal && level.objecten.includes(o.haak.ding)) nu.set(o.haak.ding, TREK_SNELHEID);
+    for(const [d, g] of staat.glij) if(g.v && !nu.has(d) && level.objecten.includes(d)) nu.set(d, Math.abs(g.v));
+  }
+  for(const [d, s] of GELUID.schuiven) if(!nu.has(d) || schuifSoort(d) !== s.naam){ zwijg(s.bron, 0.12); GELUID.schuiven.delete(d); }
+  for(const [d, v] of nu){
+    const naam = schuifSoort(d); if(!naam) continue;
+    let s = GELUID.schuiven.get(d);
+    if(!s){
+      if(GELUID.schuiven.size >= SCHUIF_MAX) continue;
+      const bron = speel(naam, { volume: 0, variatie: 0.04 }); if(!bron) continue;
+      bron.loop = true; bron.loopStart = SCHUIF_RAND; bron.loopEnd = SCHUIF_RAND + SCHUIF_LUS[naam];
+      s = { naam, bron }; GELUID.schuiven.set(d, s);
+    }
+    const doel = SCHUIF_VOL[naam]*Math.max(0.35, Math.min(1, v/SCHUIF_VOL_SNEL));
+    try { s.bron.versterker.gain.setTargetAtTime(doel, GELUID.ctx.currentTime, 0.06); } catch(e){}
+  }
+}
 function geluidLussen(){
   if(!GELUID.ctx || !staat) return;
   const mag = GELUID.aan && GELUID.ctx.state === 'running' && !staat.pauze && !staat.rondleiding;
   for(const [o, lus] of GELUID.lussen) if(!mag || !lus.fasen.includes(o.fase) || !staat.oelies.includes(o)) stopLus(o, lus);
   lontGeluiden(mag);   // (v1.82) sissende lontjes van Bomby's bommen
+  schuifGeluiden(mag); // (v2.68) schuivende en glijdende voorwerpen
+  stapTelling(mag);    // (v2.70) hoeveel o's lopen er in beeld?
+  gumGeluid(mag);      // (v2.71) de gum aan het werk
   if(!mag) return;
   for(const o of staat.oelies){
     const soort = LUS_SOORTEN[o.type];   // (v1.83) Rocky graaft, Roby boort
@@ -1965,6 +2088,16 @@ const OPSTAPJES = new Set(['kist', 'zeemanskist', 'metaalkist', 'slee']);
 const isOpstapje = ob => !!ob && OPSTAPJES.has(ob.soort);
 const HOND_WAAK = 13*BLOK;        // zo dichtbij moet een o komen om de hond wakker te maken
 const HOND_SLAAP_NA = 2.5;        // zo lang na de laatste o valt de hond weer in slaap
+// (v2.64) blaffen met geluid (Sounds\hondje.mp3: waf-waf, ±1 s). Arjen: hij blijft blaffen zolang er o's in de buurt zijn.
+// Het eerste waf-waf na het schrikken en opspringen (0,32 s), daarna elke 2,5 tot 4 s (willekeurig), steeds iets andere toon.
+const HOND_BLAF_EERST = 0.32, HOND_BLAF_MIN = 2.5, HOND_BLAF_MAX = 4;
+function hondWordtWakker(h, t){ h.wakker = t; h.volgendBlaf = t + HOND_BLAF_EERST; h.blafStart = null; }
+function hondBlafGeluid(h, t){
+  if(h.wakker == null || h.volgendBlaf == null || t < h.volgendBlaf) return;
+  speel('hondje', { volume: 0.75, variatie: 0.07 });
+  h.blafStart = t;   // (v2.65) het plaatje volgt het geluid (zie hondBeeld in gedeeld.js); ook als het geluid uit staat
+  h.volgendBlaf = t + HOND_BLAF_MIN + Math.random()*(HOND_BLAF_MAX - HOND_BLAF_MIN);
+}
 // het stuk van een ding waar de o's tegenaan lopen (als deel van het vak): links, rechts, bovenkant
 const DING_ZONE = { boom:[0.36, 0.62, 0.45], put:[0.1, 0.9, 0.35], hond:[0.12, 0.88, 0.2], cactus:[0.14, 0.88, 0.12] };
 let dingZones = [];
@@ -1985,7 +2118,7 @@ function zoneOp(x, y){
 // (v1.42) het hondje schrikt wakker van iets anders dan een o (de haak van Hooky): blaffen naar waar het vandaan kwam
 function hondSchrik(h, vanX){
   const m = objectMaat(h), cx = (h.x + m.b/2)*BLOK, bodem = (h.y + m.h)*BLOK, t = staat.tijd;
-  if(h.wakker == null){ h.wakker = t; deeltjes(cx, bodem - 30, 6, { vMin:15, vMax:45, leven:0.35, r:1, fonkel:0.6, kleur:'rgb(255,215,90)' }); }
+  if(h.wakker == null){ hondWordtWakker(h, t); deeltjes(cx, bodem - 30, 6, { vMin:15, vMax:45, leven:0.35, r:1, fonkel:0.6, kleur:'rgb(255,215,90)' }); }
   h.gezien = t; h.kijk = vanX < cx ? -1 : 1;
 }
 function hondStap(h, t){
@@ -1997,9 +2130,10 @@ function hondStap(h, t){
     const a = Math.abs(o.x - cx); if(a < HOND_WAAK && a < d){ d = a; dichtst = o; }
   }
   if(dichtst){
-    if(h.wakker == null){ h.wakker = t; deeltjes(cx, bodem - 30, 6, { vMin:15, vMax:45, leven:0.35, r:1, fonkel:0.6, kleur:'rgb(255,215,90)' }); }
+    if(h.wakker == null){ hondWordtWakker(h, t); deeltjes(cx, bodem - 30, 6, { vMin:15, vMax:45, leven:0.35, r:1, fonkel:0.6, kleur:'rgb(255,215,90)' }); }
     h.gezien = t; h.kijk = dichtst.x < cx ? -1 : 1;
-  } else if(h.wakker != null && t - h.gezien > HOND_SLAAP_NA) h.wakker = null;
+  } else if(h.wakker != null && t - h.gezien > HOND_SLAAP_NA){ h.wakker = null; h.volgendBlaf = null; h.blafStart = null; }
+  hondBlafGeluid(h, t);   // (v2.64) waf-waf
 }
 // leeglopen in een cactus (leeglopen.png, 8 beeldjes; voor alle soorten o's dezelfde)
 const LEEG_CEL = 93, LEEG_CH = 175, LEEG_ANKER_Y = 164.6, LEEG_SCHAAL = 1/3;
@@ -2071,11 +2205,15 @@ function gaatDood(o, soort){
   begin(o, 'dood'); o.doodSoort = soort; staat.af++; o.vx = 0;
   if(soort === 'plof')  deeltjes(o.x, o.y, 16, { hoek:-Math.PI/2, spreiding:2.6, vMin:30, vMax:110, zw:300, leven:0.4, r:1.2, kleur:'rgb(205,220,240)', gloed:false });
   if(soort === 'plons'){ o.plonsY = waterOppervlak(o); speel('waterdrop', { variatie: 0.08 }); }   // (v2.49) bloep!
+  // (v2.62) pfffrrrt: Sounds\olooptleeg.mp3 vanaf 0,7 s. Begint na het "au!", tegelijk met de luchtwolkjes (zie leegStapje).
+  // (v2.63) ingekort tot 2,4 s met een zachte uitdoving: het sissen houdt op precies als het lege velletje weg is.
+  if(soort === 'leeglopen') speel('olooptleeg', { volume: 0.8, variatie: 0.05, wacht: LEEG_BEELDEN[0] + LEEG_BEELDEN[1] });
   if(soort === 'slinger'){   // door de knal weggeslingerd: draaiend in een boog het beeld uit, met sterretjes
     const r = o.slingerRichting || o.richting;
     o.slVx = r*(110 + Math.random()*70); o.slVy = -(300 + Math.random()*90); o.slDraai = 0; o.slTol = r*(9 + Math.random()*5);
     o.parachute = null; o.richting = r;
   }
+  if(soort === 'roet')  speel('burn', { volume: 0.85, variatie: 0.05 });   // (v2.63) Sounds\burn.mp3, stilte vooraf eraf (±1 s, net zo lang als het verkolen)
   if(soort === 'roet')  deeltjes(o.x, o.y - FIGUUR_HOOGTE*0.5, 22, { hoek:-Math.PI/2, spreiding:1.2, vMin:15, vMax:60, leven:0.9, r:2.2, kleur:'rgb(55,55,60)', gloed:false, breed:20 });
 }
 
@@ -3404,6 +3542,7 @@ function startNaarWolk(o){
   const wk = wolk(staat.tijd), afst = Math.hypot(wk.kolkX - o.x, wk.kolkY - o.midY);
   o.wolkTop = Math.max(BLOK*4, Math.min(o.midY, wk.kolkY) - Math.min(260, 60 + afst*0.35));
   o.wolkDuur = Math.min(4, Math.max(0.9, (afst + 2*Math.abs(o.midY - o.wolkTop))/ROBY_NAAR_WOLK));
+  speelSwoosh(Math.max(0, o.wolkDuur - WOLK_SWOOSH_PIEK));   // (v2.61) swoosh: op zijn hardst als Roby in de wolk verdwijnt
 }
 function robyWolkPlek(o){
   const wk = wolk(staat.tijd), v = Math.min(1, (staat.tijd - o.faseStart)/o.wolkDuur), e = v*v*(3 - 2*v);
@@ -3683,6 +3822,7 @@ function drukplaatStap(p, dt){
       if(DRUK_NIET.includes(o.fase)) continue;
       if(o.x + fh*0.2 > x0 && o.x - fh*0.2 < x1 && o.y > y0 && o.y - fh < y1){
         p.aan = t; p.v = 0;
+        speel('mijnklik', { variatie: 0.03 });   // (v2.66) klik-klak (Sounds\mijnklik.mp3, stilte eraf, ±0,3 s)
         deeltjes(x0 + m.b*BLOK/2, y0 + 3, 6, { hoek:-Math.PI/2, spreiding:1.6, vMin:20, vMax:60, leven:0.3, r:0.8, kleur:'rgb(210,216,224)', gloed:false });
         break;
       }
@@ -3696,6 +3836,7 @@ function drukplaatStap(p, dt){
 }
 function drukBoem(p){
   p.op = true;
+  speel('mijnexplosie', { variatie: 0.03 });   // (v2.67) BOEM (Sounds\mijnexplosie.mp3, stilte vooraf eraf, uitrommelend tot ±8,5 s)
   const t = staat.tijd, m = objectMaat(p);
   const cx = (p.x + m.b/2)*BLOK, cy = (p.y + m.h)*BLOK, R = DRUK_DOORSNEE/2*BLOK;   // midden van de knal: midden van de plaat, op de grond
   staat.boems.push({ x: cx, y: cy - 6, start: t });
@@ -4461,7 +4602,28 @@ function vallerStap(f, dt){
   const e = f.eind, m = objectMaat(e);
   const sx = f.soort === 'kantel' ? f.raak[0] : (e.x + m.b/2)*BLOK, sy = f.soort === 'kantel' ? f.raak[1] : (e.y + m.h)*BLOK;
   deeltjes(sx, sy, 14, { hoek: -Math.PI/2, spreiding: 2.6, vMin: 20, vMax: 70, leven: 0.5, r: 1.6, kleur: 'rgb(205,200,190)', gloed: false, breed: f.soort === 'kantel' ? 6 : m.b*BLOK*0.8 });
+  if(isLat(e)) houtLandGeluid(f, sx, sy);   // (v2.69) tok of bonk
   grondWeg();
+}
+// (v2.69) Arjen: het omvallen zelf maakt geen geluid, alleen het neerkomen. Raakt een balk, plank of paal bij het
+// neerkomen ander hout (een balk, plank, paal, houten kist, stronk, ton of zeemanskist), dan een willekeurig 'tok'
+// (Sounds\houtraakt.mp3: zes losse tikken eruit geknipt, houtraakt1 t/m 6; nooit twee keer dezelfde achter elkaar).
+// Anders (grond, steen, ijs, ...) 'houtgrond' (Sounds\houtraakt2.mp3, hout dat de grond raakt).
+// Kantelen: gekeken wordt rond het punt waar zijn uiteinde neerkomt. Vallen of afglijden: wat er onder hem ligt.
+const HOUT_SOORTEN = new Set(['balk', 'plank', 'schuin', 'kist', 'stronk', 'ton', 'zeemanskist']);
+let vorigHoutTok = 0;
+function houtLandGeluid(f, sx, sy){
+  const e = f.eind, m = objectMaat(e);
+  const isHout = ob => !!ob && ob !== e && HOUT_SOORTEN.has(ob.soort);
+  let hout = false;
+  if(f.soort === 'kantel'){
+    const kx = Math.floor(sx/BLOK), ky = Math.floor(sy/BLOK);
+    for(let dy = -1; dy <= 1 && !hout; dy++) for(let dx = -1; dx <= 1 && !hout; dx++) if(isHout(objectOp(kx + dx, ky + dy))) hout = true;
+  } else for(let bx = e.x; bx < e.x + m.b && !hout; bx++) if(isHout(objectOp(bx, e.y + m.h))) hout = true;
+  if(hout){
+    let n; do { n = 1 + Math.floor(Math.random()*6); } while(n === vorigHoutTok);
+    vorigHoutTok = n; speel('houtraakt' + n, { volume: 0.8, variatie: 0.05 });
+  } else speel('houtgrond', { volume: 0.85, variatie: 0.05 });
 }
 // hoek van het nawiebelen: steeds kleiner heen en weer. Balken die op elkaar staan, wiebelen samen rond de voet van de onderste.
 function wiebelHoek(f){
@@ -4585,7 +4747,7 @@ function gumKnop(){
   staat.gumVraag = nr; $('gum').classList.add('wiebel'); $('gumBevestig').classList.add('zichtbaar');
   setTimeout(() => { if(gumVraagNr === nr) verbergGumVraag(); }, GUM_BEVESTIG*1000);
 }
-$('gumBevestig').addEventListener('click', e => { e.stopPropagation(); gumBevestigd(); });
+$('gumBevestig').addEventListener('click', e => { e.stopPropagation(); knopKlik(); gumBevestigd(); });
 // (v1.58) Opnieuw beginnen, net als de gum: eerste druk op de knop = midden in beeld 1,5 seconde het bordje opnieuw.png.
 // Wie daarop drukt, of nog een keer op de knop (of nog een keer R), begint opnieuw. Is het level al afgelopen: meteen.
 const OPNIEUW_BEVESTIG = 1.5;
@@ -4599,7 +4761,7 @@ function opnieuwKnop(){
   $('opnieuw').classList.add('wiebel'); $('opnieuwBevestig').classList.add('zichtbaar');
   setTimeout(() => { if(opnieuwVraagNr === nr && opnieuwVraag) verbergOpnieuwVraag(); }, OPNIEUW_BEVESTIG*1000);
 }
-$('opnieuwBevestig').addEventListener('click', e => { e.stopPropagation(); if(opnieuwVraag){ verbergOpnieuwVraag(); nieuwSpel(); } });
+$('opnieuwBevestig').addEventListener('click', e => { e.stopPropagation(); knopKlik(); if(opnieuwVraag){ verbergOpnieuwVraag(); nieuwSpel(); } });
 $('opnieuwBevestig').addEventListener('pointerdown', e => e.stopPropagation());
 $('gumBevestig').addEventListener('pointerdown', e => e.stopPropagation());
 function startGum(){
@@ -4663,6 +4825,7 @@ function raaktWolk(o, wk){
 }
 function startOpzuigen(o, wk){
   begin(o,'opzuigen'); o.x0 = o.x; o.y0 = o.y; o.vx = 0; o.vy = 0; o.parachute = null;
+  speelSwoosh(Math.max(0, ZUIG_DUUR - WOLK_SWOOSH_PIEK));   // (v2.61) swoosh
   o.zuigHoek = Math.atan2(o.y - FIGUUR_HOOGTE*0.5 - wk.kolkY, o.x - wk.kolkX);
   deeltjes(o.x, o.y - FIGUUR_HOOGTE*0.5, 10, { vMin:20, vMax:70, leven:0.4, r:1.1, fonkel:0.6, kleur:() => `hsl(${Math.floor(Math.random()*360)},95%,75%)` });
 }
@@ -6006,7 +6169,7 @@ function werkBij(dt){
       continue; }
     if(o.fase === 'glijden'){ glijStap(o, dt); continue; }
     if(o.fase === 'aanloop'){
-      if(t - o.faseStart >= AANLOOP_DUUR){ begin(o,'springen'); o.x0 = o.x; o.y0 = o.y; }
+      if(t - o.faseStart >= AANLOOP_DUUR){ begin(o,'springen'); o.x0 = o.x; o.y0 = o.y; speelSwoosh(Math.max(0, SPRONG_DUUR - WOLK_SWOOSH_PIEK)); }   // (v2.61) swoosh
       continue;
     }
     if(o.fase === 'springen'){
@@ -6081,7 +6244,7 @@ function werkBij(dt){
         if(opIjs && Math.random() < dt*18) deeltjes(o.x - o.richting*4, o.y - 1, 1, { hoek: -Math.PI/2 - o.richting*0.9, spreiding: 0.7, vMin: 15, vMax: 45, zw: 300, leven: 0.3, r: 0.8, fonkel: 0.5, kleur: 'rgb(240,250,250)', gloed: false });
       } else {
         o.frameTijd += dt;
-        while(o.frameTijd >= per){ o.frameTijd -= per; o.frame = (o.frame+1) % LOOP_FRAMES; }
+        while(o.frameTijd >= per){ o.frameTijd -= per; o.frame = (o.frame+1) % LOOP_FRAMES; if(o.frame % 4 === 0) stapGeluid(o); }   // (v2.70) voet neer: stapje
       }
       if(o.type === 'rocky' && !o.hapOp && rockyKijkt(o, dt, sn)) continue;   // Rocky komt iets tegen: eten (of KRAK)
       if(o.type === 'birdy' && birdyBukken(o)) continue;   // (v1.94) lage gang: nek buigen (of weer rechtop); (v1.97) kop bij de muur: omdraaien
@@ -6154,6 +6317,7 @@ function werkBij(dt){
     const wk = wolk(t);
     staat.uitspringers.push({ start:t, x0:wk.kolkX, y0:wk.kolkY, kleur: staat.uitgesprongen % KLEUREN.length, type: staat.binnenTypen[staat.uitgesprongen] });
     staat.uitgesprongen++; staat.volgendeUitsprong = t + UITSPRING_TUSSENPOOS;
+    speelPop();   // (v2.61) pop! uit de wolk, op weg naar het boek
   }
   for(const u of staat.uitspringers){
     if(!u.klaar && t - u.start >= BOEK_SPRONG_DUUR){
@@ -6738,10 +6902,10 @@ function toonUitslag(){
   let s = parseFloat(getComputedStyle(kop).fontSize);
   while(kop.scrollWidth > kop.clientWidth && s > 10){ s--; kop.style.fontSize = s + 'px'; }
   // Volgend level: alleen als dit level gehaald is en er nog een volgend level bestaat
+  // (v2.74) ook vanuit het prentenboek gaat de pijl nu naar het volgende level; het boekje ernaast brengt je naar de kaart.
+  // Na het laatste level is er geen volgend level: dan blijft de pijl grijs (later komt daar een eindscène).
   $('volgend').disabled = !(gehaald && volgendLevelData());
-  if(EIGEN !== null) $('volgend').disabled = false;   // (v1.63) terug naar je muur in het huisje
-  if(UIT_BOEK){   // (v1.62) gestart vanuit het prentenboek: de knop brengt je terug naar het boek
-    $('volgend').disabled = false;
+  if(UIT_BOEK){
     if(gehaald && level.nummer === UIT_BOEK.level){
       try{ localStorage.setItem('oelieboelie_uitkomst', JSON.stringify({ boek: UIT_BOEK.boek, nr: level.nummer, gehaald: true })); }catch(e){}
     }
@@ -7199,10 +7363,39 @@ function volgendLevelData(){
   const later = LEVELLIJST.filter(d => d.nummer > level.nummer).sort((a, b) => a.nummer - b.nummer);
   return later[0] || null;
 }
+// (v2.74) Doorspelen zonder eerst terug te gaan naar de kaart. De kaart (index.html) zet een gehaald level normaal
+// pas in je spelersboek als je terugkomt ('oelieboelie_uitkomst'). Speel je meteen door, dan doet het spel dat hier zelf,
+// op dezelfde manier: een overgeslagen (krijt)level wordt weer gewoon, of je volgende level komt erbij.
+function bewaarVoortgang(){
+  try{
+    const u = JSON.parse(localStorage.getItem('oelieboelie_uitkomst') || 'null');
+    if(!u || !u.gehaald) return;
+    const boeken = JSON.parse(localStorage.getItem('oelieboelie_boeken') || 'null');
+    const B = Array.isArray(boeken) ? boeken[u.boek] : null;
+    if(!B) return;
+    if(Array.isArray(B.krijt) && B.krijt.indexOf(u.nr) >= 0) B.krijt[B.krijt.indexOf(u.nr)] = null;
+    else if(!Array.isArray(B.krijt) && B.joker === u.nr) B.joker = null;   // (oude spelersboeken met één joker)
+    else if(u.nr === (B.gehaald || 0) + 1) B.gehaald = u.nr;
+    localStorage.setItem('oelieboelie_boeken', JSON.stringify(boeken));
+    localStorage.removeItem('oelieboelie_uitkomst');
+  }catch(e){}
+}
+function kaartAdres(){ return 'index.html?boek=' + UIT_BOEK.boek + '&level=' + UIT_BOEK.level; }
 $('volgend').onclick = () => {
-  if(UIT_BOEK){ location.href = 'index.html?boek=' + UIT_BOEK.boek + '&level=' + UIT_BOEK.level; return; }   // (v1.62) terug naar het prentenboek
-  if(EIGEN !== null){ location.href = 'index.html?plek=mijn'; return; }   // (v1.63) terug naar Mijn levels
-  const d = volgendLevelData(); if(d) laadLevel(d);
+  knopKlik();   // (v2.72)
+  const d = volgendLevelData(); if(!d) return;
+  if(UIT_BOEK){
+    bewaarVoortgang();
+    UIT_BOEK.level = d.nummer;   // vanaf nu speel je dit level; de terugknop en het boekje brengen je hier op de kaart
+    try{ history.replaceState(null, '', 'spel.html?level=' + d.nummer + '&boek=' + UIT_BOEK.boek); }catch(e){}
+  }
+  laadLevel(d);
+};
+// (v2.74) het boekje: naar de levelkaart (vanuit het prentenboek) of naar je eigen levels (uit het huisje)
+$('naarKaart').onclick = () => {
+  knopKlik();
+  const naar = UIT_BOEK ? kaartAdres() : EIGEN !== null ? 'index.html?plek=mijn' : null;
+  if(naar) setTimeout(() => { location.href = naar; }, 120);
 };
 // ---- de tellers rechtsboven ----
 // Alleen bijwerken als er iets veranderd is (niet elk beeldje opnieuw).
@@ -7244,10 +7437,10 @@ function bouwTypebalk(){
     if(bekend){
       const n = staat.voorraad[type] || 0;
       b.className = 'type' + (staat.keuze === type ? ' aan' : '') + (n <= 0 ? ' op' : '');
-      b.disabled = n <= 0;
+      if(n <= 0) b.setAttribute('aria-disabled', 'true');   // (v2.72) niet meer 'disabled': zo hoor je bij een tik het doffe 'op'-tikje
       b.title = TEKST.typen[type];
       b.innerHTML = `<span class="vak"><span class="ikoon${LOS_IKOON[type] ? ' los' : ''}" style="background-image:url(${TYPE_IKONEN[type]})"></span><span class="aantal">${n}</span></span><span class="naam">${TEKST.typen[type]}</span>`;
-      b.onclick = () => kiesType(type);
+      b.onclick = () => { knopKlik(n <= 0 ? 'op' : staat.keuze === type ? 'uit' : 'gewoon'); kiesType(type); };   // (v2.72)
     } else {
       // nog niet ontmoet: silhouet, niet aan te klikken
       const plaatje = TYPE_IKONEN[type] || KOMENDE_TYPEN[type];
@@ -7360,6 +7553,24 @@ function draadOp(p){
   }
   return beste;
 }
+// (v2.73) Arjen: een tweede Fungy die over het spoor van een eerste draad liep, liet bij een tik de EERSTE eruit
+// springen (het hele spoor was klikbaar en de draad ging voor). Nu:
+// - bij de kop (DRAAD_KOP_ZONE links en rechts van waar Fungy uitkomt) gaat de draad voor, net als eerst;
+// - op het spoor erachter gaat een o voor als je echt op zijn lijf tikt (niet het ruime 'vangnet' ernaast);
+//   tik je daar op het gras zonder o, dan werkt de draad nog steeds.
+const DRAAD_KOP_ZONE = FIGUUR_HOOGTE*0.6;
+function raaktLijf(o, p){
+  if(inBallon(o)) return true;
+  const fo = fhVan(o), w = (o.type === 'birdy' ? FIGUUR_HOOGTE : fo)*KLIK_RUIMTE*klikFactor;
+  return !(p.x < o.x - w || p.x > o.x + w || p.y < o.y - fo - 12*klikFactor || p.y > o.y + 10*klikFactor);
+}
+function draadKeuze(p){
+  const d = draadOp(p); if(!d) return null;
+  const kop = draadPunt(d, d.draad.lengte);
+  if(Math.abs(p.x - kop.x) <= DRAAD_KOP_ZONE*klikFactor) return d;   // bij de kop: de draad
+  const o = oelieOp(p);
+  return (o && o !== d && raaktLijf(o, p)) ? null : d;                  // op het spoor: een o waar je echt op tikt gaat voor
+}
 // ---- muis, vinger en pen ----
 // Alles loopt via 'pointer'-gebeurtenissen: die begrijpen muis, vinger en pen tegelijk.
 // Tik/klik je op een oelieboelie (of een draad), dan gebeurt er meteen iets.
@@ -7369,7 +7580,7 @@ function oplichten(e){
   const p = muisNaarWereld(e);
   staat.robyOnderMuis = robyOp(p);
   staat.robyBoorOnderMuis = staat.robyOnderMuis ? null : robyBoorOp(p);
-  staat.draadOnderMuis = staat.robyOnderMuis ? null : draadOp(p); staat.onderMuis = (staat.robyOnderMuis || staat.draadOnderMuis) ? null : oelieOp(p);
+  staat.draadOnderMuis = staat.robyOnderMuis ? null : draadKeuze(p);   // (v2.73) staat.onderMuis = (staat.robyOnderMuis || staat.draadOnderMuis) ? null : oelieOp(p);
 }
 function klikActie(p){
   // Roby gaat voor: tik net boven of onder hem en hij boort (ook als daar toevallig een andere o loopt)
@@ -7377,7 +7588,7 @@ function klikActie(p){
   if(rb){ if(!robyKlik(rb.o, rb.richting)) meld(TEKST.robyNiet); staat.robyOnderMuis = null; return true; }
   const rbb = robyBoorOp(p);
   if(rbb){ robyStop(rbb); staat.robyBoorOnderMuis = null; return true; }   // (v1.14) borende Roby: stoppen, terug en naar de wolk
-  const draad = draadOp(p);
+  const draad = draadKeuze(p);   // (v2.73) bij de kop gaat de draad voor, op het spoor een o waar je echt op tikt
   if(draad){ uitkomen(draad); staat.draadOnderMuis = null; return true; } // klik op de draad: Fungy springt eruit
   const o = oelieOp(p); if(!o) return false;
   // (v1.94) Birdy: vastpakken om te gooien, kiezen (of weer los), en daarna een doelwit aanwijzen
@@ -7508,15 +7719,15 @@ doek.addEventListener('pointercancel', e => { if(staat && staat.richten && e.poi
   if(staat && staat.pak && e.pointerId === staat.pak.id) pakLos(false);
   stopSlepen(e); });
 doek.addEventListener('pointerleave', () => { if(staat){ staat.onderMuis = null; staat.draadOnderMuis = null; staat.robyOnderMuis = null; } });
-$('pauze').onclick = () => zetPauze(!staat.pauze);
-$('opnieuw').onclick = () => opnieuwKnop();   // (v1.58) eerst het bordje, nog een keer drukken = opnieuw
-$('uitslagOpnieuw').onclick = () => nieuwSpel();
-$('snelheid').onclick = () => { verbergSnelTip(); zetTempo(tempo % 3 + 1); };
-$('gum').onclick = gumKnop; $('gumBevestig').alt = TEKST.gumNogEens; $('gum').title = TEKST.gum; $('gum').setAttribute('aria-label', TEKST.gum);
+$('pauze').onclick = () => { knopKlik(staat.pauze ? 'uit' : 'aan'); zetPauze(!staat.pauze); };   // (v2.72) klik: pauze aan = hoger, verder = lager
+$('opnieuw').onclick = () => { knopKlik(); opnieuwKnop(); };   // (v1.58) eerst het bordje, nog een keer drukken = opnieuw
+$('uitslagOpnieuw').onclick = () => { knopKlik(); nieuwSpel(); };
+$('snelheid').onclick = () => { verbergSnelTip(); knopKlik(tempo === 3 ? 'uit' : 'aan'); zetTempo(tempo % 3 + 1); };   // (v2.72) sneller = hoger, terug naar gewoon = lager
+$('gum').onclick = () => { knopKlik(); gumKnop(); }; $('gumBevestig').alt = TEKST.gumNogEens; $('gum').title = TEKST.gum; $('gum').setAttribute('aria-label', TEKST.gum);
 window.addEventListener('keydown', e => {
   toetsen[e.code] = true;
-  if(e.code === 'Space'){ e.preventDefault(); zetPauze(!staat.pauze); }
-  if(e.code === 'KeyR'){ opnieuwKnop(); }   // (v1.58) ook met R: twee keer drukken
+  if(e.code === 'Space'){ e.preventDefault(); knopKlik(staat.pauze ? 'uit' : 'aan'); zetPauze(!staat.pauze); }
+  if(e.code === 'KeyR'){ knopKlik(); opnieuwKnop(); }   // (v1.58) ook met R: twee keer drukken
   if(/^Digit[1-9]$/.test(e.code)){ const type = ALLE_VAKJES[+e.code.slice(5)-1]; if(type && zichtbareTypen().includes(type)) kiesType(type); }
   if(e.code === 'ArrowLeft' || e.code === 'ArrowRight') e.preventDefault();
   if(kanZoomen() && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) e.preventDefault();
@@ -7612,11 +7823,11 @@ const EIGEN = (() => { const q = new URLSearchParams(location.search); return !I
 // (v1.66) Terugknop tijdens het spelen. Waar hij heen gaat hangt af van hoe je in het level kwam:
 // uit het prentenboek → terug naar dat boek; uit Mijn levels → terug naar je muur; anders → de startpagina. In de editor geen knop.
 const TERUG = IN_EDITOR ? null
-  : UIT_BOEK ? { naar: 'index.html?boek=' + UIT_BOEK.boek + '&level=' + UIT_BOEK.level, tekst: T('Terug naar je boek') }
+  : UIT_BOEK ? { get naar(){ return 'index.html?boek=' + UIT_BOEK.boek + '&level=' + UIT_BOEK.level; }, tekst: T('Terug naar je boek') }   // (v2.74) het level kan onderweg veranderen
   : EIGEN !== null ? { naar: 'index.html?plek=mijn', tekst: T('Terug naar je levels') }
   : { naar: 'index.html', tekst: T('Terug naar de startpagina') };
 if(TERUG){ const k = $('terugKnop'); k.style.display = 'block'; k.title = TERUG.tekst; k.setAttribute('aria-label', TERUG.tekst);
-  k.onclick = () => { location.href = TERUG.naar; }; pasPaneel(); }
+  k.onclick = () => { knopKlik(); setTimeout(() => { location.href = TERUG.naar; }, 120); }; pasPaneel(); }   // (v2.72) klikje, en net lang genoeg wachten om het te horen
 // (v2.53) KNOPPEN MET TEKST IN DE GEKOZEN TAAL. Nederlands: de geschilderde plaatjes zoals altijd.
 // Andere talen: het ronde knopje krijgt Arjens eigen letter (B = Back, Z = Zurück, R = Retour); de brede terugknop en
 // de twee 'druk nog een keer'-bordjes zijn dezelfde plaatjes zonder tekst, waar de code de tekst op schrijft (talen.js).
@@ -7674,8 +7885,12 @@ laadLevelboek().then(gelukt => {
     : T('Het levelboek (levels/levelboek.json) kon niet geladen worden.'));
   const startNr = UIT_BOEK ? UIT_BOEK.level : EIGEN !== null ? EIGEN : 1;
   laadLevel(LEVELLIJST.find(d => d.nummer === startNr) || LEVELLIJST[0] || STANDAARD_LEVEL);
-  if(UIT_BOEK){ $('volgend').title = T('Terug naar je boek'); $('volgend').setAttribute('aria-label', T('Terug naar je boek')); }
-  if(EIGEN !== null){ $('volgend').title = T('Terug naar je levels'); $('volgend').setAttribute('aria-label', T('Terug naar je levels')); }
+  // (v2.74) het boekje op het uitslagbord: alleen als er een kaart of muur is om naar terug te gaan.
+  // Bij je eigen levels (huisje) brengt het boekje je terug naar je muur, en is er geen pijl.
+  const kaartTekst = UIT_BOEK ? T('Naar de levelkaart') : T('Terug naar je levels');
+  $('naarKaart').title = kaartTekst; $('naarKaart').setAttribute('aria-label', kaartTekst);
+  if(!UIT_BOEK && EIGEN === null) $('naarKaart').style.display = 'none';
+  if(EIGEN !== null) $('volgend').style.display = 'none';
   requestAnimationFrame(lus);
   if(IN_EDITOR) window.parent.postMessage({ soort: 'spelKlaar' }, '*');
 });

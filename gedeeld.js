@@ -216,11 +216,23 @@ const SCHOORSTEEN = [0.75, 0.05];  // bovenkant van de schoorsteen, als deel van
 const SCHADUW_BREED = { boom:0.5, put:0.85, kist:1.0, hond:0.8, cactus:0.8, boeken:0.95, blokken:1.0, stronk:0.9, ton:0.85, cadeau:1.0, theepot:1.25, computer:0.95, slee:0.9, metaalkist:1.0, zeemanskist:1.0 };
 // de hond (8 beeldjes: 1-2 slapen, 3-4 wakker schrikken en opspringen, 5-8 blaffen)
 const HOND_CEL = 110, HOND_CH = 130, HOND_ANKER_Y = 125.3, HOND_SCHAAL = 1/3, HOND_FPS = 8;
+// (v2.65) Arjen: het beeld volgt het geluid. Tussen het blaffen staat hij wakker met zijn bek dicht (beeldje 7, de grijns);
+// alleen tijdens een waf-waf (o.blafStart, gezet door het spel als het blafgeluid begint) gaat zijn bek open.
+// HOND_WAFS: waar in hondje.mp3 de drie wafjes zitten (seconden vanaf het begin van het geluid).
+const HOND_WAFS = [[0.03, 0.13], [0.38, 0.49], [0.65, 0.74]];
 function hondBeeld(o, t){
   if(o.wakker == null) return Math.floor(t*1.4) % 2;           // slapen en rustig ademen
   const v = t - o.wakker;
   if(v < 0.32) return v < 0.14 ? 2 : 3;                         // schrikken en opspringen
-  return 4 + Math.floor((v - 0.32)*HOND_FPS) % 4;               // blaffen
+  if(o.blafStart != null){
+    const b = t - o.blafStart;
+    for(let i = 0; i < HOND_WAFS.length; i++){
+      const [van, tot] = HOND_WAFS[i];
+      if(b >= van - 0.04 && b < tot) return i % 2 ? 7 : 5;     // WAF: bek wijd open, met blafstreepjes
+      if(b >= tot && b < tot + 0.06) return 4;                  // bek gaat weer dicht
+    }
+  }
+  return 6;                                                     // wakker en alert, bek dicht
 }
 // een vervaagde, lichtere versie van een decorplaatje (één keer gemaakt, daarna bewaard)
 const vaagCache = {};
