@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v2.57</title>
+<title>Oelieboelie Editor v2.62</title>
 <style>
+  @font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(plaatjes/atkinson-400.woff2) format('woff2');}@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(plaatjes/atkinson-700.woff2) format('woff2');}   /* (lettertype-ombouw) leesletter voor slechtziende spelers, gratis (SIL Open Font License, zie licenties/) */
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
-    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:14px}
+    font-family:"Atkinson Hyperlegible",sans-serif;font-size:14px}
   body{display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:calc(230px*var(--ez,1)) 1fr;height:100vh}
   header{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:10px 16px;
     background:var(--panel);border-bottom:1px solid var(--rand);flex-wrap:wrap}
@@ -28,7 +29,7 @@
   button:hover{background:#34475c}
   /* (v1.54) Uitlegballon bij de knoppen rechtsboven (muis: eroverheen; tablet: eerste tik bij Als bestand/Openen) */
   #knopUitleg{position:fixed;z-index:60;max-width:290px;background:#fff8e6;color:#5a2e10;border:3px solid #1f9e9a;border-radius:14px;
-    padding:9px 12px;font:600 14px/1.35 "Trebuchet MS",system-ui,sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.45);
+    padding:9px 12px;font:600 14px/1.35 "Atkinson Hyperlegible",sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.45);
     opacity:0;transform:translateY(-4px);transition:opacity .15s,transform .15s;pointer-events:none}
   #knopUitleg.zichtbaar{opacity:1;transform:none}
   #knopUitleg::before{content:"";position:absolute;top:-9px;left:var(--pijl,50%);width:14px;height:14px;margin-left:-7px;background:#fff8e6;
@@ -179,7 +180,7 @@
   /* (v1.51) duidelijk bordje na Opslaan, midden in beeld */
   #opgeslagen{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.85);opacity:0;pointer-events:none;z-index:50;
     background:#fff8e8;color:#3d2a12;border:4px solid #2aa36b;border-radius:22px;padding:22px 38px;text-align:center;
-    box-shadow:0 14px 40px rgba(0,0,0,.45);transition:opacity .25s ease,transform .25s ease;font-family:system-ui,sans-serif}
+    box-shadow:0 14px 40px rgba(0,0,0,.45);transition:opacity .25s ease,transform .25s ease;font-family:"Atkinson Hyperlegible",sans-serif}
   #opgeslagen.zichtbaar{opacity:1;transform:translate(-50%,-50%) scale(1)}
   #opgeslagen .vink{font-size:54px;line-height:1;color:#2aa36b;font-weight:800}
   #opgeslagen .kop{font-size:26px;font-weight:800;margin-top:6px}
@@ -189,7 +190,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v2.57</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v2.62</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -1505,7 +1506,7 @@ function afstandTekst(dx, dy){
 }
 function tekenLabel(tekst, wx, wy){   // een leesbaar labeltje, even groot bij elke zoom
   ctx.save();
-  const fs = 13/schaal; ctx.font = `600 ${fs}px system-ui, sans-serif`;
+  const fs = 13/schaal; ctx.font = `600 ${fs}px "Atkinson Hyperlegible", sans-serif`;
   const w = ctx.measureText(tekst).width + 10/schaal, h = fs + 8/schaal;
   let x = wx + 10/schaal, y = wy - h - 6/schaal;
   if(y < 0) y = wy + 14/schaal;

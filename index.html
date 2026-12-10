@@ -23,18 +23,18 @@
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   #kaart{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;
     background:linear-gradient(#fff6de,#f3dfb0);border:5px solid #1f9e9a;border-radius:28px;padding:28px 40px;text-align:center;
-    box-shadow:0 0 0 3px #f6e2b5 inset,0 0 0 6px rgba(31,158,154,.35) inset,0 14px 40px rgba(0,0,0,.45);font-family:"Trebuchet MS",system-ui,sans-serif;color:#7a3d12;max-width:80vw}
+    box-shadow:0 0 0 3px #f6e2b5 inset,0 0 0 6px rgba(31,158,154,.35) inset,0 14px 40px rgba(0,0,0,.45);font-family:"Atkinson Hyperlegible",sans-serif;color:#7a3d12;max-width:80vw}
   #kaart.zichtbaar{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
   #kaartTekst{font-size:26px;font-weight:700;margin-bottom:8px} #kaartTekst small{display:block;font-size:16px;font-weight:400;margin-top:8px;color:#8a5a2a}
-  #terug{margin-top:16px;font:700 16px "Trebuchet MS",system-ui,sans-serif;color:#fff;background:#1f9e9a;border:0;border-radius:20px;padding:10px 20px;cursor:pointer;box-shadow:0 4px 0 #167a77}
+  #terug{margin-top:16px;font:700 16px "Atkinson Hyperlegible",sans-serif;color:#fff;background:#1f9e9a;border:0;border-radius:20px;padding:10px 20px;cursor:pointer;box-shadow:0 4px 0 #167a77}
   #toeg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;
     background:linear-gradient(#fff6de,#f3dfb0);border:5px solid #1f9e9a;border-radius:28px;padding:26px 38px;width:min(860px,94vw);
-    box-shadow:0 0 0 3px #f6e2b5 inset,0 0 0 6px rgba(31,158,154,.35) inset,0 14px 40px rgba(0,0,0,.5);font-family:"Trebuchet MS",system-ui,sans-serif;color:#000}
+    box-shadow:0 0 0 3px #f6e2b5 inset,0 0 0 6px rgba(31,158,154,.35) inset,0 14px 40px rgba(0,0,0,.5);font-family:"Atkinson Hyperlegible",sans-serif;color:#000}
   #toeg.zichtbaar{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
   /* (v0.59) melding bij het aanzetten van de geluidjes: zelfde vilten kader als Toegankelijkheid */
   #geluidMelding{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;
     background:linear-gradient(#fff6de,#f3dfb0);border:5px solid #1f9e9a;border-radius:28px;padding:22px 30px;width:min(480px,86vw);text-align:center;
-    box-shadow:0 0 0 3px #f6e2b5 inset,0 0 0 6px rgba(31,158,154,.35) inset,0 14px 40px rgba(0,0,0,.5);font-family:"Trebuchet MS",system-ui,sans-serif;color:#7a3d12}
+    box-shadow:0 0 0 3px #f6e2b5 inset,0 0 0 6px rgba(31,158,154,.35) inset,0 14px 40px rgba(0,0,0,.5);font-family:"Atkinson Hyperlegible",sans-serif;color:#7a3d12}
   #geluidMelding.zichtbaar{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
   #geluidMelding .kop{font-size:26px;font-weight:700;margin-bottom:10px}
   #geluidMelding p{font-size:19px;line-height:1.4;margin:0}
@@ -47,21 +47,21 @@
   #toeg input:checked + i{background:#2aa36b} #toeg input:checked + i::after{left:44px}
   #toeg .noot{font-size:19px;color:#000;text-align:center;margin-top:10px}
   #toeg{max-height:94vh;overflow-y:auto}   /* (v0.77) op lage schermen kun je in het kader scrollen */
-  #toegKlaar,#geluidOke{display:block;margin:14px auto 0;font:700 18px "Trebuchet MS",system-ui,sans-serif;color:#fff;background:#1f9e9a;border:0;border-radius:20px;padding:10px 34px;cursor:pointer;box-shadow:0 4px 0 #167a77}
+  #toegKlaar,#geluidOke{display:block;margin:14px auto 0;font:700 18px "Atkinson Hyperlegible",sans-serif;color:#fff;background:#1f9e9a;border:0;border-radius:20px;padding:10px 34px;cursor:pointer;box-shadow:0 4px 0 #167a77}
   #lvlKaart{position:fixed;width:min(330px,44vw);opacity:0;pointer-events:none;transform:scale(.9);transition:opacity .15s,transform .15s;
     background:linear-gradient(#fff8e6,#f3e2b8);border:4px solid #1f9e9a;border-radius:20px;padding:12px 14px 15px;text-align:center;
-    box-shadow:0 10px 26px rgba(0,0,0,.45);font-family:"Trebuchet MS",system-ui,sans-serif;color:#7a3d12;z-index:6}
+    box-shadow:0 10px 26px rgba(0,0,0,.45);font-family:"Atkinson Hyperlegible",sans-serif;color:#7a3d12;z-index:6}
   #lvlKaart.zichtbaar{opacity:1;pointer-events:auto;transform:scale(1)}
   #lvlPlaatje{width:100%;border-radius:10px;display:block;border:2px solid rgba(122,61,18,.35)}
   #lvlKaart.toekomst #lvlPlaatje{filter:grayscale(1) sepia(1) hue-rotate(170deg) saturate(1.4) brightness(1.25) contrast(.8)}
   #lvlKaart.mist #lvlPlaatje{filter:none}   /* (v0.46) verder weg dan 3 levels: een mistwolk in plaats van het plaatje */
   #lvlNr{font-size:17px;margin-top:10px;color:#8a5a2a} #lvlNaam{font-size:26px;font-weight:700;line-height:1.15;margin:2px 0 5px} #lvlMaker{font-size:17px;font-style:italic;color:#8a5a2a;margin:-2px 0 4px} #lvlMaker:empty{display:none}
   #lvlStand{font-size:17px;color:#8a5a2a;min-height:22px}
-  #lvlSpeel{margin-top:10px;font:700 22px "Trebuchet MS",system-ui,sans-serif;color:#fff;background:#2aa36b;border:0;border-radius:22px;padding:10px 34px;cursor:pointer;box-shadow:0 4px 0 #1d7a50}
+  #lvlSpeel{margin-top:10px;font:700 22px "Atkinson Hyperlegible",sans-serif;color:#fff;background:#2aa36b;border:0;border-radius:22px;padding:10px 34px;cursor:pointer;box-shadow:0 4px 0 #1d7a50}
   #lvlKaart.toekomst #lvlSpeel{display:none}
-  #lvlJoker{display:none;margin:10px 0 0 6px;font:700 22px "Trebuchet MS",system-ui,sans-serif;color:#fff;background:#1f9e9a;border:0;border-radius:22px;padding:10px 20px;cursor:pointer;box-shadow:0 4px 0 #167a77}
+  #lvlJoker{display:none;margin:10px 0 0 6px;font:700 22px "Atkinson Hyperlegible",sans-serif;color:#fff;background:#1f9e9a;border:0;border-radius:22px;padding:10px 20px;cursor:pointer;box-shadow:0 4px 0 #167a77}
   #lvlZeker{display:none;margin-top:10px;font-size:18px;font-weight:700}
-  #lvlZeker button{margin:10px 4px 0;font:700 19px "Trebuchet MS",system-ui,sans-serif;border:0;border-radius:19px;padding:9px 20px;cursor:pointer}
+  #lvlZeker button{margin:10px 4px 0;font:700 19px "Atkinson Hyperlegible",sans-serif;border:0;border-radius:19px;padding:9px 20px;cursor:pointer}
   #zekerJa{color:#fff;background:#1f9e9a;box-shadow:0 3px 0 #167a77} #zekerNee{color:#7a3d12;background:#ead6a8;box-shadow:0 3px 0 #c9ad72}
   #lvlKaart.vraag #lvlZeker{display:block} #lvlKaart.vraag #lvlKnoppen{display:none}
   /* (v0.58) met de Loep aan: het levelkaartje ongeveer twee keer zo groot */
@@ -73,7 +73,7 @@
   body.loepUI #lvlStand{font-size:clamp(20px,2vw,30px);min-height:30px}
   body.loepUI #lvlSpeel,body.loepUI #lvlJoker{font-size:clamp(26px,2.6vw,40px);padding:14px 46px;border-radius:28px;margin-top:14px}
   body.loepUI #lvlZeker{font-size:clamp(20px,2vw,30px)} body.loepUI #lvlZeker button{font-size:clamp(22px,2.1vw,32px);padding:12px 28px}
-  #lvlDicht{display:none;position:absolute;top:-22px;right:-22px;width:56px;height:56px;border-radius:50%;border:4px solid #1f9e9a;background:#fff8e6;color:#c0392b;font:700 30px/1 "Trebuchet MS",system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.4);padding:0}
+  #lvlDicht{display:none;position:absolute;top:-22px;right:-22px;width:56px;height:56px;border-radius:50%;border:4px solid #1f9e9a;background:#fff8e6;color:#c0392b;font:700 30px/1 "Atkinson Hyperlegible",sans-serif;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.4);padding:0}
   body.loepUI #lvlDicht{display:block}
   #lvlTouw{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5;display:none;overflow:visible}
   #lvlTouw path.onder{fill:none;stroke:rgba(60,30,10,.45);stroke-width:9;stroke-linecap:round;stroke-dasharray:1 16}
@@ -92,38 +92,38 @@
   #plekTerug:active{transform:scale(.97)}
   #naamVraag{position:fixed;left:50%;top:42%;width:min(420px,88vw);transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
     background:linear-gradient(#fff8e6,#f3e2b8);border:5px solid #1f9e9a;border-radius:22px;padding:18px 20px 16px;text-align:center;
-    box-shadow:0 14px 34px rgba(0,0,0,.55);font-family:"Trebuchet MS",system-ui,sans-serif;color:#7a3d12;z-index:7}
+    box-shadow:0 14px 34px rgba(0,0,0,.55);font-family:"Atkinson Hyperlegible",sans-serif;color:#7a3d12;z-index:7}
   #naamVraag.zichtbaar{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
   #naamTitel{font-size:22px;font-weight:700;margin-bottom:12px}
-  #naamInvoer{width:100%;box-sizing:border-box;font:700 26px "Trebuchet MS",system-ui,sans-serif;color:#5a2e10;text-align:center;background:#fffdf5;
+  #naamInvoer{width:100%;box-sizing:border-box;font:700 26px "Atkinson Hyperlegible",sans-serif;color:#5a2e10;text-align:center;background:#fffdf5;
     border:3px dashed #e0a040;border-radius:14px;padding:8px 10px;outline:none}
   #naamInvoer:focus{border-color:#1f9e9a}
-  #naamVraag button{margin:14px 6px 0;font:700 18px "Trebuchet MS",system-ui,sans-serif;border:0;border-radius:18px;padding:9px 22px;cursor:pointer}
+  #naamVraag button{margin:14px 6px 0;font:700 18px "Atkinson Hyperlegible",sans-serif;border:0;border-radius:18px;padding:9px 22px;cursor:pointer}
   #naamOk{color:#fff;background:#2aa36b;box-shadow:0 4px 0 #1d7a50} #naamNee{color:#7a3d12;background:#ead6a8;box-shadow:0 4px 0 #c9ad72}
   #naamVraag.schud{animation:schud .3s}
   /* (v0.50) Stuur je level in: zelfde stijl als de naamvraag */
   #stuurVraag{position:fixed;left:50%;top:46%;width:min(460px,90vw);transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
     background:linear-gradient(#fff8e6,#f3e2b8);border:5px solid #1f9e9a;border-radius:22px;padding:18px 20px 16px;text-align:center;
-    box-shadow:0 14px 34px rgba(0,0,0,.55);font-family:"Trebuchet MS",system-ui,sans-serif;color:#7a3d12;z-index:7}
+    box-shadow:0 14px 34px rgba(0,0,0,.55);font-family:"Atkinson Hyperlegible",sans-serif;color:#7a3d12;z-index:7}
   #stuurVraag.zichtbaar{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
   #stuurTitel{font-size:22px;font-weight:700;margin-bottom:6px}
   #stuurTekst{font-size:15px;line-height:1.35;margin-bottom:12px}
-  #stuurNaam{width:100%;box-sizing:border-box;font:700 22px "Trebuchet MS",system-ui,sans-serif;color:#5a2e10;text-align:center;background:#fffdf5;
+  #stuurNaam{width:100%;box-sizing:border-box;font:700 22px "Atkinson Hyperlegible",sans-serif;color:#5a2e10;text-align:center;background:#fffdf5;
     border:3px dashed #e0a040;border-radius:14px;padding:7px 10px;outline:none}
   #stuurNaam:focus{border-color:#1f9e9a}
   #stuurUitleg{font-size:13px;margin:4px 0 10px;opacity:.85}
   #stuurMag{display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:15px;line-height:1.3;cursor:pointer;background:#fffdf5;border-radius:12px;padding:9px 11px}
   #stuurMag input{width:22px;height:22px;flex:none;margin:0;accent-color:#2aa36b;cursor:pointer}
-  #stuurVraag button{margin:14px 6px 0;font:700 18px "Trebuchet MS",system-ui,sans-serif;border:0;border-radius:18px;padding:9px 22px;cursor:pointer}
+  #stuurVraag button{margin:14px 6px 0;font:700 18px "Atkinson Hyperlegible",sans-serif;border:0;border-radius:18px;padding:9px 22px;cursor:pointer}
   #stuurOk{color:#fff;background:#2aa36b;box-shadow:0 4px 0 #1d7a50} #stuurOk:disabled{opacity:.4;cursor:default}
   #stuurNee{color:#7a3d12;background:#ead6a8;box-shadow:0 4px 0 #c9ad72}
   #stuurMelding{display:none;margin-top:12px;font-size:16px;font-weight:700;color:#1d7a50}
   #wisVraag{position:fixed;left:50%;top:42%;width:min(480px,90vw);transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
     background:linear-gradient(#fff8e6,#f3e2b8);border:5px solid #e0587a;border-radius:22px;padding:18px 20px 16px;text-align:center;
-    box-shadow:0 14px 34px rgba(0,0,0,.55);font-family:"Trebuchet MS",system-ui,sans-serif;color:#7a3d12;z-index:7}
+    box-shadow:0 14px 34px rgba(0,0,0,.55);font-family:"Atkinson Hyperlegible",sans-serif;color:#7a3d12;z-index:7}
   #wisVraag.zichtbaar{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
   #wisTitel{font-size:23px;font-weight:700;margin-bottom:8px} #wisTekst{font-size:17px;color:#8a5a2a}
-  #wisVraag button{margin:16px 6px 0;font:700 17px "Trebuchet MS",system-ui,sans-serif;border:0;border-radius:18px;padding:10px 20px;cursor:pointer;vertical-align:middle}
+  #wisVraag button{margin:16px 6px 0;font:700 17px "Atkinson Hyperlegible",sans-serif;border:0;border-radius:18px;padding:10px 20px;cursor:pointer;vertical-align:middle}
   #wisNee{color:#fff;background:#2aa36b;box-shadow:0 4px 0 #1d7a50}
   #wisHoud{position:relative;overflow:hidden;color:#fff;background:#d9506f;box-shadow:0 4px 0 #a8364f;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #wisHoud::before{content:'';position:absolute;left:0;top:0;bottom:0;width:calc(var(--p,0)*100%);background:rgba(255,255,255,.38)}
@@ -136,17 +136,18 @@
   #volume::-webkit-slider-thumb,#volumeAG::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff6de;border:3px solid #7a3d12;cursor:pointer}
   #volume::-moz-range-thumb,#volumeAG::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff6de;border:3px solid #7a3d12;cursor:pointer}
   #speel{position:fixed;left:50%;transform:translate(-50%,0) scale(.9);opacity:0;pointer-events:none;
-    font:700 22px/1 "Trebuchet MS",system-ui,sans-serif;color:#7a3d12;letter-spacing:.5px;
+    font:700 22px/1 "Atkinson Hyperlegible",sans-serif;color:#7a3d12;letter-spacing:.5px;
     padding:16px 34px 16px 30px;border-radius:40px;border:4px solid #1f9e9a;cursor:pointer;
     background:linear-gradient(#fff6de,#f6e2b5);box-shadow:0 6px 0 #167a77,0 10px 18px rgba(0,0,0,.35);
     transition:opacity .4s,transform .4s}
   #speel.zichtbaar{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
   #speel:hover{transform:translate(-50%,0) scale(1.05)}
   #speel:active{transform:translate(-50%,3px) scale(1);box-shadow:0 3px 0 #167a77,0 6px 12px rgba(0,0,0,.35)}
-  #opnieuw{position:fixed;right:12px;top:10px;font:600 13px system-ui,sans-serif;color:#fff;opacity:.75;
+  #opnieuw{position:fixed;right:12px;top:10px;font:600 13px "Atkinson Hyperlegible",sans-serif;color:#fff;opacity:.75;
     background:rgba(20,30,40,.55);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:6px 12px;cursor:pointer}
   #opnieuw:hover{opacity:1}
-  @font-face{font-family:'Sniglet';font-weight:800;src:url(plaatjes/sniglet.woff2) format('woff2');}   /* (v1.1) letters op de knoppen */
+  @font-face{font-family:'Sniglet';font-weight:800;src:url(plaatjes/sniglet.woff2) format('woff2');}
+  @font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(plaatjes/atkinson-400.woff2) format('woff2');}@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(plaatjes/atkinson-700.woff2) format('woff2');}   /* (lettertype-ombouw) leesletter voor slechtziende spelers, gratis (SIL Open Font License, zie licenties/) */   /* (v1.1) letters op de knoppen */
   #boekTerug canvas,#plekTerug canvas{display:block;width:100%;height:auto;pointer-events:none}
   /* (v1.3) taalkeuze: Arjens wereldbol met vlaggetjes rechtsboven; tik = de vier talen klappen onder elkaar uit */
   #taalKeuze{position:fixed;right:12px;top:10px;z-index:8;display:flex;flex-direction:column;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .5s}
@@ -159,7 +160,7 @@
     transition:opacity .2s ease,transform .25s cubic-bezier(.3,1.6,.5,1)}
   #taalKeuze.open .taalRij{opacity:1;transform:none;pointer-events:auto}
   .taalRij img{width:clamp(40px,3.6vw,58px);height:auto;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
-  .taalRij span{min-width:clamp(120px,11vw,170px);text-align:left;font:800 clamp(17px,1.6vw,24px) Sniglet,"Trebuchet MS",system-ui,sans-serif;color:#5c2a12;
+  .taalRij span{min-width:clamp(120px,11vw,170px);text-align:left;font:800 clamp(17px,1.6vw,24px) Sniglet,"Atkinson Hyperlegible",sans-serif;color:#5c2a12;
     background:linear-gradient(#fff6de,#f3dfb0);border:4px solid #1f9e9a;border-radius:18px;padding:7px 16px;box-shadow:0 0 0 2px #f6e2b5 inset,0 4px 0 #167a77,0 8px 14px rgba(0,0,0,.35);
     outline:2px dashed rgba(224,148,42,.75);outline-offset:-8px}
   .taalRij:hover span,.taalRij:focus-visible span{background:linear-gradient(#fffaea,#f8e6be)}
@@ -169,13 +170,19 @@
   #intro.zichtbaar{display:block}
   #intro.aan{opacity:1}
   #introFilm{width:100%;height:100%;object-fit:contain;display:block}
-  #introOver{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));font:800 clamp(15px,1.4vw,21px) Sniglet,"Trebuchet MS",system-ui,sans-serif;color:#5c2a12;
+  #introOver{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));font:800 clamp(15px,1.4vw,21px) Sniglet,"Atkinson Hyperlegible",sans-serif;color:#5c2a12;
     background:linear-gradient(#fff6de,#f3dfb0);border:3px solid #7a3d12;border-radius:16px;padding:7px 16px;cursor:pointer;opacity:.85;box-shadow:0 4px 10px rgba(0,0,0,.4)}
   #introOver:hover,#introOver:focus-visible{opacity:1}
   #introSpeel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(90px,11vw,150px);height:clamp(90px,11vw,150px);border-radius:50%;display:none;
-    background:linear-gradient(#fff6de,#f3dfb0);border:5px solid #7a3d12;color:#7a3d12;font:900 clamp(40px,5vw,70px)/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.5);padding-left:.12em}
+    background:linear-gradient(#fff6de,#f3dfb0);border:5px solid #7a3d12;color:#7a3d12;font:900 clamp(40px,5vw,70px)/1 "Atkinson Hyperlegible",sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.5);padding-left:.12em}
   #intro.wacht #introSpeel{display:block}
-  #versie{position:fixed;left:10px;bottom:8px;font:12px system-ui,sans-serif;color:#fff;opacity:.6;text-shadow:0 1px 2px #000}
+  /* (v1.17) Afsluiten: alleen in de Steam-versie (of om te testen met ?steam achter het adres), rechtsonder op het beginscherm */
+  #afsluiten{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:8;display:none;opacity:0;pointer-events:none;transition:opacity .5s;
+    font:800 clamp(16px,1.5vw,22px) Sniglet,"Atkinson Hyperlegible",sans-serif;color:#5c2a12;background:linear-gradient(#fff6de,#f3dfb0);border:3px solid #7a3d12;border-radius:16px;
+    padding:7px 18px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+  #afsluiten.steam{display:block} #afsluiten.zichtbaar{opacity:.9;pointer-events:auto}
+  #afsluiten:hover,#afsluiten:focus-visible{opacity:1;transform:scale(1.05)}
+  #versie{position:fixed;left:10px;bottom:8px;font:12px "Atkinson Hyperlegible",sans-serif;color:#fff;opacity:.6;text-shadow:0 1px 2px #000}
 </style>
 </head>
 <body>
@@ -183,6 +190,7 @@
 <div id="kaart"><div id="kaartTekst"></div><button id="terug" data-t>← terug naar Oelieboelieland</button></div>
 <div id="geluidMelding" role="dialog" aria-live="polite"><div class="kop" id="meldingKop" data-t>🔔 Geluidjes</div><p id="meldingTekst" data-t>Als je wilt is er deels geluid in het spel, dit onderdeel is dus nog in aanbouw.</p><button id="geluidOke" data-t>Oké</button></div>
 <div id="toeg"><div class="kop" data-t>🔍 Toegankelijkheid</div>
+  <label class="rij" id="rijVolledig"><span><b data-t>Volledig scherm</b><small data-t>het spel vult het hele scherm; met Esc of met dit schuifje ga je terug</small></span><input type="checkbox" id="optVolledig"><i></i></label>
   <label class="rij"><span><b data-t>Hoog contrast</b><small data-t>rustige achtergrond, de oelieboelies en gevaren duidelijk omlijnd</small></span><input type="checkbox" id="optContrast"><i></i></label>
   <label class="rij"><span><b data-t>Grotere knoppen</b><small data-t>maak de knoppen groter door met het muiswieltje te draaien</small></span><input type="checkbox" id="optKnoppen"><i></i></label>
   <label class="rij"><span><b data-t>Groter speelveld</b><small data-t>het speelveld begint ingezoomd; met het muiswieltje of door te knijpen zoom je verder in of weer uit</small></span><input type="checkbox" id="optVeld"><i></i></label>
@@ -211,11 +219,12 @@
 <div id="taalKeuze"><button id="taalKnop" title="Taal" aria-label="Taal" data-t-title data-t-aria aria-expanded="false"><img alt="" src="plaatjes/opening/talen.webp"></button><div id="taalLijst" role="menu"></div></div>
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af" data-t-title data-t>↻ nog een keer</button>
 <div id="intro"><video id="introFilm" playsinline preload="none"></video><button id="introSpeel" aria-label="Afspelen" data-t-aria>▶</button><button id="introOver" data-t>Overslaan</button></div>
-<div id="versie">openingsscherm v1.16</div>
+<button id="afsluiten" data-t>✕ Afsluiten</button>
+<div id="versie">openingsscherm v1.18</div>
 <script src="talen.js"></script>
 <script>
 // =====================================================================
-// OELIEBOELIE – OPENINGSSCHERM v1.16 (v1.16: uitgespeeld? tik op 'Eeuwige roem!' = eindfilmpje opnieuw; v1.15: eindfilmpje filmpjes/einde.mp4 na level 100; afspeelknop als de browser niet vanzelf wil afspelen; v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
+// OELIEBOELIE – OPENINGSSCHERM v1.18 (v1.18: leesletter Atkinson Hyperlegible in plaats van Trebuchet/systeemletters; v1.17: 'Volledig scherm' in Toegankelijkheid; knop Afsluiten in de Steam-versie; v1.16: uitgespeeld? tik op 'Eeuwige roem!' = eindfilmpje opnieuw; v1.15: eindfilmpje filmpjes/einde.mp4 na level 100; afspeelknop als de browser niet vanzelf wil afspelen; v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
 // (eerder: v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
 // Stap 1: blauwdruk-wereld → inkleuren → logo met grote O → blauwdrukje schommelt in de O,
 // laat los, ploft op de onderrand, wordt Balloony (zonder ballon) en blijft zitten.
@@ -1132,7 +1141,7 @@ function wegwijzer(t){
 function tekenViltTekst(tekst, bw, bh, aan){
   ctx.fillStyle = aan ? '#5a2a08' : '#7a3d12'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   let regels = [tekst], fs = Math.min(bh*0.62, 34);
-  const pas = r => { ctx.font = `700 ${fs}px "Trebuchet MS", system-ui, sans-serif`; return r.every(x => ctx.measureText(x).width <= bw); };
+  const pas = r => { ctx.font = `700 ${fs}px "Atkinson Hyperlegible", sans-serif`; return r.every(x => ctx.measureText(x).width <= bw); };
   while(!pas(regels) && fs > 15) fs -= 1;
   if(!pas(regels)){ const w = tekst.split(' '), h = Math.ceil(w.length/2); regels = [w.slice(0,h).join(' '), w.slice(h).join(' ')];
     fs = Math.min(bh*0.4, 26); while(!pas(regels) && fs > 10) fs -= 1; }
@@ -1164,7 +1173,7 @@ const TEKSTKNOP = {   // vak = waar de tekst stond in het plaatje (pixels van he
   okBuiten:  { tekst: 'Buiten',             vak: [270, 36, 592, 116] },
 };
 let letterKlaar = false;   // is de letter Sniglet al binnen? Tot die tijd een gewone letter, daarna opnieuw klaarzetten
-if(document.fonts && document.fonts.load) document.fonts.load('800 40px Sniglet').then(() => { letterKlaar = true; taalOpnieuw(); }).catch(() => {});
+if(document.fonts && document.fonts.load) Promise.all(['800 40px Sniglet', "700 20px 'Atkinson Hyperlegible'", "400 20px 'Atkinson Hyperlegible'"].map(f => document.fonts.load(f))).then(() => { letterKlaar = true; taalOpnieuw(); }).catch(() => {});
 // knopLetter() en viltLetters() staan in talen.js (ook gebruikt door het spel)
 const tekstKnopCache = {};
 // TB('hkSpeel'): de knop met de tekst in de gekozen taal (een canvas dat zich gedraagt als een plaatje)
@@ -1224,7 +1233,8 @@ window.addEventListener('keydown', e => { if(e.key === 'Escape') taalDicht(); })
 let taalWasZichtbaar = false;
 function taalZicht(t){
   const zien = t > T_WW + 1.2 && !menuKeuze;
-  if(zien !== taalWasZichtbaar){ taalWasZichtbaar = zien; document.getElementById('taalKeuze').classList.toggle('zichtbaar', zien); if(!zien) taalDicht(); }
+  if(zien !== taalWasZichtbaar){ taalWasZichtbaar = zien; document.getElementById('taalKeuze').classList.toggle('zichtbaar', zien); if(!zien) taalDicht();
+    const a = document.getElementById('afsluiten'); if(a) a.classList.toggle('zichtbaar', zien); }   // (v1.17) Afsluiten: ook alleen op het beginscherm
 }
 // de plek waar je naar wijst, licht op
 function menuGlans(t){
@@ -1496,6 +1506,9 @@ doek.addEventListener('click', e => {
 document.getElementById('terug').onclick = () => { document.getElementById('kaart').classList.remove('zichtbaar'); menuUit = (performance.now() - start)/1000; };
 
 // =====================================================================
+// (v1.17) STEAM-VERSIE: straks zit het spel in een 'verpakking' (Electron). Die zet window.oelieboelieDesktop klaar.
+// Om in de browser te kunnen kijken: zet ?steam achter het adres (index.html?steam), dan doet het scherm alsof.
+const STEAM = !!window.oelieboelieDesktop || /Electron/i.test(navigator.userAgent) || /[?&]steam\b/.test(location.search);
 // (v0.19) OPTIES: BINNEN IN DE MOLEN
 // Na het inzoomen op de molen vloeit het beeld over in de molenkamer (Images\Openingsscherm\molenkamer.png,
 // even groot als het podium). Vier dingen om aan te raken, elk met een vilten naambordje:
@@ -1505,7 +1518,7 @@ document.getElementById('terug').onclick = () => { document.getElementById('kaar
 // =====================================================================
 // (v0.59) De geluidjes staan standaard uit (er komen nu echte geluiden in het spel). Wie ze al eens aan had,
 // begint één keer opnieuw met uit (geluidV: 2). Zet de speler ze aan, dan verschijnt een melding.
-const OPTIES = (() => { const st = { muziek: true, volume: 60, effecten: 60, geluid: true, geluidV: 3, achtergrond: 60, achtergrondAan: true, loep: false, contrast: false, knoppen: 1, groteKnoppen: false, veld: false, landkaart: false, aanwijs: false };
+const OPTIES = (() => { const st = { muziek: true, volume: 60, effecten: 60, geluid: true, geluidV: 3, achtergrond: 60, achtergrondAan: true, loep: false, contrast: false, knoppen: 1, groteKnoppen: false, veld: false, landkaart: false, aanwijs: false, volledig: STEAM };   // (v1.17) volledig scherm: in de Steam-versie standaard aan
   try { const oud = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}');
     if(oud.geluidV !== 3){ oud.geluid = true; oud.geluidV = 3; }   // (v0.85) geluid staat voortaan standaard aan (één keer voor iedereen aangezet)
     // (v0.80) de Loep is opgesplitst: wie hem aan had, krijgt Groter speelveld en Grotere landkaart
@@ -1565,6 +1578,7 @@ function kamerKlik(id, t){
   if(id === 'toeg'){ document.getElementById('optLandkaart').checked = OPTIES.landkaart; document.getElementById('optContrast').checked = OPTIES.contrast;
     document.getElementById('optVeld').checked = OPTIES.veld; document.getElementById('optAanwijs').checked = OPTIES.aanwijs;
     document.getElementById('optKnoppen').checked = OPTIES.groteKnoppen;
+    document.getElementById('optVolledig').checked = schermVol();   // (v1.17)
     document.getElementById('toeg').classList.add('zichtbaar'); }
   if(id === 'deur'){ kamerUit = t; kamerWijs = null; doek.style.cursor = 'default'; deurGeluid('molen'); }   // (v0.93) deurgeluid
   bewaarOpties();
@@ -1578,6 +1592,32 @@ document.getElementById('optAanwijs').onchange = e => { OPTIES.aanwijs = e.targe
 // (v0.78) Grotere knoppen: in het spel maak je de knoppen groter (of kleiner) door met het muiswieltje boven de
 // knoppenbalk te draaien. De gekozen maat bewaart het spel zelf in OPTIES.knoppen.
 document.getElementById('optKnoppen').onchange = e => { OPTIES.groteKnoppen = e.target.checked; bewaarOpties(); };
+// (v1.17) VOLLEDIG SCHERM. Een webpagina mag pas schermvullend worden na een klik of tik van de speler, en bij het
+// wisselen van pagina (naar een level en terug) zet de browser het weer uit. Daarom: staat de optie aan, dan wordt
+// het scherm bij de eerste klik of tik op elke pagina opnieuw schermvullend. Ga je er zelf uit (Esc, F11 of het
+// schuifje), dan zet het spel de optie uit, zodat hij niet steeds terugkomt. Kan het apparaat het niet (iPhone),
+// dan verdwijnt de regel uit het kader.
+function schermVol(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function schermKan(){ return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled || window.oelieboelieDesktop); }
+function schermAan(){ const d = document.documentElement;
+  try { const r = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen && d.webkitRequestFullscreen(); if(r && r.catch) r.catch(() => {}); } catch(e){} }
+function schermUit(){ try { const r = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen && document.webkitExitFullscreen(); if(r && r.catch) r.catch(() => {}); } catch(e){} }
+if(!schermKan()) document.getElementById('rijVolledig').style.display = 'none';
+document.getElementById('optVolledig').onchange = e => { OPTIES.volledig = e.target.checked; bewaarOpties(); if(OPTIES.volledig) schermAan(); else schermUit(); };
+let schermWasVol = false, schermWeg = false;   // schermWeg: we gaan naar een andere pagina, dan zet de browser het zelf uit
+['beforeunload', 'pagehide'].forEach(s => window.addEventListener(s, () => { schermWeg = true; }));
+function schermWissel(){ const vol = schermVol();
+  if(schermWasVol && !vol && OPTIES.volledig && !schermWeg){ OPTIES.volledig = false; bewaarOpties(); }   // zelf eruit gegaan: optie uit
+  schermWasVol = vol; document.getElementById('optVolledig').checked = vol; }
+document.addEventListener('fullscreenchange', schermWissel); document.addEventListener('webkitfullscreenchange', schermWissel);
+function schermEersteTik(e){ if(e.type === 'keydown' && e.key === 'Escape') return;
+  if(OPTIES.volledig && !schermVol() && window === window.top && schermKan()) schermAan(); }
+['click', 'pointerup', 'keydown'].forEach(s => window.addEventListener(s, schermEersteTik, true));
+// (v1.17) AFSLUITEN: alleen in de Steam-versie. In de browser mag een pagina zijn eigen tabblad niet sluiten.
+{ const k = document.getElementById('afsluiten');
+  if(STEAM) k.classList.add('steam');
+  k.onclick = e => { e.stopPropagation(); try { houtKlik(); } catch(_){}
+    setTimeout(() => { try { if(window.oelieboelieDesktop && window.oelieboelieDesktop.afsluiten) window.oelieboelieDesktop.afsluiten(); else window.close(); } catch(_){} }, 150); }; }
 window.addEventListener('keydown', e => { if(e.key === 'Escape') toegDicht(); });
 const vol = document.getElementById('volume');
 vol.style.opacity = '0';   // (v0.35) onzichtbaar: het vilten balkje wordt getekend
@@ -1623,7 +1663,7 @@ volAG.value = OPTIES.achtergrond; volAG.style.setProperty('--v', OPTIES.achtergr
 volAG.oninput = () => { OPTIES.achtergrond = +volAG.value; volAG.style.setProperty('--v', volAG.value + '%'); bewaarOpties(); };
 function viltBordje(x, y, tekst, aan, oplicht){
   ctx.save(); if(hc()){ ctx.translate(x, y); ctx.scale(1.25, 1.25); ctx.translate(-x, -y); }   // (v0.34) hoog contrast: bordjes groter
-  ctx.font = '700 26px "Trebuchet MS", system-ui, sans-serif';
+  ctx.font = '700 26px "Atkinson Hyperlegible", sans-serif';
   const tw = ctx.measureText(tekst).width, w = tw + (aan === undefined ? 44 : 84), h = 46, x0 = x - w/2, y0 = y - h/2;
   ctx.shadowColor = oplicht ? 'rgba(255,215,120,0.95)' : 'rgba(0,0,0,0.35)'; ctx.shadowBlur = oplicht ? 22 : 8; ctx.shadowOffsetY = oplicht ? 0 : 3;
   ctx.fillStyle = '#1f9e9a'; ctx.beginPath(); ctx.roundRect(x0 - 4, y0 - 4, w + 8, h + 8, 16); ctx.fill();
@@ -1862,7 +1902,7 @@ function tekenStempel(x, y){
   ctx.strokeStyle = ctx.fillStyle = '#c8372d'; ctx.lineJoin = 'round';
   ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-60, -17, 120, 34, 7); ctx.stroke();
   ctx.lineWidth = 1.2; ctx.beginPath(); ctx.roundRect(-55, -12, 110, 24, 4); ctx.stroke();
-  ctx.font = '800 16px "Trebuchet MS", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '800 16px "Atkinson Hyperlegible", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(T('INGESTUURD'), 0, 1); ctx.restore();
 }
 function tekenMijn(t, al){
@@ -1876,8 +1916,8 @@ function tekenMijn(t, al){
     ctx.drawImage(sc, -sw/2, -VEL_H/2 + (VEL_H - sh)/2, sw, sh);
     ctx.fillStyle = '#d8473f'; ctx.beginPath(); ctx.arc(0, -VEL_H/2 - 4, 6, 0, Math.PI*2); ctx.fill();   // punaise
     ctx.fillStyle = '#5a3a1a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    let fs = 22; ctx.font = `700 ${fs}px "Trebuchet MS", system-ui, sans-serif`;
-    while(ctx.measureText(l.naam || '').width > VEL_B && fs > 12){ fs--; ctx.font = `700 ${fs}px "Trebuchet MS", system-ui, sans-serif`; }
+    let fs = 22; ctx.font = `700 ${fs}px "Atkinson Hyperlegible", sans-serif`;
+    while(ctx.measureText(l.naam || '').width > VEL_B && fs > 12){ fs--; ctx.font = `700 ${fs}px "Atkinson Hyperlegible", sans-serif`; }
     ctx.fillText(l.naam || T('Level {nr}', { nr: l.nummer }), 0, VEL_H/2 + 22);
     if(isIngestuurd(l)) tekenStempel(VEL_B/2 - 52, -VEL_H/2 + 26);   // (v0.56)
     ctx.restore();
@@ -1961,8 +2001,8 @@ function huis(t){
   if(pd < 3){ const al = Math.min(1, pd*5, (3 - pd)*2); ctx.save(); ctx.globalAlpha = a*al; ctx.translate(178, 245); ctx.rotate(-0.04);
     ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; ctx.fillStyle = '#fff6d8'; ctx.fillRect(-100, -62, 200, 124); ctx.shadowColor = 'transparent';
     ctx.fillStyle = '#e0587a'; ctx.beginPath(); ctx.arc(0, -52, 7, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#7a3d12'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 20px "Trebuchet MS", system-ui, sans-serif';
-    ctx.fillText(T('Binnenkort:'), 0, -18); ctx.font = '600 17px "Trebuchet MS", system-ui, sans-serif'; ctx.fillText(T('levels die anderen'), 0, 10); ctx.fillText(T('gemaakt hebben!'), 0, 32); ctx.restore(); }
+    ctx.fillStyle = '#7a3d12'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 20px "Atkinson Hyperlegible", sans-serif';
+    ctx.fillText(T('Binnenkort:'), 0, -18); ctx.font = '600 17px "Atkinson Hyperlegible", sans-serif'; ctx.fillText(T('levels die anderen'), 0, 10); ctx.fillText(T('gemaakt hebben!'), 0, 32); ctx.restore(); }
   // naar de editor: de blauwdruk vult het beeld
   if(naarEditor !== null){ const p = glad((t - naarEditor)/0.85); ctx.fillStyle = `rgba(70,130,220,${p})`;
     ctx.fillRect(-ox/schaal - 2, -oy/schaal - 2, innerWidth/schaal + 4, innerHeight/schaal + 4); }
@@ -2453,7 +2493,7 @@ function tekenGum(t){
     const g = ctx.createRadialGradient(gumPos[0], gumPos[1], 10, gumPos[0], gumPos[1], 90); g.addColorStop(0, 'rgba(255,130,170,0.35)'); g.addColorStop(1, 'rgba(255,130,170,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gumPos[0], gumPos[1], 90, 0, Math.PI*2); ctx.fill(); ctx.restore(); }
   if(gumActief !== null){   // vraagje onder de zwevende gum
-    ctx.save(); ctx.font = '700 24px "Trebuchet MS", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.save(); ctx.font = '700 24px "Atkinson Hyperlegible", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const tk = T('Welk boek wil je leeg maken?'), tw = ctx.measureText(tk).width;
     ctx.fillStyle = 'rgba(255,248,230,0.92)'; ctx.beginPath(); ctx.roundRect(860 - tw/2 - 16, 270, tw + 32, 40, 14); ctx.fill();
     ctx.fillStyle = '#7a3d12'; ctx.fillText(tk, 860, 291); ctx.restore(); }
@@ -2486,10 +2526,10 @@ function tekenNaam(i, x, y, s){
   const b = PB[i], [lx, ly] = LAPJES[i], cx = x + (lx - b.x)*s, cy = y + (ly - b.y)*s, naam = BOEKEN[i].naam;
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if(naam && wisAnim && wisAnim.i === i){ const t = (performance.now() - start)/1000; ctx.globalAlpha *= 1 - klem((t - wisAnim.t - 0.3)/1.1, 0, 1); }
-  if(naam){ let f = 34; ctx.font = `700 ${f}px "Trebuchet MS", system-ui, sans-serif`;
-    while(ctx.measureText(naam).width > 170 && f > 16){ f -= 1; ctx.font = `700 ${f}px "Trebuchet MS", system-ui, sans-serif`; }
-    ctx.font = `700 ${f*s}px "Trebuchet MS", system-ui, sans-serif`; ctx.fillStyle = '#5a2e10'; ctx.fillText(naam, cx, cy + 2*s); }
-  else { ctx.font = `700 ${26*s}px "Trebuchet MS", system-ui, sans-serif`; ctx.fillStyle = 'rgba(90,46,16,0.42)'; ctx.fillText(T('+ nieuw'), cx, cy + 2*s); }
+  if(naam){ let f = 34; ctx.font = `700 ${f}px "Atkinson Hyperlegible", sans-serif`;
+    while(ctx.measureText(naam).width > 170 && f > 16){ f -= 1; ctx.font = `700 ${f}px "Atkinson Hyperlegible", sans-serif`; }
+    ctx.font = `700 ${f*s}px "Atkinson Hyperlegible", sans-serif`; ctx.fillStyle = '#5a2e10'; ctx.fillText(naam, cx, cy + 2*s); }
+  else { ctx.font = `700 ${26*s}px "Atkinson Hyperlegible", sans-serif`; ctx.fillStyle = 'rgba(90,46,16,0.42)'; ctx.fillText(T('+ nieuw'), cx, cy + 2*s); }
   ctx.restore();
 }
 
@@ -2612,10 +2652,10 @@ function tekenBord(n, soort, t, wijs){
   ctx.translate(v.r*(x0 + x1)/2, -v.h/2 + (y0 + y1)/2);
   const tekst = T(soort === 'verder' ? v.b.naam : v.b.tekst), sub = T(soort === 'verder' ? v.b.sub : '');
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = wijs ? '#5a2a08' : '#7a3d12';
-  let fs = Math.min(bh*(sub ? 0.5 : 0.62), 30*(v.b.maat || 1)); const pas = () => { ctx.font = `700 ${fs}px "Trebuchet MS", system-ui, sans-serif`; return ctx.measureText(tekst).width <= bw; };
+  let fs = Math.min(bh*(sub ? 0.5 : 0.62), 30*(v.b.maat || 1)); const pas = () => { ctx.font = `700 ${fs}px "Atkinson Hyperlegible", sans-serif`; return ctx.measureText(tekst).width <= bw; };
   while(!pas() && fs > 9) fs -= 0.5;
-  if(sub){ ctx.fillText(tekst, 0, -bh*0.16); let f2 = fs*0.62; ctx.font = `700 ${f2}px "Trebuchet MS", system-ui, sans-serif`;
-    while(ctx.measureText(sub).width > bw && f2 > 7) { f2 -= 0.5; ctx.font = `700 ${f2}px "Trebuchet MS", system-ui, sans-serif`; }
+  if(sub){ ctx.fillText(tekst, 0, -bh*0.16); let f2 = fs*0.62; ctx.font = `700 ${f2}px "Atkinson Hyperlegible", sans-serif`;
+    while(ctx.measureText(sub).width > bw && f2 > 7) { f2 -= 0.5; ctx.font = `700 ${f2}px "Atkinson Hyperlegible", sans-serif`; }
     ctx.fillStyle = wijs ? '#6b3a16' : '#8a5428'; ctx.fillText(sub, 0, bh*0.27); }
   else ctx.fillText(tekst, 0, 1);
   ctx.restore();
@@ -2760,7 +2800,7 @@ function vlagOnder(px, py){
   for(const f of V.vlaggen) if(Math.hypot(mx - f.cx, my - f.cy) < f.r) return { soort: 'vlag', i: f.i };   // (v0.97) binnen de bel
   return null;
 }
-function lettertje(f){ return `700 ${f}px "Trebuchet MS", system-ui, sans-serif`; }
+function lettertje(f){ return `700 ${f}px "Atkinson Hyperlegible", sans-serif`; }
 function tekenVlaggen(n, t){
   const V = vlagVorm(n);   // (v0.97) geen paal meer: alleen de zeepbellen
   for(const f of V.vlaggen) tekenVlag(f, t, n);
@@ -3292,7 +3332,7 @@ function tekenBolletje(x, y, nr, st, t, wijs){
     ctx.restore(); }
   ctx.fillStyle = st === 'toekomst' ? '#5d86b8' : '#7a3d12';
   if(st === 'half'){ ctx.fillStyle = 'rgba(255,248,230,0.85)'; ctx.beginPath(); ctx.arc(x, y + 1, 12, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = '#7a3d12'; }
-  ctx.font = `700 ${nr > 99 ? 16 : nr > 9 ? 19 : 21}px "Trebuchet MS", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `700 ${nr > 99 ? 16 : nr > 9 ? 19 : 21}px "Atkinson Hyperlegible", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(nr, x, y + 1);
   if(st === 'gehaald'){ const s = 19; ctx.drawImage(IMG.knS, x + r*0.72 - s/2, y - r*0.72 - s/2, s, s); }
   ctx.restore();

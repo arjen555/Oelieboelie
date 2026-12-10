@@ -45,7 +45,7 @@ function vertaalPagina(root){
 // ---------------------------------------------------------------------
 // LETTERS OP KNOPPEN: tekst als vilten letters in een vak van een plaatje (letter Sniglet)
 // ---------------------------------------------------------------------
-function knopLetter(f){ return `800 ${f}px Sniglet, "Trebuchet MS", system-ui, sans-serif`; }
+function knopLetter(f){ return `800 ${f}px Sniglet, "Atkinson Hyperlegible", sans-serif`; }
 // tekst als vilten letters in een vak: zo groot mogelijk, op één regel (of twee als het echt niet past)
 function viltLetters(g, tekst, vak, kleur, groot, maxRegels){
   const [x0, y0, x1, y1] = vak, bw = (x1 - x0)*0.94, bh = y1 - y0, cx = (x0 + x1)/2, cy = (y0 + y1)/2;
@@ -123,6 +123,9 @@ const WOORDEN = {
   'Volume van de spelgeluiden': { en: 'Game sounds volume', de: 'Lautstärke der Spielgeräusche', fr: 'Volume des bruitages' },   // (spel v2.98 / openingsscherm v1.10)
   'Volume van het geluid': { en: 'Sound volume', de: 'Lautstärke', fr: 'Volume du son' },   // (spel v2.98) de schelpknop
   '🔍 Toegankelijkheid':   { en: '🔍 Accessibility', de: '🔍 Barrierefreiheit', fr: '🔍 Accessibilité' },
+  'Volledig scherm':       { en: 'Full screen', de: 'Vollbild', fr: 'Plein écran' },
+  'het spel vult het hele scherm; met Esc of met dit schuifje ga je terug': { en: 'the game fills the whole screen; press Esc or use this switch to go back', de: 'das Spiel füllt den ganzen Bildschirm; mit Esc oder diesem Schalter kommst du zurück', fr: 'le jeu remplit tout l’écran ; avec Échap ou cet interrupteur, tu reviens' },
+  '✕ Afsluiten':           { en: '✕ Quit', de: '✕ Beenden', fr: '✕ Quitter' },
   'Hoog contrast':         { en: 'High contrast', de: 'Hoher Kontrast', fr: 'Contraste élevé' },
   'rustige achtergrond, de oelieboelies en gevaren duidelijk omlijnd':
     { en: 'calm background, the oelieboelies and dangers clearly outlined',
