@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v2.62</title>
+<title>Oelieboelie Editor v2.70</title>
 <style>
   @font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(plaatjes/atkinson-400.woff2) format('woff2');}@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(plaatjes/atkinson-700.woff2) format('woff2');}   /* (lettertype-ombouw) leesletter voor slechtziende spelers, gratis (SIL Open Font License, zie licenties/) */
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
@@ -28,13 +28,23 @@
     padding:7px 12px;font-size:14px;cursor:pointer;font-family:inherit}
   button:hover{background:#34475c}
   /* (v1.54) Uitlegballon bij de knoppen rechtsboven (muis: eroverheen; tablet: eerste tik bij Als bestand/Openen) */
-  #knopUitleg{position:fixed;z-index:60;max-width:290px;background:#fff8e6;color:#5a2e10;border:3px solid #1f9e9a;border-radius:14px;
-    padding:9px 12px;font:600 14px/1.35 "Atkinson Hyperlegible",sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.45);
+  /* (v2.70) donker, in de stijl van de editor, en even groot als de uitlegballon hieronder (groeit mee met Grotere knoppen) */
+  #knopUitleg{position:fixed;z-index:60;max-width:calc(320px*var(--ez,1));background:#0f1822;color:var(--text);border:2px solid var(--accent);border-radius:calc(10px*var(--ez,1));
+    padding:calc(9px*var(--ez,1)) calc(13px*var(--ez,1));font:600 calc(15px*var(--ez,1))/1.4 "Atkinson Hyperlegible",sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.5);
     opacity:0;transform:translateY(-4px);transition:opacity .15s,transform .15s;pointer-events:none}
   #knopUitleg.zichtbaar{opacity:1;transform:none}
-  #knopUitleg::before{content:"";position:absolute;top:-9px;left:var(--pijl,50%);width:14px;height:14px;margin-left:-7px;background:#fff8e6;
-    border-left:3px solid #1f9e9a;border-top:3px solid #1f9e9a;transform:rotate(45deg)}
-  #knopUitleg .nogeens{display:block;margin-top:6px;color:#1d7a50;font-weight:700}
+  #knopUitleg::before{content:"";position:absolute;top:-8px;left:var(--pijl,50%);width:13px;height:13px;margin-left:-7px;background:#0f1822;
+    border-left:2px solid var(--accent);border-top:2px solid var(--accent);transform:rotate(45deg)}
+  #knopUitleg .nogeens{display:block;margin-top:6px;color:#8fe0a8;font-weight:700}
+  /* (v2.70) UITLEGBALLON bij alles met uitleg (in plaats van het kleine wolkje van de browser): groter, groeit mee met
+     Grotere knoppen en wordt zwart-wit bij Hoog contrast */
+  #uitlegBallon{position:fixed;z-index:61;max-width:calc(340px*var(--ez,1));background:#0f1822;color:var(--text);border:2px solid var(--accent);
+    border-radius:calc(9px*var(--ez,1));padding:calc(8px*var(--ez,1)) calc(12px*var(--ez,1));font:400 calc(15px*var(--ez,1))/1.4 "Atkinson Hyperlegible",sans-serif;
+    box-shadow:0 8px 22px rgba(0,0,0,.5);pointer-events:none;opacity:0;transition:opacity .12s;white-space:pre-line}
+  #uitlegBallon.zichtbaar{opacity:1}
+  body.hc #uitlegBallon,body.hc #knopUitleg{background:#000;color:#fff;border:3px solid #fff;font-weight:700}
+  body.hc #knopUitleg::before{background:#000;border-color:#fff}
+  body.hc #knopUitleg .nogeens{color:#ffd400}
   /* (v1.56) POSTVAK: ingestuurde levels van spelers (alleen makersstand) */
   #postvakKnop{display:none}
   /* (v1.64) lampje: kan de editor bij je map (minisite aan)? */
@@ -76,7 +86,7 @@
   body.strook #strook{display:block}
   #strook .zkol{display:flex;gap:22px;align-items:stretch}
   #strook .sectie{flex:none}
-  #strook .s-plek{width:190px} #strook .s-gereed{width:230px} #strook .s-weergave{width:240px} #strook .s-kleur{width:230px}
+  #strook .s-plek{width:190px} #strook .s-gereed{width:230px} #strook .s-weergave{width:240px} #strook .s-kleur{width:230px} #strook .s-ramen{width:250px}
   #strook .s-uitleg{flex:1 1 260px;position:relative;min-width:260px}
   #strook .s-uitleg .uitleg{position:absolute;inset:0;margin:0;overflow-y:auto;padding-right:6px}
   #strook h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 6px}
@@ -164,6 +174,15 @@
   .kleurstaal{height:22px;padding:0;border-radius:5px;border:2px solid rgba(255,255,255,.18)}
   .kleurstaal:hover{border-color:#6f86a3}
   .kleurstaal.aan{border-color:var(--accent);box-shadow:0 0 0 2px rgba(127,178,255,.45)}
+  /* (v2.63) ramen: raampartij en raamscheiding */
+  .raamInst{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--muted)}
+  .raamInst label{display:flex;align-items:center;gap:4px}
+  .raamInst input[type=number]{width:52px;background:var(--panel2);color:var(--text);border:1px solid var(--rand);border-radius:5px;padding:3px 5px}
+  /* (v2.68) Glas: één regel bij de blokjes; met de muis erop (of een tik) klappen de drie kleuren uit */
+  .glasKleuren{display:none;gap:5px;padding:2px 9px 6px 41px}
+  .glasRij:hover .glasKleuren, .glasRij.open .glasKleuren, .glasRij.gekozen .glasKleuren{display:flex}
+  .glasKleuren button{width:44px;height:22px;padding:0;border-radius:5px;border:2px solid rgba(255,255,255,.18)}
+  .glasKleuren button.aan, .glasKleuren button.huidig{border-color:var(--accent);box-shadow:0 0 0 2px rgba(127,178,255,.45)}
   .objoptie canvas{width:64px;height:40px;display:block}
   #objPaneel .tip{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
   /* (v1.63) het objectenmenu in kolommen: a = bouwvormen + werkende objecten, b = spullen, c = achtergrond (tegeltjes) */
@@ -190,7 +209,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v2.62</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v2.70</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -230,7 +249,7 @@
   </div>
 </header>
 
-<div id="knopUitleg"></div>
+<div id="knopUitleg"></div><div id="uitlegBallon" role="tooltip"></div>
 <div id="postvak"><div class="pv-paneel">
   <div class="pv-kop"><h2><span data-t>📬 Postvak</span></h2><span id="pvAccount"></span><button id="pvVernieuw" title="Opnieuw kijken of er iets nieuws is" data-t-title><span data-t>↻ Vernieuwen</span></button><button id="pvDicht"><span data-t>✕ Sluiten</span></button></div>
   <div id="pvMelding"></div>
@@ -249,7 +268,7 @@
     <button id="omlaag" title="Dit level één plek naar achteren (hoger nummer)" data-t-title><span data-t>▼ Naar achteren</span></button>
   </div>
   <div class="rij" style="margin-top:5px">
-    <button id="leegmaken" title="Het veld van dit level terug naar de beginstand (met Terug ongedaan te maken)" data-t-title><span data-t>Leegmaken</span></button>
+    <button id="leegmaken" title="Het veld van dit level terug naar de beginstand (met Terug ongedaan te maken)" data-t-title><span data-t>Level leegmaken</span></button>
   </div>
   <h2><span data-t>Blokjes</span></h2>
   <div class="keuzes" id="blokkeuzes"></div>
@@ -269,6 +288,17 @@
   <h2><span data-t>Penseelgrootte</span></h2>
   <div class="rij" id="groottes">
     <button data-s="1">1</button><button data-s="2" class="aan">2</button><button data-s="4">4</button><button data-s="8">8</button>
+  </div>
+  </div>
+  <div class="sectie s-ramen">
+  <h2><span data-t>Ramen</span></h2>
+  <div class="rij" id="raamgereedschap">
+    <button data-g="raampartij" title="Trek een rechthoek: hij vult zich met verdiepingen van glas en stalen spanten (W)" data-t-title><span data-t>Raampartij</span></button>
+    <button data-g="raamscheiding" title="Klik in een raam om het te splitsen, of sleep een lijntje omlaag. Rechtermuis haalt een scheiding weg." data-t-title><span data-t>Raamscheiding</span></button>
+  </div>
+  <div class="raamInst">
+    <label title="Hoeveel blokjes hoog een verdieping is (tussen twee spanten). Een o is 6 hoog, Rocky 8." data-t-title><span data-t>Verdieping</span> <input id="raamVerdieping" type="number" min="6" max="40" value="8"></label>
+    <label title="Hoe breed elk raam wordt (0 = één raam per verdieping)" data-t-title><span data-t>Raambreedte</span> <input id="raamBreedte" type="number" min="0" max="200" value="8"></label>
   </div>
   </div>
   <div class="sectie s-weergave">
@@ -342,8 +372,15 @@ const SOORTEN = [
   { id:7, teken:'P', naam:'Planeet',      uitleg:'als zachte grond, veerkrachtig', kleur:'#b44fc4', toets:'7' },
   { id:8, teken:'Z', naam:'Snoep',        uitleg:'als zachte grond',    kleur:'#e0904a', toets:'8' },
   { id:9, teken:'C', naam:'Printplaat',   uitleg:'Bomby wel, Rocky: schok', kleur:'#2f9a3f', toets:'9' },
-  { id:10, teken:'I', naam:'IJs',         uitleg:'als steen, maar glad', kleur:'#e6eeee', toets:'0' }
+  { id:10, teken:'I', naam:'IJs',         uitleg:'als steen, maar glad', kleur:'#e6eeee', toets:'0' },
+  // (v2.63) glas en staal (Manhattan); meestal maak je ze met de Raampartij, zie gedeeld.js
+  { id:11, teken:'T', naam:'Staal',       uitleg:'gaat nooit kapot, door niets', kleur:'#4a525e', toets:'k' },   // (v2.71) sneltoets K
+  { id:12, teken:'L', naam:'Blauw glas',  uitleg:'breekt per raam',     kleur:'#5b9fd6' },
+  { id:13, teken:'N', naam:'Groen glas',  uitleg:'breekt per raam',     kleur:'#5fb39c' },
+  { id:14, teken:'U', naam:'Goud glas',   uitleg:'breekt per raam',     kleur:'#d9ad5c' }
 ];
+const STAAL_ID = 11, GLAS_ID = 12;   // glas: 12 blauw, 13 groen, 14 goud (kleur 1-3 in gedeeld.js)
+const isGlasId = s => s >= 12 && s <= 14;
 const GUM = 0;
 // Kleurvlakken (v0.88): een eigen laagje tussen de achtergrond en het terrein. Alleen voor het uiterlijk.
 // In de keuze tellen ze vanaf KLEUR_BASIS: 101 = de eerste kleur, ... ; KLEURGUM (100) haalt kleur weg.
@@ -395,7 +432,7 @@ function leegLevel(schermen){
   // begin met een simpele grondlaag, zodat het vel niet leeg is
   for(let y=HOOGTE-8;y<HOOGTE;y++) for(let x=0;x<breed;x++) raster[y*breed+x] = 2;
   return {
-    breed, raster, schermen, objecten: [], kleur: new Uint8Array(breed*HOOGTE),
+    breed, raster, schermen, objecten: [], kleur: new Uint8Array(breed*HOOGTE), scheid: new Set(),   // (v2.63) scheid: raamscheidingen (zie SK)
     potlood: { x: Math.round(breed*0.12)*BLOK, y: (HOOGTE-8)*BLOK - FIGUUR_HOOGTE*2.6 },
     wolk:    { x: (breed-14)*BLOK, y: (HOOGTE-8)*BLOK - 43 }
   };
@@ -405,10 +442,10 @@ const blok = (x,y) => (x<0||y<0||x>=level.breed||y>=HOOGTE) ? 0 : level.raster[y
 
 // ---- Terugdraaien ----
 let terug = [], vooruit = [];
-function momentopname(){ return { raster: level.raster.slice(), kleur: level.kleur.slice(), breed: level.breed, schermen: level.schermen,
+function momentopname(){ return { raster: level.raster.slice(), kleur: level.kleur.slice(), breed: level.breed, schermen: level.schermen, scheid: new Set(level.scheid || []),
   potlood:{...level.potlood}, wolk:{...level.wolk}, objecten: level.objecten.map(o => ({...o})) }; }
 function bewaarStap(){ terug.push(momentopname()); if(terug.length>100) terug.shift(); vooruit = []; }
-function zetTerug(s){ level.raster = s.raster; level.kleur = s.kleur; level.breed = s.breed; level.schermen = s.schermen;
+function zetTerug(s){ level.raster = s.raster; level.kleur = s.kleur; level.breed = s.breed; level.schermen = s.schermen; level.scheid = s.scheid || new Set();
   level.potlood = s.potlood; level.wolk = s.wolk; level.objecten = s.objecten; $('breedte').value = String(s.schermen); pasMaatAan(); vernieuwVast(); markeerGewijzigd(); }
 function ongedaan(){ if(!terug.length) return; vooruit.push(momentopname()); zetTerug(terug.pop()); }
 function herhaal(){ if(!vooruit.length) return; terug.push(momentopname()); zetTerug(vooruit.pop()); }
@@ -685,8 +722,11 @@ function vernieuwVast(){
   for(let y=0;y<HOOGTE;y++) for(let x=0;x<level.breed;x++){
     const s = level.raster[y*level.breed+x]; if(s === 1 || s === 3 || s === 9) tekenVastBlok(x,y,s);   // grond, rots, planeet, snoep en ijs: zie tekenZacht
     else if(s === 5) tekenKolen(vctx, x*BLOK, y*BLOK);
+    else if(s === STAAL_ID) tekenStaalBlok(vctx, x, y, BLOK, edStaalOp);   // (v2.63)
   }
   tekenZacht(vctx, 0, 0, level.breed - 1, HOOGTE - 1, HOOGTE);
+  edRamen = maakRamen(level.breed, HOOGTE, edGlasOp, scheidingVoorBreedte());   // (v2.63) de ramen, net als in het spel
+  tekenRamen(vctx, edRamen, level.breed, HOOGTE, BLOK, edGlasOp, edStaalOp);
   maakVuurVlakken();
 }
 
@@ -732,9 +772,72 @@ function vernieuwGebied(x0, y0, x1, y1){
   for(let y = Math.max(0, y0 - 3); y <= Math.min(HOOGTE - 1, y1 + 3); y++) for(let x = Math.max(0, x0 - 3); x <= Math.min(level.breed - 1, x1 + 3); x++){
     const s = level.raster[y*level.breed + x]; if(s === 1 || s === 3 || s === 9) tekenVastBlok(x, y, s);
     else if(s === 5) tekenKolen(c, x*BLOK, y*BLOK);
+    else if(s === STAAL_ID) tekenStaalBlok(c, x, y, BLOK, edStaalOp);   // (v2.63)
   }
   tekenZacht(c, x0 - 3, y0 - 3, x1 + 3, y1 + 3, HOOGTE);
+  edRamen = maakRamen(level.breed, HOOGTE, edGlasOp, scheidingVoorBreedte());   // (v2.63)
+  tekenRamen(c, edRamen, level.breed, HOOGTE, BLOK, edGlasOp, edStaalOp, { k0: x0 - 3, r0: y0 - 3, k1: x1 + 3, r1: y1 + 3 });
   c.restore(); vernieuwKleur(); maakVuurVlakken();
+}
+// =====================================================================
+// (v2.63) RAMEN: glas en staal, de Raampartij en de Raamscheiding (Arjen, Manhattan). Zie ook gedeeld.js.
+// Een raamscheiding is een onzichtbaar lijntje links van een kolom. In de editor bewaren we ze als SK(x, y)
+// (los van de breedte van het level, zodat ze blijven kloppen als je het level breder of smaller maakt).
+// =====================================================================
+const SK = (x, y) => y*4096 + x, skX = k => k % 4096, skY = k => Math.floor(k/4096);
+let edRamen = null, glasKeuze = 1;
+const edGlasOp = (x, y) => { const s = blok(x, y); return isGlasId(s) ? s - 11 : 0; };
+const edStaalOp = (x, y) => blok(x, y) === STAAL_ID;
+const edLeeg = (x, y) => x >= 0 && y >= 0 && x < level.breed && y < HOOGTE && blok(x, y) === 0;
+inboedelGebouw = (x, y) => edStaalOp(x, y) || !!edGlasOp(x, y) || isBinnen(x, y, edLeeg, edStaalOp);   // (v2.67) ook een holle kamer   // (v2.64) de inboedel alleen binnen het gebouw (de rest doorzichtig)
+function scheidingVoorBreedte(){ const W = level.breed, s = new Set(); for(const k of level.scheid || []){ const x = skX(k); if(x > 0 && x < W) s.add(skY(k)*W + x); } return s; }
+// alleen scheidingen bewaren die naast glas liggen (de rest doet niets)
+function scheidingenOpruimen(){
+  for(const k of [...(level.scheid || [])]){ const x = skX(k), y = skY(k); if(!(edGlasOp(x - 1, y) || edGlasOp(x, y))) level.scheid.delete(k); }
+}
+function scheidingenNaarBestand(){
+  scheidingenOpruimen();
+  const W = level.breed, s = scheidingVoorBreedte();
+  return scheidingLijst(s, W);
+}
+function zetScheiding(x, y0, y1, aan){
+  if(x <= 0 || x >= level.breed) return;
+  for(let y = Math.max(0, Math.min(y0, y1)); y <= Math.min(HOOGTE - 1, Math.max(y0, y1)); y++){ if(aan) level.scheid.add(SK(x, y)); else level.scheid.delete(SK(x, y)); }
+}
+// het stuk glas boven en onder (x, y) aan weerszijden van lijn x: één verdieping
+function glasRun(x, y){
+  const glas = r => edGlasOp(x - 1, r) || edGlasOp(x, r);
+  if(!glas(y)) return null;
+  let a = y, b = y; while(a > 0 && glas(a - 1)) a--; while(b < HOOGTE - 1 && glas(b + 1)) b++;
+  return [a, b];
+}
+// RAAMPARTIJ: rechthoek r vullen met verdiepingen. Onderaan en bovenaan een spant; tussen de verdiepingen ook.
+// Past de hoogte niet precies, dan schuift de bovenkant omlaag (de toren staat op de grond).
+function raampartijVak(r){
+  const h = Math.max(6, Math.min(40, Math.round(+$('raamVerdieping').value || 8))), stap = h + 1;
+  const n = Math.floor((r.y1 - r.y0)/stap);
+  return { ...r, y0: r.y1 - n*stap, n, h, stap };
+}
+function maakRaampartij(r0){
+  const r = raampartijVak(r0);
+  if(r.n < 1){ meld(T('Te klein: maak de rechthoek minstens {n} blokjes hoog.', { n: r.stap + 1 })); return; }
+  bewaarStap();
+  const glas = GLAS_ID + glasKeuze - 1, W = level.breed;
+  for(let y = r.y0; y <= r.y1; y++){
+    const spant = (r.y1 - y) % r.stap === 0;
+    for(let x = r.x0; x <= r.x1; x++) level.raster[y*W + x] = spant ? STAAL_ID : glas;
+  }
+  // scheidingen: oude in de rechthoek weg; aan de buitenkant en tussen de ramen nieuwe
+  for(let y = r.y0; y <= r.y1; y++) for(let x = r.x0; x <= r.x1 + 1; x++) level.scheid.delete(SK(x, y));
+  const breed = r.x1 - r.x0 + 1, rb = Math.max(0, Math.round(+$('raamBreedte').value || 0));
+  const lijnen = [r.x0, r.x1 + 1];
+  if(rb > 0){ const n = Math.max(1, Math.round(breed/rb)); for(let i = 1; i < n; i++) lijnen.push(r.x0 + Math.round(i*breed/n)); }
+  for(let y = r.y0; y <= r.y1; y++){
+    if((r.y1 - y) % r.stap === 0) continue;
+    for(const x of lijnen) if(x > 0 && x < W) level.scheid.add(SK(x, y));
+  }
+  vernieuwVast(); markeerGewijzigd();
+  meld(T('Raampartij: {n} verdiepingen van {h} blokjes hoog. Ctrl+Z haalt hem weg.', { n: r.n, h: r.h }));
 }
 function vernieuwStreek(a, b, weg){   // weg = er zijn objecten weggegumd: dan alles opnieuw
   if(weg){ vernieuwVast(); return; }
@@ -1068,21 +1171,23 @@ function tekenRaster(){
 function tekenPotlood(){
   const p = level.potlood, s = POTLOOD_HOOGTE/POTLOOD_H;
   // maatpoppetje: zo groot wordt een oelieboelie, op de plek waar hij getekend wordt
+  const sp = p.x > level.breed*BLOK/2;   // (v2.66) potlood op de rechterhelft: de o's lopen naar links, dus potlood en poppetje gespiegeld
   if(poppetjeImg.complete){
     const fw = FIGUUR_HOOGTE*101/128;
-    ctx.globalAlpha = 0.35; ctx.drawImage(poppetjeImg, p.x-fw/2, p.y+6, fw, FIGUUR_HOOGTE); ctx.globalAlpha = 1;
+    ctx.save(); ctx.globalAlpha = 0.35; if(sp){ ctx.translate(2*p.x, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(poppetjeImg, p.x-fw/2, p.y+6, fw, FIGUUR_HOOGTE); ctx.restore();
     // stippellijn naar beneden: hier vallen ze
     ctx.strokeStyle = 'rgba(200,225,255,.35)'; ctx.lineWidth = 1/schaal; ctx.setLineDash([3/schaal,4/schaal]);
     ctx.beginPath(); ctx.moveTo(p.x, p.y+6+FIGUUR_HOOGTE); ctx.lineTo(p.x, HOOGTE*BLOK); ctx.stroke(); ctx.setLineDash([]);
   }
-  if(potloodImg.complete) ctx.drawImage(potloodImg, p.x - PUNT_X*s, p.y - PUNT_Y*s, POTLOOD_W*s, POTLOOD_H*s);
+  if(potloodImg.complete){ ctx.save(); if(sp){ ctx.translate(2*p.x, 0); ctx.scale(-1, 1); } ctx.drawImage(potloodImg, p.x - PUNT_X*s, p.y - PUNT_Y*s, POTLOOD_W*s, POTLOOD_H*s); ctx.restore(); }
 }
 function wolkVak(){ const h = WOLK_H*WOLK_BREEDTE/WOLK_W; return { x: level.wolk.x - WOLK_BREEDTE/2, y: level.wolk.y - h/2, b: WOLK_BREEDTE, h }; }
 function tekenWolk(){ const v = wolkVak(); if(wolkImg.complete) ctx.drawImage(wolkImg, v.x, v.y, v.b, v.h); }
 
 function tekenVoorbeeld(t){
   // rechthoek die je aan het slepen bent, of de penseelrand onder de muis
-  if(!muis.binnen || gereedschap === 'stempel' || meetAan) return;
+  if(!muis.binnen || gereedschap === 'stempel' || isRaamGereedschap() || meetAan) return;
   if(objectKeuze){
     if(muis.sleeptObj) return;
     const i = objectOnder(muis.wereld);
@@ -1125,6 +1230,7 @@ function teken(tijd){
   ctx.imageSmoothingEnabled = false; ctx.drawImage(kleurDoek,0,0,B,H); ctx.imageSmoothingEnabled = true;   // kleurvlakken
   for(const o of level.objecten) if(isDecor(o) && !isOndergrond(o)) tekenObject(ctx, o, t);   // decor: achter de grond langs
   ctx.drawImage(vast,0,0,B,H);
+  for(const o of level.objecten) if(o.soort === 'inboedel'){ ctx.save(); ctx.globalAlpha = 0.45; tekenInboedel(ctx, o); ctx.restore(); }   // (v2.64) de inboedel schemert door het glas heen, zodat je ziet waar hij staat (in het spel pas na het breken)
   for(const o of level.objecten) if(isOndergrond(o)) tekenObject(ctx, o, t);   // (v1.88) decor onder de grond: vóór de grond
   tekenBewegend(t);
   for(const o of kistenOpVolgorde(level.objecten)) if(!isDecor(o)) tekenObject(ctx, o, t);   // (v1.35) onderste kisten eerst
@@ -1133,6 +1239,7 @@ function teken(tijd){
   tekenWolk();
   tekenPotlood();
   tekenVoorbeeld(t);
+  tekenRaamHulp();   // (v2.63)
   tekenStempel(t);
   tekenMeetlat();
   requestAnimationFrame(teken);
@@ -1150,8 +1257,9 @@ let stempel = null, meetAan = false, meting = null;   // binnen zoveel milliseco
 function bouwKeuzes(){
   const bk = $('blokkeuzes');
   for(const s of SOORTEN.slice(1)){
+    if(isGlasId(s.id)){ if(s.id === GLAS_ID) bouwGlasRij(bk); continue; }   // (v2.68) de drie glaskleuren: één regel 'Glas'
     const b = document.createElement('button'); b.className = 'keuze'; b.dataset.soort = s.id;
-    b.innerHTML = `<span class="staal" style="background:${s.kleur}"></span><span>${T(s.naam)}<br><small style="color:var(--muted)">${T(s.uitleg)}</small></span><kbd>${s.toets}</kbd>`;
+    b.innerHTML = `<span class="staal" style="background:${s.kleur}"></span><span>${T(s.naam)}<br><small style="color:var(--muted)">${T(s.uitleg)}</small></span>${s.toets ? `<kbd>${s.toets.toUpperCase()}</kbd>` : ''}`;
     b.onclick = () => kiesSoort(s.id); bk.appendChild(b);
   }
   const gum = document.createElement('button'); gum.className = 'keuze'; gum.dataset.soort = GUM;
@@ -1177,16 +1285,40 @@ function bouwKeuzes(){
 function markeer(){
   document.querySelectorAll('[data-soort]').forEach(b => b.classList.toggle('aan', soortKeuze !== null && +b.dataset.soort === soortKeuze));
   document.querySelectorAll('[data-plek]').forEach(b => b.classList.toggle('aan', b.dataset.plek === plekKeuze));
-  document.querySelectorAll('#gereedschap button').forEach(b => b.classList.toggle('aan', b.dataset.g === gereedschap));
+  document.querySelectorAll('#gereedschap button, #raamgereedschap button').forEach(b => b.classList.toggle('aan', b.dataset.g === gereedschap));
+  // (v2.68) de Glas-regel: aan als je glas schildert, de gekozen kleur in het vakje en omrand in het rijtje
+  { const glas = soortKeuze !== null && isGlasId(soortKeuze), k = GLAS_KLEUREN[glasKeuze];
+    $('glasKnop').classList.toggle('aan', glas); $('glasRij').classList.toggle('gekozen', glas || gereedschap === 'raampartij');
+    if(!glas) $('glasRij').classList.remove('open');
+    $('glasStaal').style.background = `linear-gradient(160deg, rgb(${k.boven}) 0%, rgb(${k.onder}) 100%)`;
+    document.querySelectorAll('.glasKleuren button').forEach(b => b.classList.toggle('huidig', +b.dataset.glas === glasKeuze)); }
   document.querySelectorAll('#groottes button').forEach(b => b.classList.toggle('aan', +b.dataset.s === penseel));
   $('rasterKnop').classList.toggle('aan', rasterAan);
   document.querySelectorAll('.objoptie').forEach(b => b.classList.toggle('aan', !!objectKeuze && b.dataset.sleutel === objSleutel(objectKeuze)));
   $('objKnop').classList.toggle('aan', !!objectKeuze);
   $('objKnop').textContent = objectKeuze ? T('Objecten: {label} ▾', { label: objectKeuze.label }) : T('Objecten ▾');
 }
-function kiesSoort(id){ if(gereedschap === 'stempel') gereedschap = 'penseel'; soortKeuze = id; plekKeuze = null; objectKeuze = null; markeer(); }
-function kiesPlek(id){ if(gereedschap === 'stempel') gereedschap = 'penseel'; plekKeuze = id; soortKeuze = null; objectKeuze = null; markeer(); }
-document.querySelectorAll('#gereedschap button').forEach(b => b.onclick = () => kiesGereedschap(b.dataset.g));
+// (v2.68) Glas: één knop bij de blokjes, met daaronder de drie kleuren (blauw, groen, goud). Die kleur geldt ook voor de Raampartij.
+function bouwGlasRij(bk){
+  const rij = document.createElement('div'); rij.className = 'glasRij'; rij.id = 'glasRij';
+  const b = document.createElement('button'); b.className = 'keuze'; b.id = 'glasKnop';
+  b.innerHTML = `<span class="staal" id="glasStaal"></span><span>${T('Glas')}<br><small style="color:var(--muted)">${T('breekt per raam')}</small></span><kbd>L</kbd>`;   // (v2.71) sneltoets L
+  b.onclick = () => { rij.classList.toggle('open'); kiesSoort(GLAS_ID + glasKeuze - 1); };
+  const kl = document.createElement('div'); kl.className = 'glasKleuren';
+  for(let i = 1; i <= 3; i++){
+    const k = GLAS_KLEUREN[i], s = document.createElement('button');
+    s.dataset.glas = i; s.title = T(k.naam);
+    s.style.background = `linear-gradient(160deg, rgb(${k.boven}) 0%, rgb(${k.onder}) 100%)`;
+    s.onclick = e => { e.stopPropagation(); glasKeuze = i; if(isRaamGereedschap()) markeer(); else kiesSoort(GLAS_ID + i - 1); };   // met de Raampartij in de hand: alleen de kleur wisselen
+    kl.appendChild(s);
+  }
+  rij.appendChild(b); rij.appendChild(kl); bk.appendChild(rij);
+}
+function kiesSoort(id){ if(isGlasId(id)) glasKeuze = id - 11;   // (v2.68)
+  if(gereedschap === 'stempel' || isRaamGereedschap()) gereedschap = 'penseel'; soortKeuze = id; plekKeuze = null; objectKeuze = null; markeer(); }
+function kiesPlek(id){ if(gereedschap === 'stempel' || isRaamGereedschap()) gereedschap = 'penseel'; plekKeuze = id; soortKeuze = null; objectKeuze = null; markeer(); }
+document.querySelectorAll('#gereedschap button, #raamgereedschap button').forEach(b => b.onclick = () => kiesGereedschap(b.dataset.g));
+const isRaamGereedschap = () => gereedschap === 'raampartij' || gereedschap === 'raamscheiding';   // (v2.63)
 document.querySelectorAll('#groottes button').forEach(b => b.onclick = () => { penseel = +b.dataset.s; markeer(); });
 $('rasterKnop').onclick = () => { rasterAan = !rasterAan; markeer(); };
 $('ongedaan').onclick = ongedaan; $('opnieuwKnop').onclick = herhaal;
@@ -1233,6 +1365,9 @@ const OBJ_MENU = [
     { naam: 'Struiken en bloemen', uitleg: 'Drie soorten.', opties: [
       { soort:'struik', maat:'rond', label:'struik' }, { soort:'struik', maat:'bloei', label:'bloeiend' }, { soort:'struik', maat:'bloemen', label:'bloemen' } ] },
     { naam: 'Lantaarnpaal', uitleg: 'Ouderwets en sierlijk.', opties: [ { soort:'lantaarn', label:'lantaarn' } ] },
+    { naam: 'Inboedel', uitleg: 'Een kamer achter de ramen van een glazen toren, één verdieping hoog. Je ziet hem alleen binnen het gebouw, en pas als het raam kapot is.', opties: [   // (v2.64)
+      { soort:'inboedel', maat:'kantoor', label:'kantoor' }, { soort:'inboedel', maat:'woonkamer', label:'woonkamer' }, { soort:'inboedel', maat:'keuken', label:'keuken' },
+      { soort:'inboedel', maat:'kast', label:'inloopkast' }, { soort:'inboedel', maat:'badkamer', label:'badkamer' }, { soort:'inboedel', maat:'kinderkamer', label:'kinderkamer' } ] },
     { naam: 'Bankje', uitleg: 'Een houten parkbankje.', opties: [ { soort:'bank', label:'bankje' } ] },
     { naam: 'Op het erf', uitleg: 'Vogelverschrikker, wegwijzer, brievenbus, vogelhuisje en kruiwagen.', opties: [
       { soort:'vogelverschrikker', label:'vogelverschrikker' }, { soort:'wegwijzer', label:'wegwijzer' }, { soort:'brievenbus', label:'brievenbus' },
@@ -1296,6 +1431,7 @@ function labelVanNl(o){   // (v2.21) Nederlandse naam; labelVan() geeft hem in d
   if(o.soort === 'struisvogel') return { staan:'Struisvogel (rechtop)', pik:'Struisvogel (pikt)', kijk:'Struisvogel (kijkt)' }[o.maat] || naam;
   if(o.soort === 'rook') return { klein:'Rookpluim (klein)', middel:'Rookpluim (middel)', groot:'Rookpluim (groot)' }[o.maat] || naam;
   if(o.soort === 'struik') return { rond:'Struik', bloei:'Bloeiende struik', bloemen:'Bloemen' }[o.maat] || naam;
+  if(o.soort === 'inboedel') return { kantoor:'Kantoor', woonkamer:'Woonkamer', keuken:'Keuken', kast:'Inloopkast', badkamer:'Badkamer', kinderkamer:'Kinderkamer' }[o.maat] || 'Inboedel';   // (v2.64)
   return (o.soort === 'parachute' || o.soort === 'drukplaat' || isDing(o) || isDecor(o)) ? naam : `${naam} ${o.label}`;
 }
 // (v1.63) achtergrond-objecten in categorieën (alleen tegeltjes, geen uitleg: ze doen niets in het spel; uitleg als je de muis erop houdt)
@@ -1305,6 +1441,7 @@ const DECOR_CAT = [
   ['Figuren en kasteel', ['ridder','vlag','struisvogel','borstbeeld','duiveltje','beestje']],
   ['Griekenland', ['athene','kariatide','vaas']],   // (v2.23)
   ['Bouwplaats en techniek', ['kraan','betonmolen','bouwvakker','stoommachine','rook']],
+  ['Stad: kamers achter de ramen', ['inboedel']],   // (v2.64)
   ['Ruimte', ['ufo','ruimtemannetje','raketje','planeetplant','kristal']],
   ['Computers en robots', ['spelcomputer','robot','bliksem']],
   ['Onder de grond (vóór de zachte grond)', ['fossiel','schatkist','romeinshuis','kroon','kabouterhol']]
@@ -1360,14 +1497,14 @@ function bouwObjectMenu(){
 let menuGezien = false;
 function tekenMiniaturen(){ document.querySelectorAll('#objPaneel canvas.mini').forEach(c => tekenMiniatuur(c, c._opt)); }
 function tekenMiniatuur(c, opt){
-  const g = c.getContext('2d'), o = { ...opt, x:0, y:0 }, m = objectMaat(o);
+  const g = c.getContext('2d'), o = { ...opt, x:0, y:0, mini: true }, m = objectMaat(o);
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
   const s = Math.min(112/(m.b*BLOK), 66/(m.h*BLOK), 3);
   g.setTransform(s, 0, 0, s, (c.width - m.b*BLOK*s)/2, (c.height - m.h*BLOK*s)/2);
   tekenObject(g, o, 0);
 }
 function kiesObject(opt){
-  if(gereedschap === 'stempel') gereedschap = 'penseel';
+  if(gereedschap === 'stempel' || isRaamGereedschap()) gereedschap = 'penseel';
   objectKeuze = { ...opt, label: opt.label }; objectKeuze.label = labelVan(opt);
   soortKeuze = null; plekKeuze = null;
   sluitObjectMenu(); markeer();
@@ -1450,12 +1587,54 @@ function nieuwObjectOp(w){
   const m = objectMaat(o);
   o.x = Math.round(w.x/BLOK - m.b/2); o.y = Math.round(w.y/BLOK - m.h/2);
   legObjectBinnen(o);
+  if(o.soort === 'inboedel') return klikInboedelVast(o, null);   // (v2.65)
   return legObjectBinnen(klikLatVast(o, level.objecten));   // (v2.12) balk/plank vlak bij een andere: vastklikken
+}
+// (v2.65) Arjen: een kamer (inboedel) klikt 'magnetisch' vast in een raampartij. Omhoog/omlaag: op de dichtstbijzijnde
+// verdieping (onderkant op de stalen vloer, bovenkant tegen de spant erboven). Opzij: tegen de zijkant van de toren,
+// of naast een andere kamer op dezelfde verdieping, als je daar binnen INBOEDEL_KLIK blokjes van af zit.
+// Buiten een raampartij gebeurt er niets: dan staat de kamer waar je hem neerzet.
+const INBOEDEL_KLIK = 4;
+function klikInboedelVast(o, zelf){
+  const m = objectMaat(o), h = m.h, W = level.breed;
+  const gebouw = (x, y) => inboedelGebouw(x, y);   // (v2.67) staal, glas of een holle kamer
+  const binnen = (x, y) => !!edGlasOp(x, y) || isBinnen(x, y, edLeeg, edStaalOp);
+  const past = (c, t) => { if(!edStaalOp(c, t + h) || !(edStaalOp(c, t - 1) || binnen(c, t - 1))) return false; for(let y = t; y < t + h; y++) if(!binnen(c, y)) return false; return true; };
+  // 1. de verdieping: kijk eerst in de kolom onder het midden, dan naar opzij binnen de kamer
+  const mid = Math.round(o.x + m.b/2), kolommen = [mid];
+  for(let d = 1; d <= m.b/2 + 1; d++) kolommen.push(mid - d, mid + d);
+  let beste = null;
+  for(const c of kolommen){
+    if(c < 0 || c >= W) continue;
+    for(let d = 0; d <= h; d++) for(const t of d ? [o.y - d, o.y + d] : [o.y]) if(beste === null && past(c, t)) beste = { t, c };
+    if(beste) break;
+  }
+  if(!beste) return o;
+  o.y = beste.t;
+  // 2. opzij: de randen van de toren op deze verdieping, en de kamers die er al staan
+  const rij = beste.t + Math.floor(h/2);
+  let L = beste.c, R = beste.c;
+  while(L > 0 && gebouw(L - 1, rij)) L--;
+  while(R < W - 1 && gebouw(R + 1, rij)) R++;
+  const plekken = [L, R - m.b + 1];
+  for(const n of level.objecten){
+    if(n === o || n === zelf || n.soort !== 'inboedel' || n.y !== o.y) continue;
+    const nb = objectMaat(n).b; plekken.push(n.x + nb, n.x - m.b);
+  }
+  let px = null, pa = INBOEDEL_KLIK + 0.5;
+  for(const x of plekken){ const a = Math.abs(x - o.x); if(a < pa){ pa = a; px = x; } }
+  if(px !== null) o.x = px;
+  return o;
 }
 
 // ---- Stempel en meetlat (editor v0.62) ----
 function kiesGereedschap(g){
   gereedschap = g;
+  if(g === 'raampartij' || g === 'raamscheiding'){   // (v2.63)
+    objectKeuze = null; plekKeuze = null; sluitObjectMenu();
+    meld(g === 'raampartij' ? 'Raampartij: trek een rechthoek. Hij vult zich met verdiepingen van glas, met stalen spanten ertussen.'
+                            : 'Raamscheiding: klik in een raam om het daar te splitsen, of sleep een lijntje omlaag. Rechtermuis haalt een scheiding weg.');
+  }
   if(g === 'stempel'){
     objectKeuze = null; plekKeuze = null; sluitObjectMenu();
     meld(stempel ? 'Stempel: klik om nog een kopie neer te zetten. Rechtermuis = ander stukje kiezen.'
@@ -1470,7 +1649,8 @@ function pakStempel(r){
   const objecten = level.objecten.filter(o => { const m = objectMaat(o); return o.soort !== 'schuin' && o.x >= r.x0 && o.y >= r.y0 && o.x + m.b - 1 <= r.x1 && o.y + m.h - 1 <= r.y1; })
                                  .map(o => ({ ...o, x: o.x - r.x0, y: o.y - r.y0 }));
   if(!vol && !objecten.length){ meld('Daar staat niets: trek de rechthoek om een stukje terrein.'); return; }
-  stempel = { b, h, vakjes, kleuren, objecten, vorige: { x: r.x0, y: r.y0 } };
+  const scheid = [...(level.scheid || [])].filter(k => skX(k) > r.x0 && skX(k) <= r.x1 && skY(k) >= r.y0 && skY(k) <= r.y1).map(k => [skX(k) - r.x0, skY(k) - r.y0]);   // (v2.63)
+  stempel = { b, h, vakjes, kleuren, objecten, scheid, vorige: { x: r.x0, y: r.y0 } };
   meld(T('Stempel van {b}×{h} blokjes{met}. Klik om een kopie neer te zetten; Shift = recht onder of naast de vorige; Alt = lucht overslaan.', { b, h, met: objecten.length ? ' (' + T(objecten.length > 1 ? 'met {n} objecten' : 'met 1 object', { n: objecten.length }) + ')' : '' }));
 }
 function stempelPlek(shift){   // linksboven van de kopie, gecentreerd op de muis
@@ -1488,6 +1668,8 @@ function zetStempel(p, alt){
     const k = s.kleuren ? s.kleuren[y*s.b+x] : 0;   // kleurvlakken gaan mee; waar het stempel geen kleur heeft, blijft de kleur eronder staan
     if(k && bx >= 0 && by >= 0 && bx < level.breed && by < HOOGTE) level.kleur[by*level.breed + bx] = k;
   }
+  for(let y = p.y; y < p.y + s.h; y++) for(let x = p.x + 1; x < p.x + s.b; x++) level.scheid.delete(SK(x, y));   // (v2.63) raamscheidingen gaan mee
+  for(const [dx, dy] of s.scheid || []){ const x = p.x + dx, y = p.y + dy; if(x > 0 && x < level.breed && y >= 0 && y < HOOGTE) level.scheid.add(SK(x, y)); }
   for(const o of s.objecten){
     const n = { ...o, x: p.x + o.x, y: p.y + o.y }, m = objectMaat(n);
     if(n.x < 0 || n.y < 0 || n.x + m.b > level.breed || n.y + m.h > HOOGTE || kistBotst(n)) continue;
@@ -1626,12 +1808,17 @@ doek.addEventListener('pointerdown', e => {
       muis.rechtsTijd = 0; muis.rechtsOpObject = false;
       if(muis.rechtsDeed) ongedaan();
       muis.rechtsDeed = false;
-      soortKeuze = null; plekKeuze = null; objectKeuze = null; stempel = null; if(gereedschap === 'stempel') gereedschap = 'penseel';
+      soortKeuze = null; plekKeuze = null; objectKeuze = null; stempel = null; if(gereedschap === 'stempel' || isRaamGereedschap()) gereedschap = 'penseel';   // (v2.69) ook de raampartij en raamscheiding loslaten
       sluitObjectMenu(); markeer();
       meld('Niets gekozen. Klik en sleep om een object, het potlood of de wolk te verschuiven.');
       return;
     }
     muis.rechtsTijd = nu; muis.rechtsDeed = false; muis.rechtsOpObject = objectOnder(w) >= 0;
+  }
+  if(isRaamGereedschap()){   // (v2.63) raampartij en raamscheiding
+    if(e.button !== 0 && e.button !== 2) return;
+    muis.raam = { start: { ...muis.blok }, lijnX: Math.round(w.x/BLOK), weg: e.button === 2 };
+    return;   // (v2.69) rechtsDeed pas als er echt een scheiding weggehaald wordt (zie raamLos)
   }
   if(gereedschap === 'stempel'){
     if(e.button === 2){ if(stempel){ stempel = null; meld('Stempel leeg: trek een rechthoek om een ander stukje.'); } return; }
@@ -1689,7 +1876,8 @@ doek.addEventListener('pointermove', e => {
   if(muis.sleeptObj){
     const s = muis.sleeptObj, ox = s.o.x, oy = s.o.y;
     s.o.x = Math.round(muis.wereld.x/BLOK - s.dx); s.o.y = Math.round(muis.wereld.y/BLOK - s.dy); legObjectBinnen(s.o);
-    legObjectBinnen(klikLatVast(s.o, level.objecten));   // (v2.12) vastklikken bij een andere balk/plank
+    if(s.o.soort === 'inboedel') klikInboedelVast(s.o, s.o);   // (v2.65) kamer: vastklikken in de raampartij
+    else legObjectBinnen(klikLatVast(s.o, level.objecten));   // (v2.12) vastklikken bij een andere balk/plank
     if(kistBotst(s.o)){ s.o.x = ox; s.o.y = oy; }   // niet op een andere kist
     return;
   }
@@ -1699,6 +1887,7 @@ doek.addEventListener('pointermove', e => {
 });
 doek.addEventListener('pointerup', () => {
   if(muis.meet){ muis.meet = false; return; }   // de meting blijft staan tot je M loslaat
+  if(muis.raam){ raamLos(muis.raam); muis.raam = null; return; }   // (v2.63)
   if(gereedschap === 'stempel' && !stempel && muis.sleepStart){
     pakStempel(rechthoekVan(muis.sleepStart, muis.blok)); muis.sleepStart = null; return;
   }
@@ -1723,9 +1912,16 @@ window.addEventListener('keydown', e => {
   if((e.ctrlKey||e.metaKey) && k === 's'){ e.preventDefault(); opslaan(); return; }
   const s = SOORTEN.find(s => s.toets === k); if(s) kiesSoort(s.id);
   if(k === 'e') kiesSoort(GUM);
+  if(k === 'l' && !(e.ctrlKey||e.metaKey)){   // (v2.71) glas: eerste keer de laatst gekozen kleur, daarna blauw > groen > goud
+    const glas = soortKeuze !== null && isGlasId(soortKeuze);
+    if(glas || isRaamGereedschap()) glasKeuze = glasKeuze % 3 + 1;
+    if(isRaamGereedschap()) markeer(); else kiesSoort(GLAS_ID + glasKeuze - 1);
+    meld(GLAS_KLEUREN[glasKeuze].naam);
+  }
   if(k === 'p'){ gereedschap = 'penseel'; markeer(); }
   if(k === 'r'){ gereedschap = 'rechthoek'; markeer(); }
   if(k === 's' && !(e.ctrlKey||e.metaKey)) kiesGereedschap('stempel');
+  if(k === 'w' && !(e.ctrlKey||e.metaKey)) kiesGereedschap('raampartij');   // (v2.63)
   if(k === 'm' && !e.repeat){ meetAan = true; meting = null; doek.style.cursor = 'crosshair'; meld('Meetlat: sleep met de linkermuis. Laat M los om de meting weg te halen.'); }
   if(e.key === 'Shift') muis.shift = true;
   if(e.key === 'Alt'){ muis.alt = true; if(gereedschap === 'stempel') e.preventDefault(); }
@@ -1743,6 +1939,58 @@ window.addEventListener('keyup', e => {
 });
 window.addEventListener('blur', () => { muis.alt = false; meetAan = false; meting = null; muis.meet = false; doek.style.cursor = ''; });
 
+// (v2.63) de muis loslaten met de raampartij of de raamscheiding
+function raamLos(m){
+  if(gereedschap === 'raampartij'){
+    if(m.weg) return;
+    maakRaampartij(rechthoekVan(m.start, muis.blok)); return;
+  }
+  const x = m.lijnX;
+  if(x <= 0 || x >= level.breed){ meld('Een raamscheiding kan niet op de rand van het level.'); return; }
+  let y0 = m.start.y, y1 = muis.blok.y;
+  if(y0 === y1){   // een klik: de hele verdieping (het glas boven en onder de klik)
+    const run = glasRun(x, y0);
+    if(!run){ meld('Klik in een raam (op glas) om het te splitsen.'); return; }
+    [y0, y1] = run;
+  }
+  bewaarStap(); if(m.weg) muis.rechtsDeed = true;   // (v2.69) zodat een dubbele rechtsklik dit weer terugzet
+  zetScheiding(x, y0, y1, !m.weg); vernieuwVast(); markeerGewijzigd();
+  meld(m.weg ? 'Raamscheiding weggehaald.' : 'Raamscheiding gezet: hier houdt het ene raam op en begint het volgende.');
+}
+// (v2.63) de raamscheidingen als stippellijntjes (alleen naast glas), en wat je met het raamgereedschap aan het doen bent
+function tekenRaamHulp(){
+  const W = level.breed, actief = gereedschap === 'raamscheiding';
+  ctx.save(); ctx.lineWidth = (actief ? 2 : 1.2)/schaal; ctx.setLineDash([3/schaal, 3/schaal]);
+  ctx.strokeStyle = actief ? 'rgba(255,240,120,.95)' : 'rgba(255,255,255,.55)';
+  ctx.beginPath();
+  for(const k of level.scheid || []){
+    const x = skX(k), y = skY(k);
+    if(x <= 0 || x >= W || !(edGlasOp(x - 1, y) || edGlasOp(x, y))) continue;
+    ctx.moveTo(x*BLOK, y*BLOK); ctx.lineTo(x*BLOK, (y + 1)*BLOK);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+  if(muis.binnen && gereedschap === 'raampartij'){
+    const r = muis.raam ? raampartijVak(rechthoekVan(muis.raam.start, muis.blok)) : null;
+    if(r){
+      ctx.fillStyle = r.n >= 1 ? 'rgba(127,178,255,.22)' : 'rgba(255,90,90,.25)';
+      ctx.fillRect(r.x0*BLOK, r.y0*BLOK, (r.x1 - r.x0 + 1)*BLOK, (r.y1 - r.y0 + 1)*BLOK);
+      ctx.fillStyle = 'rgba(80,90,105,.8)';
+      for(let i = 0; i <= r.n; i++) ctx.fillRect(r.x0*BLOK, (r.y1 - i*r.stap)*BLOK, (r.x1 - r.x0 + 1)*BLOK, BLOK);
+      tekenLabel(T('{n} verdiepingen', { n: Math.max(0, r.n) }), (r.x0 + r.x1 + 1)/2*BLOK, r.y0*BLOK - 6);
+    } else { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5/schaal; ctx.strokeRect(muis.blok.x*BLOK, muis.blok.y*BLOK, BLOK, BLOK); }
+  }
+  if(muis.binnen && actief){
+    const x = muis.raam ? muis.raam.lijnX : Math.round(muis.wereld.x/BLOK);
+    let y0, y1;
+    if(muis.raam && muis.raam.start.y !== muis.blok.y){ y0 = Math.min(muis.raam.start.y, muis.blok.y); y1 = Math.max(muis.raam.start.y, muis.blok.y) + 1; }
+    else { const run = glasRun(x, muis.raam ? muis.raam.start.y : muis.blok.y); if(run){ y0 = run[0]; y1 = run[1] + 1; } }
+    if(y0 !== undefined){
+      ctx.strokeStyle = muis.raam && muis.raam.weg ? 'rgba(255,90,90,.95)' : 'rgba(255,240,120,.95)'; ctx.lineWidth = 2.5/schaal;
+      ctx.beginPath(); ctx.moveTo(x*BLOK, y0*BLOK); ctx.lineTo(x*BLOK, y1*BLOK); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
 // ---- Breedte veranderen (bestaande blokjes blijven staan) ----
 $('breedte').onchange = () => {
   bewaarStap();
@@ -1792,6 +2040,7 @@ function naarBestand(){
     objecten: level.objecten.map(o => ({...o})),
     tekens: Object.fromEntries(SOORTEN.map(s => [s.teken, s.naam])),
     raster: rijen,
+    ...((level.scheid && level.scheid.size) ? (() => { const l = scheidingenNaarBestand(); return l.length ? { raamscheidingen: l } : {}; })() : {}),   // (v2.63)
     ...(level.kleur.some(k => k) ? { kleurvlakken: Array.from({length: HOOGTE}, (_, y) => { let r = ''; for(let x=0;x<level.breed;x++){ const k = level.kleur[y*level.breed+x]; r += k ? KLEUREN[k-1].teken : '.'; } return r; }) } : {})
   };
 }
@@ -1804,7 +2053,8 @@ function vanBestand(d){
   const kl = new Uint8Array(breed*HOOGTE);
   if(Array.isArray(d.kleurvlakken)) d.kleurvlakken.forEach((rij,y) => { for(let x=0;x<breed && y<HOOGTE;x++){ const i = KLEUREN.findIndex(k => k.teken === rij[x]); if(i >= 0) kl[y*breed+x] = i + 1; } });
   level = { breed, raster:r, kleur: kl, schermen: d.schermen || breed/SCHERM_BREED, potlood: d.potlood, wolk: d.toverwolk,
-    objecten: (d.objecten || []).map(o => ({...o})) };
+    objecten: (d.objecten || []).map(o => ({...o})),
+    scheid: new Set((d.raamscheidingen || []).flatMap(s => { const u = []; for(let y = Math.min(s[1], s[2]); y <= Math.max(s[1], s[2]); y++) u.push(SK(s[0], y)); return u; })) };   // (v2.63)
   ruimLosseBlokjesOp();   // (v1.29)
   $('nummer').value = d.nummer; $('naam').value = d.naam; $('klaar').checked = d.klaar !== false;   // (v1.49) oude levels zonder vinkje tellen als klaar
   // (v1.55) FOUT HERSTELD: de regel hieronder stond sinds v1.49 per ongeluk achter het commentaarteken, waardoor
@@ -1962,6 +2212,32 @@ async function laadAchtergronden(){
   achtergronden = { ...OFFICIEEL, ...achtergronden, ...(eigen || {}) };
 }
 const achtergrondCache = {};
+// (v2.72) Arjen: de achtergronden heetten level1 t/m level37, maar dat klopte niet meer met de levels en zei makers niets.
+// Nu heten ze naar wat er op het plaatje staat. Werk met de oude namen (in de browser of in een bestand) wordt bij het
+// openen eenmalig omgezet; elk level houdt zijn eigen plaatje.
+const ACHTERGROND_NAMEN = {
+  level1: 'Heuvels', level2: 'Lucht', level3: 'Molens', level4: 'Bos', level5: 'Kas', level6: 'Londen', level7: 'Bergen',
+  level8: 'Onweer', level9: 'Kristalgrot', level10: 'Grot met rotstekeningen', level11: 'Piramides', level12: 'Vulkaan en bliksem',
+  level14: 'Monaco', level15: 'Middeleeuwen', level16: 'Bouwplaats', level17: 'Donkere grot', level18: 'Fabrieken', level19: 'Vulkaan',
+  level20: 'Bergdal', level21: 'Tornado', level22: 'Vreemde planeet', level23: 'Vliegveld', level24: 'Grot met oogjes', level25: 'Oven',
+  level26: 'Neonstad', level27: 'Paddenstoelenbos', level28: 'Wintersport', level29: 'Woestijn', level30: 'Sprookjesland',
+  level31: 'Vreemde planeet 2', level32: 'Mijnenveld', level33: 'Meer en bergen', level34: 'Zee', level35: 'Akropolis',
+  level36: 'Manhattan', level37: 'Poolgebied' };
+function hernoemAchtergronden(){
+  let n = 0;
+  for(const [oud, nieuw] of Object.entries(ACHTERGROND_NAMEN)){
+    if(!(oud in achtergronden)) continue;
+    if(!(nieuw in achtergronden)) achtergronden[nieuw] = achtergronden[oud];
+    else if(achtergronden[nieuw] !== achtergronden[oud]) continue;   // er is al een ander plaatje met die naam: dan niets doen
+    delete achtergronden[oud]; delete achtergrondCache[oud]; n++;
+  }
+  for(const l of (typeof boek !== 'undefined' ? boek : [])){
+    const nieuw = ACHTERGROND_NAMEN[l.achtergrond];
+    if(nieuw && achtergronden[nieuw] && !achtergronden[l.achtergrond]){ l.achtergrond = nieuw; n++; }
+  }
+  if(achtergrondNaam && ACHTERGROND_NAMEN[achtergrondNaam] && !achtergronden[achtergrondNaam]) achtergrondNaam = ACHTERGROND_NAMEN[achtergrondNaam];
+  return n > 0;
+}
 function achtergrondPlaatje(naam){
   if(!naam || !achtergronden[naam]) return null;
   let c = achtergrondCache[naam];
@@ -2166,6 +2442,7 @@ $('bestand').onchange = async e => {
       const bewaar = level; d.levels.forEach(l => vanBestand(l)); level = bewaar;   // eerst controleren of alle levels kloppen
       achtergronden = MAKER ? (d.achtergronden || {}) : { ...OFFICIEEL, ...(d.achtergronden || {}) }; bewaarAchtergronden();
       boek = d.levels.map(l => ({...l})); sorteerBoek();
+      if(hernoemAchtergronden()) bewaarAchtergronden();   // (v2.72)
       const dubbel = herstelDubbel();
       toonLevel(boek[0]); gewijzigd = dubbel; bewaarConcept(); meld(dubbel ? dubbelMelding : T('{bestand} geopend: {n} levels.', { bestand: f.name, n: boek.length }), dubbel ? 30000 : 0);
     } else {
@@ -2494,7 +2771,7 @@ async function boekUitMap(){
     if(d.soort !== 'oelieboelie-levelboek' || !Array.isArray(d.levels) || !d.levels.length) return false;
     const bewaar = level; d.levels.forEach(l => vanBestand(l)); level = bewaar;   // eerst controleren of alle levels kloppen
     achtergronden = d.achtergronden || {}; vulAchtergrondKeuze(); bewaarAchtergronden();
-    boek = d.levels.map(l => ({...l})); sorteerBoek(); gewijzigd = herstelDubbel();
+    boek = d.levels.map(l => ({...l})); sorteerBoek(); if(hernoemAchtergronden()) bewaarAchtergronden(); gewijzigd = herstelDubbel();   // (v2.72)
     const oud = boek.find(l => l.nummer === huidigNr);
     toonLevel(oud || boek[0]); bewaarConcept();
     meld(dubbelMelding || `Levelboek uit je map geopend: ${boek.length} levels.`, dubbelMelding ? 30000 : 0);
@@ -2537,6 +2814,8 @@ if(!MAKER) $('opslaan').title = T('Bewaar je levels in deze browser (Ctrl+S)');
   // (v1.50) FOUT HERSTELD: hier stond bewaarConcept(), dat het lege beginlevel (naam 'Mijn eerste level') over het
   // laatst geopende level heen schreef, nog vóór dat level in beeld was. Nu alleen de levels opnieuw wegschrijven, zonder plaatjes.
   if(Object.keys(oudePlaatjes).length){ achtergronden = { ...achtergronden, ...oudePlaatjes }; bewaarAchtergronden();
+    try{ localStorage.setItem(BOEK_SLEUTEL, JSON.stringify({ boek, huidigNr, gewijzigd })); }catch(e){} }
+  if(hernoemAchtergronden()){ bewaarAchtergronden();   // (v2.72) oude namen (level1...) omzetten; géén bewaarConcept() hier (zie v1.50)
     try{ localStorage.setItem(BOEK_SLEUTEL, JSON.stringify({ boek, huidigNr, gewijzigd })); }catch(e){} }
   vulAchtergrondKeuze();
   if(!MAKER){
@@ -2631,6 +2910,63 @@ $('werkvlak').addEventListener('wheel', e => {
   pasMaatAan();
   vlak.scrollLeft = fx*doek.offsetWidth - mx; vlak.scrollTop = fy*doek.offsetHeight - my;
 }, { passive: false });
+</script>
+<script>
+// =====================================================================
+// (v2.70) UITLEGBALLON. Arjen: het kleine uitlegwolkje van de browser groeit niet mee met Grotere knoppen en wordt niet
+// zwart-wit bij Hoog contrast. Daarom laat de editor zelf een ballon zien. De uitleg blijft gewoon in 'title' staan
+// (vertalen werkt zoals altijd); zodra je er met de muis op komt, verhuist de tekst naar data-uitleg, zodat de browser
+// zijn eigen wolkje niet meer laat zien. Wordt de title later opnieuw gezet (bijv. bij een andere taal), dan telt die.
+// Alleen met de muis (een tablet laat zulke wolkjes toch niet zien).
+// =====================================================================
+(function(){
+  const ballon = document.getElementById('uitlegBallon');
+  const WACHT = 450;   // zo lang (ms) stilhouden voor de ballon verschijnt
+  let doel = null, timer = 0, mx = 0, my = 0;
+  function uitlegVan(el){
+    const t = el.getAttribute('title');
+    if(t !== null){
+      el.removeAttribute('title');
+      if(t){ el.dataset.uitleg = t; if(!el.hasAttribute('aria-label') && !el.hasAttribute('aria-description')) el.setAttribute('aria-description', t); }
+      else delete el.dataset.uitleg;
+    }
+    return el.dataset.uitleg || '';
+  }
+  function plaats(){
+    const b = ballon.offsetWidth, h = ballon.offsetHeight;
+    let x = mx + 14, y = my + 22;
+    if(x + b > innerWidth - 8) x = Math.max(8, innerWidth - b - 8);
+    if(y + h > innerHeight - 8) y = Math.max(8, my - h - 12);
+    ballon.style.left = x + 'px'; ballon.style.top = y + 'px';
+  }
+  function toon(){
+    if(!doel || !doel.isConnected) return verberg();
+    const t = uitlegVan(doel); if(!t) return verberg();
+    ballon.textContent = t; ballon.classList.add('zichtbaar'); plaats();
+  }
+  function verberg(){ clearTimeout(timer); ballon.classList.remove('zichtbaar'); }
+  addEventListener('pointerover', e => {
+    if(e.pointerType !== 'mouse') return;
+    const el = e.target.closest && e.target.closest('[title],[data-uitleg]');
+    if(el === doel) return;
+    verberg(); doel = el;
+    if(!el || el.id === 'knopUitleg') return;
+    uitlegVan(el);   // meteen: dan komt het wolkje van de browser niet meer
+    timer = setTimeout(toon, WACHT);
+  }, true);
+  addEventListener('pointermove', e => {
+    mx = e.clientX; my = e.clientY;
+    if(e.pointerType !== 'mouse' || !doel) return;
+    if(doel.hasAttribute('title')){ uitlegVan(doel); if(ballon.classList.contains('zichtbaar')) toon(); }   // de uitleg veranderde onderweg
+    if(ballon.classList.contains('zichtbaar')) plaats();
+  }, true);
+  addEventListener('pointerdown', () => { verberg(); }, true);
+  addEventListener('pointerleave', () => { verberg(); doel = null; });
+  document.addEventListener('mouseleave', () => { verberg(); doel = null; });
+  addEventListener('wheel', () => verberg(), { passive: true, capture: true });
+  addEventListener('keydown', () => verberg(), true);
+  addEventListener('blur', () => { verberg(); doel = null; });
+})();
 </script>
 </body>
 </html>

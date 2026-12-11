@@ -115,6 +115,7 @@ const DECOR = ['molen', 'huis', 'struik', 'lantaarn', 'bank', 'vogelverschrikker
                'f1', 'racefiets', 'voetbal', 'tablet', 'stoommachine',    // v0.99 (items2.png)
                'ridder', 'vlag', 'koe', 'hart',                           // v1.3 (items3.png)
                'betonmolen', 'bouwvakker', 'kraan', 'hangmat', 'ruimtemannetje',
+               'inboedel',                                                // (v3.7) kamers achter de ramen (inboedel.png, inboedel2.png)
                'planeetplant', 'raketje', 'kristal',                      // v1.56 (vreemde planeet)
                'duiveltje', 'zweefmolen', 'borstbeeld', 'beestje',        // v1.74 (items6.png)
                'spelcomputer', 'robot', 'bliksem',                        // v1.75 (items7.png); de computer is sinds v1.76 een stevig ding
@@ -172,6 +173,7 @@ function spulMaat(o){   // breedte en hoogte in blokjes (een o is 6 blokjes hoog
     case 'betonmolen': return { b:11, h:11 };   // decor uit items4.png (v1.13)
     case 'bouwvakker': return { b:11, h:11 };
     case 'kraan':      return { b:30, h:32 };   // een echte bouwkraan: zo'n vijf o's hoog
+    case 'inboedel':   { const s = INBOEDELS[o.maat] || INBOEDELS.kantoor; return { b:s.b, h:s.h }; }   // (v3.7)
     case 'hangmat':    return { b:16, h:10 };
     case 'ruimtemannetje': return { b:7, h:12 };
     case 'planeetplant': return { b:9, h:13 };   // (v1.56) decor voor de vreemde planeet
@@ -340,6 +342,7 @@ function tekenOndergrond(c, o){
   c.restore();
 }
 function tekenDecor(c, o, t){
+  if(o.soort === 'inboedel'){ tekenInboedel(c, o); return; }   // (v3.7)
   if(o.soort === 'rook'){ tekenRook(c, o, t); return; }
   if(isOndergrond(o)){ tekenOndergrond(c, o); return; }
   const m = objectMaat(o), x = o.x*BLOK, y = o.y*BLOK, b = m.b*BLOK, h = m.h*BLOK, onder = y + h + DECOR_ZAK;
@@ -787,4 +790,172 @@ const ACHTERGRONDGELUIDEN = {
   berghut:   { naam: 'Berghut',    lus: [0.1, 135.2] }, // (spel v2.86)
   computer:  { naam: 'Computer',   lus: [0.1, 97.3] },  // (spel v2.87) mix van comp1 t/m comp5
   zee:       { naam: 'Zee',        lus: [0.1, 71.1] },  // (spel v2.88)
+  poolwind:  { naam: 'Poolwind',   lus: [0.1, 34.1] },  // (spel v3.18) poolwind.mp3 (40 s, ebt weg): 0-37 s, lus van 34 s (overvloeier 3 s)
 };
+// =====================================================================
+// (spel v3.6, editor v2.63) GLAS EN STAAL (Arjen, Manhattan)
+// - Staal: het geraamte van een glazen toren. Gaat nooit kapot, door niets en niemand (ook niet door een bom).
+// - Glas: ramen. Elk stuk glas dat door staal, ander terrein of een raamscheiding is omringd, is één raam.
+//   Gaat er iets van een raam kapot, dan versplintert het hele raam (Bomby, een kopstoot van Rocky, een mijn).
+// - Een raamscheiding is een onzichtbaar lijntje tussen twee kolommen (in de editor een stippellijn). Het scheidt
+//   alleen de ramen: als de ramen kapot zijn, lopen de o's er gewoon doorheen.
+// - Het glas wordt half over het staal eromheen getekend: zolang de ramen heel zijn, zie je het geraamte niet.
+// In het levelbestand: T = staal, L = blauw glas, N = groen glas, U = goud glas;
+// raamscheidingen: [[x, y0, y1], ...] = een lijntje links van kolom x, van rij y0 tot en met y1.
+// =====================================================================
+const GLAS_TEKENS = { L: 1, N: 2, U: 3 };
+const GLAS_KLEUREN = [null,
+  { naam: 'Blauw glas', boven: [168, 214, 242], onder: [38, 92, 158], rand: 'rgba(16,40,72,.7)', scherf: [200, 232, 255] },
+  { naam: 'Groen glas', boven: [178, 226, 206], onder: [30, 104, 92], rand: 'rgba(12,52,44,.7)', scherf: [206, 248, 228] },
+  { naam: 'Goud glas',  boven: [250, 226, 150], onder: [146, 96, 34], rand: 'rgba(80,48,10,.7)', scherf: [255, 240, 190] }
+];
+// lijst [[x, y0, y1], ...] -> Set van blokjes (y*W + x) met een scheiding aan de linkerkant
+function scheidingSet(lijst, W, H){
+  const s = new Set();
+  for(const d of lijst || []){
+    if(!Array.isArray(d) || d.length < 3) continue;
+    const x = d[0] | 0, a = Math.max(0, Math.min(d[1], d[2]) | 0), b = Math.min(H - 1, Math.max(d[1], d[2]) | 0);
+    if(x <= 0 || x >= W) continue;
+    for(let y = a; y <= b; y++) s.add(y*W + x);
+  }
+  return s;
+}
+// Set -> lijst [[x, y0, y1], ...] (aaneengesloten rijen worden één lijntje)
+function scheidingLijst(set, W){
+  const perKolom = new Map();
+  for(const k of set){ const x = k % W, y = (k - x)/W; if(!perKolom.has(x)) perKolom.set(x, []); perKolom.get(x).push(y); }
+  const uit = [];
+  for(const x of [...perKolom.keys()].sort((a, b) => a - b)){
+    const ys = perKolom.get(x).sort((a, b) => a - b);
+    let a = ys[0], v = ys[0];
+    for(let i = 1; i <= ys.length; i++){
+      if(i < ys.length && ys[i] === v + 1){ v = ys[i]; continue; }
+      uit.push([x, a, v]); if(i < ys.length){ a = v = ys[i]; }
+    }
+  }
+  return uit;
+}
+// welke ramen zijn er? glasOp(x, y) = 0 (geen glas) of de kleur (1-3). Uit: id per blokje (-1 = geen raam) en de ramen zelf.
+function maakRamen(W, H, glasOp, scheiding){
+  const id = new Int32Array(W*H).fill(-1), lijst = [];
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const k0 = y*W + x, kl = glasOp(x, y);
+    if(!kl || id[k0] >= 0) continue;
+    const r = { nr: lijst.length, kleur: kl, cellen: [], x0: x, x1: x, y0: y, y1: y }, rij = [k0];
+    id[k0] = r.nr;
+    while(rij.length){
+      const k = rij.pop(), cx = k % W, cy = (k - cx)/W;
+      r.cellen.push(k);
+      if(cx < r.x0) r.x0 = cx; if(cx > r.x1) r.x1 = cx; if(cy < r.y0) r.y0 = cy; if(cy > r.y1) r.y1 = cy;
+      const buren = [];
+      if(cx > 0 && !(scheiding && scheiding.has(k))) buren.push(k - 1);
+      if(cx < W - 1 && !(scheiding && scheiding.has(k + 1))) buren.push(k + 1);
+      if(cy > 0) buren.push(k - W);
+      if(cy < H - 1) buren.push(k + W);
+      for(const j of buren){ if(id[j] >= 0) continue; const jx = j % W, jy = (j - jx)/W; if(glasOp(jx, jy) !== kl) continue; id[j] = r.nr; rij.push(j); }
+    }
+    lijst.push(r);
+  }
+  return { id, lijst };
+}
+// één blokje staal: donker metaal met een lichte bovenrand en klinknageltjes
+function tekenStaalBlok(c, x, y, BL, staalOp){
+  const px = x*BL, py = y*BL;
+  c.fillStyle = 'rgb(74,82,94)'; c.fillRect(px, py, BL, BL);
+  c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(px, py + BL*0.35, BL, BL*0.3);   // het lijf van de balk iets lichter
+  if(!staalOp(x, y - 1)){ c.fillStyle = 'rgba(200,214,230,.55)'; c.fillRect(px, py, BL, 0.75); }
+  if(!staalOp(x, y + 1)){ c.fillStyle = 'rgba(10,14,20,.55)'; c.fillRect(px, py + BL - 0.75, BL, 0.75); }
+  if(!staalOp(x - 1, y)){ c.fillStyle = 'rgba(10,14,20,.35)'; c.fillRect(px, py, 0.75, BL); }
+  if(!staalOp(x + 1, y)){ c.fillStyle = 'rgba(10,14,20,.45)'; c.fillRect(px + BL - 0.75, py, 0.75, BL); }
+  if((x + y) % 2 === 0){ c.fillStyle = 'rgba(190,200,212,.6)'; c.fillRect(px + BL/2 - 0.6, py + BL/2 - 0.6, 1.2, 1.2); }   // klinknagel
+}
+// de ramen tekenen. vak (optioneel, in blokjes): alleen ramen die daarin vallen.
+// Elk raam: kleurverloop (licht boven, donker onder), een zachte weerspiegeling van de lucht, twee schuine
+// glansstrepen en een dun randje. Grenst het glas aan staal, dan steekt het een half blokje over het staal heen.
+function tekenRamen(c, ramen, W, H, BL, glasOp, staalOp, vak){
+  if(!ramen) return;
+  const half = BL/2;
+  for(const r of ramen.lijst){
+    if(r.weg) continue;
+    if(vak && (r.x1 < vak.k0 - 1 || r.x0 > vak.k1 + 1 || r.y1 < vak.r0 - 1 || r.y0 > vak.r1 + 1)) continue;
+    const kl = GLAS_KLEUREN[r.kleur] || GLAS_KLEUREN[1];
+    // de vorm: elk blokje, uitgebreid over het staal ernaast
+    const vorm = new Path2D(), randen = new Path2D();
+    let yb = Infinity, yo = -Infinity, xl = Infinity, xr = -Infinity;
+    for(const k of r.cellen){
+      const x = k % W, y = (k - x)/W;
+      const l = staalOp(x - 1, y) ? half : 0, rr = staalOp(x + 1, y) ? half : 0, b = staalOp(x, y - 1) ? half : 0, o = staalOp(x, y + 1) ? half : 0;
+      const x0 = x*BL - l, x1 = (x + 1)*BL + rr, y0 = y*BL - b, y1 = (y + 1)*BL + o;
+      vorm.rect(x0, y0, x1 - x0, y1 - y0);
+      if(y0 < yb) yb = y0; if(y1 > yo) yo = y1; if(x0 < xl) xl = x0; if(x1 > xr) xr = x1;
+      // randjes waar dit raam ophoudt
+      const zelf = (ax, ay) => ax >= 0 && ay >= 0 && ax < W && ay < H && ramen.id[ay*W + ax] === r.nr;
+      if(!zelf(x - 1, y)){ randen.moveTo(x0 + 0.3, y0); randen.lineTo(x0 + 0.3, y1); }
+      if(!zelf(x + 1, y)){ randen.moveTo(x1 - 0.3, y0); randen.lineTo(x1 - 0.3, y1); }
+      if(!zelf(x, y - 1)){ randen.moveTo(x0, y0 + 0.3); randen.lineTo(x1, y0 + 0.3); }
+      if(!zelf(x, y + 1)){ randen.moveTo(x0, y1 - 0.3); randen.lineTo(x1, y1 - 0.3); }
+    }
+    const kleur = (a, t) => `rgb(${Math.round(a[0] + (kl.onder[0] - a[0])*t)},${Math.round(a[1] + (kl.onder[1] - a[1])*t)},${Math.round(a[2] + (kl.onder[2] - a[2])*t)})`;
+    const g = c.createLinearGradient(xl, yb, xl + (xr - xl)*0.25, yo);
+    g.addColorStop(0, kleur(kl.boven, 0)); g.addColorStop(0.55, kleur(kl.boven, 0.55)); g.addColorStop(1, kleur(kl.boven, 1));
+    c.save();
+    c.fillStyle = g; c.fill(vorm);
+    c.clip(vorm);
+    // weerspiegeling: een lichte gloed bovenin
+    const w = c.createLinearGradient(0, yb, 0, yb + Math.min(3*BL, (yo - yb)*0.5));
+    w.addColorStop(0, 'rgba(255,255,255,.28)'); w.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = w; c.fillRect(xl, yb, xr - xl, yo - yb);
+    // twee schuine glansstrepen (een brede en een smalle), per raam op een eigen plek
+    const hgt = yo - yb, sch = hgt*0.6, plek = ((r.x0*7 + r.y0*13) % 10)/10;
+    for(const [pos, br, a] of [[0.18 + plek*0.3, 0.16, 0.2], [0.42 + plek*0.3, 0.07, 0.16]]){
+      const bx = xl + (xr - xl)*pos, bb = Math.max(2, (xr - xl)*br);
+      c.fillStyle = `rgba(255,255,255,${a})`;
+      c.beginPath(); c.moveTo(bx, yb); c.lineTo(bx + bb, yb); c.lineTo(bx + bb - sch, yo); c.lineTo(bx - sch, yo); c.closePath(); c.fill();
+    }
+    c.restore();
+    // het randje van het raam
+    c.save(); c.lineWidth = 0.6; c.strokeStyle = kl.rand; c.stroke(randen); c.restore();
+  }
+}
+// =====================================================================
+// (spel v3.7, editor v2.64) INBOEDEL: kamers achter de ramen van een glazen toren (Arjen, Manhattan).
+// Plaatjes: Images\inboedel.png (kantoor, woonkamer, keuken) en inboedel2.png (inloopkast, badkamer, kinderkamer),
+// losgeknipt en verkleind tot 192 pixels hoog. Elke kamer is 8 blokjes hoog: precies één verdieping van de Raampartij.
+// Een achtergrondobject (de o's lopen erlangs), maar zonder waas: het staat vlak achter het glas.
+// Je ziet een kamer alleen binnen het gebouw (waar bij het begin glas of staal zat), dus nooit naast de toren in de lucht.
+// In de editor zie je het stuk buiten het gebouw niet (v2.65); staat hij helemaal buiten een gebouw, dan wel doorzichtig.
+// =====================================================================
+const INBOEDELS = {
+  kantoor:     { b: 39, h: 8, img: 'inboedel_kantoor' },
+  woonkamer:   { b: 38, h: 8, img: 'inboedel_woonkamer' },
+  keuken:      { b: 38, h: 8, img: 'inboedel_keuken' },
+  kast:        { b: 19, h: 8, img: 'inboedel_kast' },
+  badkamer:    { b: 19, h: 8, img: 'inboedel_badkamer' },
+  kinderkamer: { b: 18, h: 8, img: 'inboedel_kinderkamer' }
+};
+for(const s of Object.values(INBOEDELS)) OBJ_BRON[s.img] = 'plaatjes/' + s.img + '.webp';
+let inboedelGebouw = null;   // (x, y) -> hoort dit blokje bij een gebouw? Wordt gezet door het spel en de editor.
+// (v3.10) ook een lege ruimte binnen een toren telt als gebouw: een leeg blokje met staal erboven én eronder
+// (in dezelfde kolom, hoogstens BINNEN_MAX blokjes ver), zoals een holle penthouse-kamer. Buiten tussen de torens
+// is dat er niet (daar zit geen stalen vloer onder en een stalen dak boven).
+const BINNEN_MAX = 20;
+function isBinnen(x, y, leeg, staal){
+  if(!leeg(x, y)) return false;
+  let boven = false, onder = false;
+  for(let d = 1; d <= BINNEN_MAX && !boven; d++){ if(staal(x, y - d)) boven = true; else if(!leeg(x, y - d)) break; }
+  for(let d = 1; d <= BINNEN_MAX && !onder; d++){ if(staal(x, y + d)) onder = true; else if(!leeg(x, y + d)) break; }
+  return boven && onder;
+}
+function tekenInboedel(c, o){
+  const s = INBOEDELS[o.maat] || INBOEDELS.kantoor, x = o.x*BLOK, y = o.y*BLOK, b = s.b*BLOK, h = s.h*BLOK;
+  const img = objPlaatje(s.img);
+  const teken = () => { if(img) c.drawImage(img, x, y, b, h); else { c.fillStyle = 'rgba(200,160,120,.5)'; c.fillRect(x, y, b, h); }
+    c.fillStyle = 'rgba(20,16,30,.14)'; c.fillRect(x, y, b, h); };   // een tikje gedempt: de o's blijven goed zichtbaar
+  c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  if(o.mini || !inboedelGebouw){ teken(); c.restore(); return; }
+  const p = new Path2D(); let iets = false;
+  for(let by = o.y; by < o.y + s.h; by++) for(let bx = o.x; bx < o.x + s.b; bx++) if(inboedelGebouw(bx, by)){ p.rect(bx*BLOK, by*BLOK, BLOK, BLOK); iets = true; }
+  if(iets){ c.clip(p); teken(); }
+  else if(typeof window !== 'undefined' && window.OELIE_EDITOR){ c.globalAlpha *= 0.3; teken(); }   // (v2.65) editor: helemaal buiten een gebouw toch doorzichtig laten zien (anders raak je hem kwijt)
+  c.restore();
+}
