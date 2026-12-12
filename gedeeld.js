@@ -836,7 +836,34 @@ function scheidingLijst(set, W){
   return uit;
 }
 // welke ramen zijn er? glasOp(x, y) = 0 (geen glas) of de kleur (1-3). Uit: id per blokje (-1 = geen raam) en de ramen zelf.
-function maakRamen(W, H, glasOp, scheiding){
+// (spel v3.20, editor v2.73) SCHIJNNADEN (Arjen, het ramenlevel): een lijntje dat eruitziet als de rand tussen twee
+// ramen, maar ze niet scheidt. Zo lijkt een raam dat stiekem drie verdiepingen diep is (of doorloopt naar opzij)
+// precies op een rijtje gewone ramen. Pas na de kopstoot of de boor weet de speler hoe het zit.
+// - staand: [[x, y0, y1], ...] = een naad links van kolom x (net als een raamscheiding, maar het raam loopt door)
+// - liggend: [[y, x0, x1], ...] = een naad door het midden van rij y. Die rij is glas waar anders een stalen spant zou
+//   zitten; de naad ligt precies waar de rand tussen twee ramen boven en onder een spant zou liggen.
+// In het levelbestand: schijnnaden: { staand: [...], liggend: [...] }
+function nadenSet(sn, W, H){
+  const v = scheidingSet(sn && sn.staand, W, H), h = new Set();
+  for(const d of (sn && sn.liggend) || []){
+    if(!Array.isArray(d) || d.length < 3) continue;
+    const y = d[0] | 0, a = Math.max(0, Math.min(d[1], d[2]) | 0), b = Math.min(W - 1, Math.max(d[1], d[2]) | 0);
+    if(y < 0 || y >= H) continue;
+    for(let x = a; x <= b; x++) h.add(y*W + x);
+  }
+  return { v, h };
+}
+// Set (y*W + x) -> [[y, x0, x1], ...] (aaneengesloten stukjes in een rij worden één lijntje)
+function liggendLijst(set, W){
+  const ks = [...set].sort((a, b) => a - b), uit = [];
+  for(let i = 0; i < ks.length; i++){
+    const y = Math.floor(ks[i]/W), x0 = ks[i] - y*W; let x1 = x0;
+    while(i + 1 < ks.length && ks[i + 1] === y*W + x1 + 1 && x1 + 1 < W){ x1++; i++; }
+    uit.push([y, x0, x1]);
+  }
+  return uit;
+}
+function maakRamen(W, H, glasOp, scheiding, naden){
   const id = new Int32Array(W*H).fill(-1), lijst = [];
   for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
     const k0 = y*W + x, kl = glasOp(x, y);
@@ -856,7 +883,7 @@ function maakRamen(W, H, glasOp, scheiding){
     }
     lijst.push(r);
   }
-  return { id, lijst };
+  return { id, lijst, naden: (naden && (naden.v.size || naden.h.size)) ? naden : null };
 }
 // één blokje staal: donker metaal met een lichte bovenrand en klinknageltjes
 function tekenStaalBlok(c, x, y, BL, staalOp){
@@ -879,6 +906,7 @@ function tekenRamen(c, ramen, W, H, BL, glasOp, staalOp, vak){
     if(r.weg) continue;
     if(vak && (r.x1 < vak.k0 - 1 || r.x0 > vak.k1 + 1 || r.y1 < vak.r0 - 1 || r.y0 > vak.r1 + 1)) continue;
     const kl = GLAS_KLEUREN[r.kleur] || GLAS_KLEUREN[1];
+    if(ramen.naden && raamHeeftNaad(r, ramen, W)){ tekenRuitenMetNaden(c, r, ramen, W, BL, staalOp, kl); continue; }   // (v3.20)
     // de vorm: elk blokje, uitgebreid over het staal ernaast
     const vorm = new Path2D(), randen = new Path2D();
     let yb = Infinity, yo = -Infinity, xl = Infinity, xr = -Infinity;
@@ -895,27 +923,87 @@ function tekenRamen(c, ramen, W, H, BL, glasOp, staalOp, vak){
       if(!zelf(x, y - 1)){ randen.moveTo(x0, y0 + 0.3); randen.lineTo(x1, y0 + 0.3); }
       if(!zelf(x, y + 1)){ randen.moveTo(x0, y1 - 0.3); randen.lineTo(x1, y1 - 0.3); }
     }
-    const kleur = (a, t) => `rgb(${Math.round(a[0] + (kl.onder[0] - a[0])*t)},${Math.round(a[1] + (kl.onder[1] - a[1])*t)},${Math.round(a[2] + (kl.onder[2] - a[2])*t)})`;
-    const g = c.createLinearGradient(xl, yb, xl + (xr - xl)*0.25, yo);
-    g.addColorStop(0, kleur(kl.boven, 0)); g.addColorStop(0.55, kleur(kl.boven, 0.55)); g.addColorStop(1, kleur(kl.boven, 1));
-    c.save();
-    c.fillStyle = g; c.fill(vorm);
-    c.clip(vorm);
-    // weerspiegeling: een lichte gloed bovenin
-    const w = c.createLinearGradient(0, yb, 0, yb + Math.min(3*BL, (yo - yb)*0.5));
-    w.addColorStop(0, 'rgba(255,255,255,.28)'); w.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = w; c.fillRect(xl, yb, xr - xl, yo - yb);
-    // twee schuine glansstrepen (een brede en een smalle), per raam op een eigen plek
-    const hgt = yo - yb, sch = hgt*0.6, plek = ((r.x0*7 + r.y0*13) % 10)/10;
-    for(const [pos, br, a] of [[0.18 + plek*0.3, 0.16, 0.2], [0.42 + plek*0.3, 0.07, 0.16]]){
-      const bx = xl + (xr - xl)*pos, bb = Math.max(2, (xr - xl)*br);
-      c.fillStyle = `rgba(255,255,255,${a})`;
-      c.beginPath(); c.moveTo(bx, yb); c.lineTo(bx + bb, yb); c.lineTo(bx + bb - sch, yo); c.lineTo(bx - sch, yo); c.closePath(); c.fill();
-    }
-    c.restore();
-    // het randje van het raam
-    c.save(); c.lineWidth = 0.6; c.strokeStyle = kl.rand; c.stroke(randen); c.restore();
+    tekenRuit(c, kl, vorm, randen, xl, xr, yb, yo, r.x0, r.y0, BL);
   }
+}
+// één ruit tekenen: kleurverloop, weerspiegeling, glansstrepen en het randje
+function tekenRuit(c, kl, vorm, randen, xl, xr, yb, yo, cx0, cy0, BL){
+  const kleur = (a, t) => `rgb(${Math.round(a[0] + (kl.onder[0] - a[0])*t)},${Math.round(a[1] + (kl.onder[1] - a[1])*t)},${Math.round(a[2] + (kl.onder[2] - a[2])*t)})`;
+  const g = c.createLinearGradient(xl, yb, xl + (xr - xl)*0.25, yo);
+  g.addColorStop(0, kleur(kl.boven, 0)); g.addColorStop(0.55, kleur(kl.boven, 0.55)); g.addColorStop(1, kleur(kl.boven, 1));
+  c.save();
+  c.fillStyle = g; c.fill(vorm);
+  c.clip(vorm);
+  // weerspiegeling: een lichte gloed bovenin
+  const w = c.createLinearGradient(0, yb, 0, yb + Math.min(3*BL, (yo - yb)*0.5));
+  w.addColorStop(0, 'rgba(255,255,255,.28)'); w.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = w; c.fillRect(xl, yb, xr - xl, yo - yb);
+  // twee schuine glansstrepen (een brede en een smalle), per raam op een eigen plek
+  const hgt = yo - yb, sch = hgt*0.6, plek = ((cx0*7 + cy0*13) % 10)/10;
+  for(const [pos, br, a] of [[0.18 + plek*0.3, 0.16, 0.2], [0.42 + plek*0.3, 0.07, 0.16]]){
+    const bx = xl + (xr - xl)*pos, bb = Math.max(2, (xr - xl)*br);
+    c.fillStyle = `rgba(255,255,255,${a})`;
+    c.beginPath(); c.moveTo(bx, yb); c.lineTo(bx + bb, yb); c.lineTo(bx + bb - sch, yo); c.lineTo(bx - sch, yo); c.closePath(); c.fill();
+  }
+  c.restore();
+  // het randje van het raam
+  c.save(); c.lineWidth = 0.6; c.strokeStyle = kl.rand; c.stroke(randen); c.restore();
+}
+// (v3.20) zit er in dit raam een schijnnaad?
+function raamHeeftNaad(r, ramen, W){
+  const n = ramen.naden;
+  for(const k of r.cellen){
+    if(n.h.has(k)) return true;
+    if(n.v.has(k) && k % W > 0 && ramen.id[k - 1] === r.nr) return true;
+  }
+  return false;
+}
+// (v3.20) een raam met schijnnaden: in halve blokjes verdelen in losse ruiten, en elke ruit tekenen alsof het een
+// eigen raam is. Een liggende naad splitst een blokje in een boven- en onderhelft (net als een spant: elk raam steekt
+// er een half blokje over), een staande naad loopt langs de rand van een blokje (net als een raamscheiding).
+function tekenRuitenMetNaden(c, r, ramen, W, BL, staalOp, kl){
+  const n = ramen.naden, half = BL/2, W2 = W*2, stuk = new Map();   // halve blokjes: sleutel sy*W2 + sx -> ruitnummer
+  const inRaam = (x, y) => x >= 0 && y >= 0 && x < W && ramen.id[y*W + x] === r.nr;
+  for(const k of r.cellen){ const x = k % W, y = (k - x)/W; for(let j = 0; j < 2; j++) for(let i = 0; i < 2; i++) stuk.set((2*y + j)*W2 + 2*x + i, -1); }
+  // buren van een half blokje (sx, sy) binnen hetzelfde raam, met de naden ertussen
+  const buren = (sx, sy) => {
+    const x = sx >> 1, y = sy >> 1, i = sx & 1, j = sy & 1, k = y*W + x, u = [];
+    if(i === 0){ u.push([sx + 1, sy]); if(inRaam(x - 1, y) && !n.v.has(k)) u.push([sx - 1, sy]); }
+    else { u.push([sx - 1, sy]); if(inRaam(x + 1, y) && !n.v.has(k + 1)) u.push([sx + 1, sy]); }
+    if(j === 0){ if(!n.h.has(k)) u.push([sx, sy + 1]); if(inRaam(x, y - 1)) u.push([sx, sy - 1]); }
+    else { if(!n.h.has(k)) u.push([sx, sy - 1]); if(inRaam(x, y + 1)) u.push([sx, sy + 1]); }
+    return u;
+  };
+  const ruiten = [];
+  for(const [s0, v0] of stuk){
+    if(v0 >= 0) continue;
+    const nr = ruiten.length, lijst = [s0], rij = [s0]; stuk.set(s0, nr);
+    while(rij.length){
+      const s = rij.pop(), sx = s % W2, sy = (s - sx)/W2;
+      for(const [bx, by] of buren(sx, sy)){ const b = by*W2 + bx; if(stuk.get(b) === -1){ stuk.set(b, nr); rij.push(b); lijst.push(b); } }
+    }
+    ruiten.push(lijst);
+  }
+  ruiten.forEach((lijst, nr) => {
+    const vorm = new Path2D(), randen = new Path2D();
+    let yb = Infinity, yo = -Infinity, xl = Infinity, xr = -Infinity, sx0 = Infinity, sy0 = Infinity;
+    const zelf = (ax, ay) => ax >= 0 && ax < W2 && ay >= 0 && stuk.get(ay*W2 + ax) === nr;
+    for(const s of lijst){
+      const sx = s % W2, sy = (s - sx)/W2, x = sx >> 1, y = sy >> 1, i = sx & 1, j = sy & 1;
+      const ligNaad = n.h.has(y*W + x);   // in een naadrij (waar anders staal zou zitten) niet opzij over het staal heen
+      const l = (!ligNaad && i === 0 && staalOp(x - 1, y)) ? half : 0, rr = (!ligNaad && i === 1 && staalOp(x + 1, y)) ? half : 0;
+      const b = (j === 0 && staalOp(x, y - 1)) ? half : 0, o = (j === 1 && staalOp(x, y + 1)) ? half : 0;
+      const x0 = sx*half - l, x1 = (sx + 1)*half + rr, y0 = sy*half - b, y1 = (sy + 1)*half + o;
+      vorm.rect(x0, y0, x1 - x0, y1 - y0);
+      if(y0 < yb) yb = y0; if(y1 > yo) yo = y1; if(x0 < xl) xl = x0; if(x1 > xr) xr = x1;
+      if(sx < sx0) sx0 = sx; if(sy < sy0) sy0 = sy;
+      if(!zelf(sx - 1, sy)){ randen.moveTo(x0 + 0.3, y0); randen.lineTo(x0 + 0.3, y1); }
+      if(!zelf(sx + 1, sy)){ randen.moveTo(x1 - 0.3, y0); randen.lineTo(x1 - 0.3, y1); }
+      if(!zelf(sx, sy - 1)){ randen.moveTo(x0, y0 + 0.3); randen.lineTo(x1, y0 + 0.3); }
+      if(!zelf(sx, sy + 1)){ randen.moveTo(x0, y1 - 0.3); randen.lineTo(x1, y1 - 0.3); }
+    }
+    tekenRuit(c, kl, vorm, randen, xl, xr, yb, yo, Math.ceil(sx0/2), Math.ceil(sy0/2), BL);   // dezelfde glansstrepen als een echt raam op die plek
+  });
 }
 // =====================================================================
 // (spel v3.7, editor v2.64) INBOEDEL: kamers achter de ramen van een glazen toren (Arjen, Manhattan).

@@ -784,6 +784,11 @@ const WOORDEN = {
   'Ramen': { en: 'Windows', de: 'Fenster', fr: 'Fenêtres' },
   'Raampartij': { en: 'Window block', de: 'Fensterfront', fr: 'Façade vitrée' },
   'Raamscheiding': { en: 'Window divider', de: 'Fenstertrenner', fr: 'Séparation' },
+  'Schijnnaad': { en: 'Fake seam', de: 'Scheinnaht', fr: 'Faux joint' },   // (editor v2.73)
+  'Klik op een stalen spant tussen twee ramen: het staal wordt glas, maar je ziet nog steeds twee ramen. Klik op een raamscheiding: de ramen lopen door, maar je ziet nog steeds de rand. Rechtermuis zet het terug.': {
+    en: 'Click a steel beam between two windows: the steel becomes glass, but you still see two windows. Click a window divider: the windows join, but you still see the edge. Right mouse button undoes it.',
+    de: 'Klicke auf einen Stahlträger zwischen zwei Fenstern: Der Stahl wird zu Glas, aber man sieht immer noch zwei Fenster. Klicke auf einen Fenstertrenner: Die Fenster gehen ineinander über, aber man sieht noch den Rand. Rechte Maustaste macht es rückgängig.',
+    fr: 'Clique sur une poutre en acier entre deux fenêtres : l\'acier devient du verre, mais on voit toujours deux fenêtres. Clique sur une séparation : les fenêtres se rejoignent, mais on voit toujours le bord. Le bouton droit annule.' },
   'Verdieping': { en: 'Floor', de: 'Etage', fr: 'Étage' },
   'Raambreedte': { en: 'Window width', de: 'Fensterbreite', fr: 'Largeur' },
   'Trek een rechthoek: hij vult zich met verdiepingen van glas en stalen spanten (W)': { en: 'Drag a rectangle: it fills with floors of glass and steel beams (W)', de: 'Zieh ein Rechteck: es füllt sich mit Etagen aus Glas und Stahlträgern (W)', fr: 'Trace un rectangle : il se remplit d’étages de verre et de poutres d’acier (W)' },

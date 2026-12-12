@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v3.19</title>
+<title>Oelieboelie v3.21</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -302,7 +302,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v3.19 · Willekeurig voorleesduo aan het eind van een level: nu ook vader en dochter in de hangmat',
+  versie: 'v3.21 · Twee nieuwe voorleesduo\'s: opa met kleinzoon bij de open haard, oma met kleindochter op de bank',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -685,12 +685,19 @@ const KAMER_STEMMINGEN = 4;
 // voetY = onderkant (hier 'staat' de pop als ze rechtop gaan zitten), licht = de lamp/lantaarn die feller gaat gloeien,
 // hoofden = tussen de twee hoofden (sterretjes), boek = midden van het boek (daar springen de o's in),
 // wolk = waar de toverwolk heen vliegt. muur/vloer = de kleuren van de ruimte eromheen.
-// Bronnen in Images: lege_stoel + voorlezen(_verveeld/_beetje/_opgetogen); vader_leeg + vader_verveeld/_beetje/_enthousiast/_opgetogen.
+// Bronnen in Images: lege_stoel + voorlezen(_verveeld/_beetje/_opgetogen); vader_, opa_ en oma_ leeg/verveeld/beetje/enthousiast/opgetogen.
+// Extra's: vuur = een flakkerende gloed op die plek, stoom = sliertjes stoom die daar opstijgen.
 const KAMER_DUOS = [
   { naam: 'moeder', src: 'plaatjes/kamerdelen.webp', w: 880, h: 622, voetY: 600, licht: [733, 120], hoofden: [410, 150],
     boek: [322, 329], wolk: [95, 150], muur: ['#3b2620', '#5a392a'], vloer: '#4a2f1f' },
   { naam: 'vader', src: 'plaatjes/kamer_vader.webp', w: 880, h: 587, voetY: 560, licht: [773, 387], hoofden: [455, 135],
-    boek: [464, 306], wolk: [130, 10], muur: ['#1c2442', '#3d3a5e'], vloer: '#2c3a2a' }   // hangmat in de tuin, 's avonds
+    boek: [464, 306], wolk: [130, 10], muur: ['#1c2442', '#3d3a5e'], vloer: '#2c3a2a' },  // hangmat in de tuin, 's avonds
+  // (v3.21) opa met kleinzoon: schommelstoel bij de open haard, met een slapende kater; het vuur flakkert (vuur)
+  { naam: 'opa', src: 'plaatjes/kamer_opa.webp', w: 880, h: 617, voetY: 590, licht: [704, 352], hoofden: [340, 125],
+    boek: [360, 288], wolk: [560, 10], muur: ['#3a2418', '#5e3a22'], vloer: '#4a2c1c', vuur: [704, 360] },
+  // (v3.21) oma met kleindochter: bloemetjesbank, theepot op een tafeltje (stoom), schemerlamp
+  { naam: 'oma', src: 'plaatjes/kamer_oma.webp', w: 880, h: 587, voetY: 565, licht: [768, 112], hoofden: [480, 179],
+    boek: [408, 304], wolk: [160, 64], muur: ['#3d2a3a', '#5e4256'], vloer: '#4a3328', stoom: [150, 262] }
 ];
 let vorigDuo = -1;
 function kiesKamerDuo(){
@@ -809,7 +816,7 @@ function maakLevel(d){
     typen: Object.fromEntries(ALLE_TYPEN.map(t => [t, Math.max(0, (d.typen || STANDAARD_TYPEN)[t] || 0)])),
     objecten: (d.objecten || []).map((o, i) => ({...o, latId: i})), objKaart: null,   // (v2.44) latId: elk object een eigen nummer (gaat mee als het valt)
     onder: new Map(), gang: new Set(), trapVan: new Map(), trapKant: new Map(),
-    glas: maakGlas(d, breed), gebouw: maakGebouw(raster, breed), scheiding: scheidingSet(d.raamscheidingen, breed, LEVEL_HOOGTE), ramen: null };
+    glas: maakGlas(d, breed), gebouw: maakGebouw(raster, breed), scheiding: scheidingSet(d.raamscheidingen, breed, LEVEL_HOOGTE), naden: nadenSet(d.schijnnaden, breed, LEVEL_HOOGTE), ramen: null };   // (v3.20) naden: schijnnaden
 }
 // (v3.7) waar de inboedel te zien is: staal en glas, en (v3.10) de lege ruimte binnen een toren (zie isBinnen in gedeeld.js)
 function maakGebouw(raster, breed){
@@ -829,7 +836,7 @@ const glasOp = (bx, by) => (bx < 0 || by < 0 || bx >= level.breed || by >= LEVEL
 const staalOp = (bx, by) => blokOp(bx, by) === STAAL;
 // (v3.7) de inboedel (gedeeld.js) is alleen te zien binnen het gebouw: waar bij het begin van het level staal of glas zat
 inboedelGebouw = (bx, by) => !!(level && level.gebouw && bx >= 0 && by >= 0 && bx < level.breed && by < LEVEL_HOOGTE && level.gebouw[by*level.breed + bx]);
-function maakLevelRamen(){ level.ramen = maakRamen(level.breed, LEVEL_HOOGTE, glasOp, level.scheiding); }
+function maakLevelRamen(){ level.ramen = maakRamen(level.breed, LEVEL_HOOGTE, glasOp, level.scheiding, level.naden); }
 // De vaste objecten in het raster zetten: elk blokje waarvan het midden binnen de vorm valt, wordt OBJECT.
 // In objKaart staat per blokje bij welk object het hoort (-1 = geen), zodat we weten of iets een steile helling is.
 const vormHulp = document.createElement('canvas').getContext('2d');
@@ -3704,7 +3711,8 @@ function robyRij(o, r){
   for(let c = Math.max(0, c0); c <= Math.min(level.breed - 1, c1); c++){
     const s = blokOp(c, r);
     if(s === WATER || s === VUUR){ uit.water = true; continue; }
-    if(s === STAAL || s === GLAS){ uit.staal = true; continue; }   // (v3.6) staal (en glas, dat altijd tussen staal zit): Roby stopt
+    if(s === STAAL){ uit.staal = true; continue; }   // (v3.6) staal: Roby stopt
+    if(s === GLAS){ uit.glas = true; continue; }     // (v3.20) glas: het raam versplintert (zie startBoorRij)
     if(s === LEEG) continue;
     if(s === OBJECT){
       const ob = objectOp(c, r);
@@ -3725,7 +3733,7 @@ function robyRij(o, r){
   }
   return uit;
 }
-const robyLeeg = i => !i.buiten && i.kost === 0 && !i.water && !i.staal && !i.hond && !i.dingen.length;
+const robyLeeg = i => !i.buiten && i.kost === 0 && !i.water && !i.staal && !i.glas && !i.hond && !i.dingen.length;
 // ---- tikken boven of onder Roby ----
 function robyLijfBoven(o){ return o.y - ROBY_ZWEEF - robyBoorL(o) - ROBY_LIJF_H; }
 function robyVak(o){   // de twee tikvakken: boven zijn propeller en onder zijn boorpunt
@@ -3781,7 +3789,7 @@ function robyKlik(o, r){
   const i = robyRij(o, rp), vr = Math.round(o.y/BLOK);
   // (v3.12) kan het niet (water, vuur, hondje of staal tegen het plafond, of staal naast zijn lijf)? Dan probeert hij het toch
   let mislukt = (i.water || i.hond) ? 'doesnotcomputer' : i.staal ? 'metaal' : null, zijStaal = false;
-  if(!mislukt) for(let r = rp + 1; r <= vr - 1; r++) if(robyRij(o, r).staal){ mislukt = 'metaal'; zijStaal = true; break; }
+  if(!mislukt) for(let r = rp + 1; r <= vr - 1; r++){ const ri = robyRij(o, r); if(ri.staal || ri.glas){ mislukt = 'metaal'; zijStaal = true; break; } }
   o.mislukt = mislukt;
   if(!mislukt){
     // (v1.16) wat in de schacht naast zijn lijf zit (van de vloer tot zijn hoofd), gaat meteen weg; dat kost geen boorpunten
@@ -3869,6 +3877,11 @@ function startBoorRij(o, r){
   if(d < 0 && verder.water) return stop();             // omhoog: 1 laag tussen de boor en het water of vuur
   if(i.water) return stop();                           // omlaag: tot op het water of vuur
   if(i.staal) return stop();                           // (v3.6) staal gaat nooit kapot
+  if(i.glas){                                          // (v3.20) Arjen: een boor op glas, daar komt het glas niet goed vanaf.
+    const [c0, c1] = robyKolommen(o);                  // Het hele raam versplintert; dat is zijn beurt (hij boort niet verder).
+    breekRamen(ramenInVak(c0, r, c1, r));              // (Zit er staal in de rij, dan gebeurt er niets: zie hierboven.)
+    return stop();
+  }
   if(i.dingen.length){ robySloop(o, i.dingen); return stop(); }   // kist, boom, put, cactus: kapot, en Roby stopt
   if(i.kost === 0) return stop();                      // doorgebroken
   if(i.kost > o.boor){ o.boor = 0; return stop(); }    // niet genoeg boor meer over voor deze rij
@@ -7470,6 +7483,8 @@ function tekenKamer(){
       ctx.restore();
       // opgetogen: sterretjes om hun hoofden
       if(stem > 2.5) tekenKamerSterren(k, Math.min(1, (stem - 2.5)/0.5)*zicht);
+      if(k.d.vuur) tekenKamerVuur(k, zicht, gloed);
+      if(k.d.stoom) tekenKamerStoom(k, zicht);
     }
     ctx.restore();
   }
@@ -7490,6 +7505,33 @@ function kamerStemming(){
   staat.kamerM += (doel - staat.kamerM)*(1 - Math.exp(-dt*2.2));   // rustig naar de nieuwe stemming toe
   if(eind === 3 && staat.juichStart === null && staat.kamerM > 2.75) staat.juichStart = t;
   return staat.kamerM;
+}
+// (v3.21) het haardvuur van opa flakkert: een warme gloed die onrustig feller en zachter wordt
+function tekenKamerVuur(k, zicht, gloed){
+  const t = staat.tijd, x = k.kx + k.d.vuur[0]*k.s, y = k.ky + k.d.vuur[1]*k.s;
+  const flak = 0.5 + 0.22*Math.sin(t*7.3) + 0.16*Math.sin(t*12.9 + 1.3) + 0.12*Math.sin(t*3.1 + 0.7);
+  const r = k.kw*(0.11 + 0.02*flak);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = zicht*(0.18 + 0.22*flak)*(0.7 + 0.3*gloed);
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, 'rgba(255,170,60,0.9)'); g.addColorStop(0.5, 'rgba(255,110,30,0.35)'); g.addColorStop(1, 'rgba(255,90,20,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+// (v3.21) sliertjes stoom uit de theepot van oma
+function tekenKamerStoom(k, zicht){
+  const t = staat.tijd, x0 = k.kx + k.d.stoom[0]*k.s, y0 = k.ky + k.d.stoom[1]*k.s;
+  ctx.save();
+  for(let i = 0; i < 4; i++){
+    const f = ((t*0.35 + i/4) % 1);
+    const x = x0 + Math.sin(f*5 + i*1.9)*k.kw*0.012, y = y0 - f*k.kh*0.16, r = k.kw*(0.008 + 0.02*f);
+    ctx.globalAlpha = zicht*0.42*Math.sin(f*Math.PI);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
 }
 function tekenKamerSterren(k, sterkte){
   if(sterkte <= 0) return;
@@ -7715,13 +7757,17 @@ function maakContrastVast(k0 = 0, r0 = 0, k1 = level.breed - 1, r1 = LEVEL_HOOGT
     else if(s === MUUR) kl = K.muur; else if(s === BAKSTEEN) kl = K.baksteen; else if(s === VUUR) kl = K.kolen; else if(s === OBJECT) kl = K.hout;
     else if(s === STAAL) kl = K.staal; else if(s === GLAS) kl = K.glas;   // (v3.6)
     if(!kl) continue;
+    const nd = s === GLAS && level.ramen && level.ramen.naden;   // (v3.20) schijnnaden: ook in hoog contrast niet te zien
+    if(nd && nd.h.has(i)) kl = K.staal;                          // een liggende naad ziet eruit als een spant
     g.fillStyle = kl; g.fillRect(px, py, BLOK, BLOK);
+    if(nd && nd.h.has(i)) continue;
     if(s === GLAS && level.ramen){   // (v3.6) een donker randje waar een raam ophoudt, zodat je elk raam apart ziet
       const nr = level.ramen.id[i]; g.fillStyle = K.glasRand;
-      if(x > 0 && level.ramen.id[i - 1] !== nr) g.fillRect(px, py, 1, BLOK);
-      if(x < level.breed - 1 && level.ramen.id[i + 1] !== nr) g.fillRect(px + BLOK - 1, py, 1, BLOK);
-      if(y > 0 && level.ramen.id[i - level.breed] !== nr) g.fillRect(px, py, BLOK, 1);
-      if(y < LEVEL_HOOGTE - 1 && level.ramen.id[i + level.breed] !== nr) g.fillRect(px, py + BLOK - 1, BLOK, 1);
+      const naadV = k => !!(nd && nd.v.has(k)), naadH = k => !!(nd && nd.h.has(k));
+      if(x > 0 && (level.ramen.id[i - 1] !== nr || naadV(i))) g.fillRect(px, py, 1, BLOK);
+      if(x < level.breed - 1 && (level.ramen.id[i + 1] !== nr || naadV(i + 1))) g.fillRect(px + BLOK - 1, py, 1, BLOK);
+      if(y > 0 && (level.ramen.id[i - level.breed] !== nr || naadH(i - level.breed))) g.fillRect(px, py, BLOK, 1);
+      if(y < LEVEL_HOOGTE - 1 && (level.ramen.id[i + level.breed] !== nr || naadH(i + level.breed))) g.fillRect(px, py + BLOK - 1, BLOK, 1);
       continue;
     }
     if(s === MUUR && mt === MAT_CHIP){ if((x + y) % 2 === 0){ g.fillStyle = K.chipStip; g.fillRect(px + 3, py + 3, 2, 2); } continue; }   // printplaat: stipjes

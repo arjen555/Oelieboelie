@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v2.70</title>
+<title>Oelieboelie Editor v2.73</title>
 <style>
   @font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(plaatjes/atkinson-400.woff2) format('woff2');}@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(plaatjes/atkinson-700.woff2) format('woff2');}   /* (lettertype-ombouw) leesletter voor slechtziende spelers, gratis (SIL Open Font License, zie licenties/) */
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
@@ -209,7 +209,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v2.70</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v2.73</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -295,6 +295,7 @@
   <div class="rij" id="raamgereedschap">
     <button data-g="raampartij" title="Trek een rechthoek: hij vult zich met verdiepingen van glas en stalen spanten (W)" data-t-title><span data-t>Raampartij</span></button>
     <button data-g="raamscheiding" title="Klik in een raam om het te splitsen, of sleep een lijntje omlaag. Rechtermuis haalt een scheiding weg." data-t-title><span data-t>Raamscheiding</span></button>
+    <button data-g="schijnnaad" title="Klik op een stalen spant tussen twee ramen: het staal wordt glas, maar je ziet nog steeds twee ramen. Klik op een raamscheiding: de ramen lopen door, maar je ziet nog steeds de rand. Rechtermuis zet het terug." data-t-title><span data-t>Schijnnaad</span></button>
   </div>
   <div class="raamInst">
     <label title="Hoeveel blokjes hoog een verdieping is (tussen twee spanten). Een o is 6 hoog, Rocky 8." data-t-title><span data-t>Verdieping</span> <input id="raamVerdieping" type="number" min="6" max="40" value="8"></label>
@@ -432,7 +433,7 @@ function leegLevel(schermen){
   // begin met een simpele grondlaag, zodat het vel niet leeg is
   for(let y=HOOGTE-8;y<HOOGTE;y++) for(let x=0;x<breed;x++) raster[y*breed+x] = 2;
   return {
-    breed, raster, schermen, objecten: [], kleur: new Uint8Array(breed*HOOGTE), scheid: new Set(),   // (v2.63) scheid: raamscheidingen (zie SK)
+    breed, raster, schermen, objecten: [], kleur: new Uint8Array(breed*HOOGTE), scheid: new Set(), nepV: new Set(), nepH: new Set(),   // (v2.63) scheid: raamscheidingen (zie SK); (v2.73) nepV/nepH: schijnnaden
     potlood: { x: Math.round(breed*0.12)*BLOK, y: (HOOGTE-8)*BLOK - FIGUUR_HOOGTE*2.6 },
     wolk:    { x: (breed-14)*BLOK, y: (HOOGTE-8)*BLOK - 43 }
   };
@@ -442,10 +443,10 @@ const blok = (x,y) => (x<0||y<0||x>=level.breed||y>=HOOGTE) ? 0 : level.raster[y
 
 // ---- Terugdraaien ----
 let terug = [], vooruit = [];
-function momentopname(){ return { raster: level.raster.slice(), kleur: level.kleur.slice(), breed: level.breed, schermen: level.schermen, scheid: new Set(level.scheid || []),
+function momentopname(){ return { raster: level.raster.slice(), kleur: level.kleur.slice(), breed: level.breed, schermen: level.schermen, scheid: new Set(level.scheid || []), nepV: new Set(level.nepV || []), nepH: new Set(level.nepH || []),
   potlood:{...level.potlood}, wolk:{...level.wolk}, objecten: level.objecten.map(o => ({...o})) }; }
 function bewaarStap(){ terug.push(momentopname()); if(terug.length>100) terug.shift(); vooruit = []; }
-function zetTerug(s){ level.raster = s.raster; level.kleur = s.kleur; level.breed = s.breed; level.schermen = s.schermen; level.scheid = s.scheid || new Set();
+function zetTerug(s){ level.raster = s.raster; level.kleur = s.kleur; level.breed = s.breed; level.schermen = s.schermen; level.scheid = s.scheid || new Set(); level.nepV = s.nepV || new Set(); level.nepH = s.nepH || new Set();
   level.potlood = s.potlood; level.wolk = s.wolk; level.objecten = s.objecten; $('breedte').value = String(s.schermen); pasMaatAan(); vernieuwVast(); markeerGewijzigd(); }
 function ongedaan(){ if(!terug.length) return; vooruit.push(momentopname()); zetTerug(terug.pop()); }
 function herhaal(){ if(!vooruit.length) return; terug.push(momentopname()); zetTerug(vooruit.pop()); }
@@ -725,7 +726,7 @@ function vernieuwVast(){
     else if(s === STAAL_ID) tekenStaalBlok(vctx, x, y, BLOK, edStaalOp);   // (v2.63)
   }
   tekenZacht(vctx, 0, 0, level.breed - 1, HOOGTE - 1, HOOGTE);
-  edRamen = maakRamen(level.breed, HOOGTE, edGlasOp, scheidingVoorBreedte());   // (v2.63) de ramen, net als in het spel
+  edRamen = maakRamen(level.breed, HOOGTE, edGlasOp, scheidingVoorBreedte(), nadenVoorBreedte());   // (v2.63) de ramen, net als in het spel; (v2.73) met schijnnaden
   tekenRamen(vctx, edRamen, level.breed, HOOGTE, BLOK, edGlasOp, edStaalOp);
   maakVuurVlakken();
 }
@@ -775,7 +776,7 @@ function vernieuwGebied(x0, y0, x1, y1){
     else if(s === STAAL_ID) tekenStaalBlok(c, x, y, BLOK, edStaalOp);   // (v2.63)
   }
   tekenZacht(c, x0 - 3, y0 - 3, x1 + 3, y1 + 3, HOOGTE);
-  edRamen = maakRamen(level.breed, HOOGTE, edGlasOp, scheidingVoorBreedte());   // (v2.63)
+  edRamen = maakRamen(level.breed, HOOGTE, edGlasOp, scheidingVoorBreedte(), nadenVoorBreedte());   // (v2.63) (v2.73)
   tekenRamen(c, edRamen, level.breed, HOOGTE, BLOK, edGlasOp, edStaalOp, { k0: x0 - 3, r0: y0 - 3, k1: x1 + 3, r1: y1 + 3 });
   c.restore(); vernieuwKleur(); maakVuurVlakken();
 }
@@ -803,6 +804,45 @@ function scheidingenNaarBestand(){
 function zetScheiding(x, y0, y1, aan){
   if(x <= 0 || x >= level.breed) return;
   for(let y = Math.max(0, Math.min(y0, y1)); y <= Math.min(HOOGTE - 1, Math.max(y0, y1)); y++){ if(aan) level.scheid.add(SK(x, y)); else level.scheid.delete(SK(x, y)); }
+}
+// (v2.73) SCHIJNNADEN (zie gedeeld.js): nepV = staande naad links van kolom x, nepH = liggende naad door het midden
+// van rij y (die rij is glas waar anders een spant zat). Net als de scheidingen bewaard als SK(x, y).
+function nadenVoorBreedte(){
+  const W = level.breed, v = new Set(), h = new Set();
+  for(const k of level.nepV || []){ const x = skX(k), y = skY(k); if(x > 0 && x < W && edGlasOp(x - 1, y) && edGlasOp(x, y)) v.add(y*W + x); }
+  for(const k of level.nepH || []){ const x = skX(k), y = skY(k); if(x < W && edGlasOp(x, y)) h.add(y*W + x); }
+  return { v, h };
+}
+function nadenNaarBestand(){
+  const n = nadenVoorBreedte(), W = level.breed, uit = {};
+  if(n.v.size) uit.staand = scheidingLijst(n.v, W);
+  if(n.h.size) uit.liggend = liggendLijst(n.h, W);
+  return (uit.staand || uit.liggend) ? { schijnnaden: uit } : {};
+}
+// een stalen spant (rij y) tussen twee ramen in glas veranderen, met een liggende naad erdoor
+function spantNaarNaad(bx, by){
+  const st = x => edStaalOp(x, by) && edGlasOp(x, by - 1) && edGlasOp(x, by + 1);
+  if(!st(bx)) return 'Klik op een stalen spant dat tussen twee ramen in zit (glas erboven en eronder).';
+  let a = bx, b = bx;
+  while(st(a - 1) && !level.scheid.has(SK(a, by - 1))) a--;
+  while(st(b + 1) && !level.scheid.has(SK(b + 1, by - 1))) b++;
+  const boven = edGlasOp(bx, by - 1);
+  for(let x = a; x <= b; x++) if(edGlasOp(x, by + 1) !== boven) return 'Het raam erboven en het raam eronder moeten dezelfde kleur glas hebben.';
+  bewaarStap();
+  const W = level.breed;
+  for(let x = a; x <= b; x++){ level.raster[by*W + x] = GLAS_ID + boven - 1; level.nepH.add(SK(x, by)); }
+  level.scheid.add(SK(a, by)); level.scheid.add(SK(b + 1, by));   // aan de zijkanten blijven de ramen gescheiden van hun buren
+  return null;
+}
+// een liggende naad weer een stalen spant maken (het hele stukje in die rij)
+function naadNaarSpant(bx, by){
+  if(!level.nepH.has(SK(bx, by))) return false;
+  let a = bx, b = bx;
+  while(level.nepH.has(SK(a - 1, by))) a--;
+  while(level.nepH.has(SK(b + 1, by))) b++;
+  bewaarStap();
+  for(let x = a; x <= b; x++){ level.raster[by*level.breed + x] = STAAL_ID; level.nepH.delete(SK(x, by)); }
+  return true;
 }
 // het stuk glas boven en onder (x, y) aan weerszijden van lijn x: één verdieping
 function glasRun(x, y){
@@ -1318,7 +1358,7 @@ function kiesSoort(id){ if(isGlasId(id)) glasKeuze = id - 11;   // (v2.68)
   if(gereedschap === 'stempel' || isRaamGereedschap()) gereedschap = 'penseel'; soortKeuze = id; plekKeuze = null; objectKeuze = null; markeer(); }
 function kiesPlek(id){ if(gereedschap === 'stempel' || isRaamGereedschap()) gereedschap = 'penseel'; plekKeuze = id; soortKeuze = null; objectKeuze = null; markeer(); }
 document.querySelectorAll('#gereedschap button, #raamgereedschap button').forEach(b => b.onclick = () => kiesGereedschap(b.dataset.g));
-const isRaamGereedschap = () => gereedschap === 'raampartij' || gereedschap === 'raamscheiding';   // (v2.63)
+const isRaamGereedschap = () => gereedschap === 'raampartij' || gereedschap === 'raamscheiding' || gereedschap === 'schijnnaad';   // (v2.63) (v2.73)
 document.querySelectorAll('#groottes button').forEach(b => b.onclick = () => { penseel = +b.dataset.s; markeer(); });
 $('rasterKnop').onclick = () => { rasterAan = !rasterAan; markeer(); };
 $('ongedaan').onclick = ongedaan; $('opnieuwKnop').onclick = herhaal;
@@ -1630,9 +1670,10 @@ function klikInboedelVast(o, zelf){
 // ---- Stempel en meetlat (editor v0.62) ----
 function kiesGereedschap(g){
   gereedschap = g;
-  if(g === 'raampartij' || g === 'raamscheiding'){   // (v2.63)
+  if(g === 'raampartij' || g === 'raamscheiding' || g === 'schijnnaad'){   // (v2.63) (v2.73)
     objectKeuze = null; plekKeuze = null; sluitObjectMenu();
     meld(g === 'raampartij' ? 'Raampartij: trek een rechthoek. Hij vult zich met verdiepingen van glas, met stalen spanten ertussen.'
+       : g === 'schijnnaad' ? 'Schijnnaad: klik op een stalen spant tussen twee ramen, of op een raamscheiding. De speler ziet nog steeds twee ramen, maar ze breken samen. Rechtermuis zet het terug.'
                             : 'Raamscheiding: klik in een raam om het daar te splitsen, of sleep een lijntje omlaag. Rechtermuis haalt een scheiding weg.');
   }
   if(g === 'stempel'){
@@ -1945,6 +1986,7 @@ function raamLos(m){
     if(m.weg) return;
     maakRaampartij(rechthoekVan(m.start, muis.blok)); return;
   }
+  if(gereedschap === 'schijnnaad'){ schijnnaadLos(m); return; }   // (v2.73)
   const x = m.lijnX;
   if(x <= 0 || x >= level.breed){ meld('Een raamscheiding kan niet op de rand van het level.'); return; }
   let y0 = m.start.y, y1 = muis.blok.y;
@@ -1957,8 +1999,47 @@ function raamLos(m){
   zetScheiding(x, y0, y1, !m.weg); vernieuwVast(); markeerGewijzigd();
   meld(m.weg ? 'Raamscheiding weggehaald.' : 'Raamscheiding gezet: hier houdt het ene raam op en begint het volgende.');
 }
+// (v2.73) de muis loslaten met de schijnnaad
+function schijnnaadLos(m){
+  const bx = m.start.x, by = m.start.y;
+  if(m.start.y === muis.blok.y && m.start.x === muis.blok.x || edStaalOp(bx, by) || (level.nepH && level.nepH.has(SK(bx, by)))){
+    // liggend: op een spant klikken (of rechts op een liggende naad)
+    if(m.weg){ if(naadNaarSpant(bx, by)){ muis.rechtsDeed = true; vernieuwVast(); markeerGewijzigd(); meld('Schijnnaad weggehaald: hier zit weer een stalen spant.'); return; } }
+    else if(edStaalOp(bx, by)){
+      const fout = spantNaarNaad(bx, by);
+      if(fout){ meld(fout); return; }
+      vernieuwVast(); markeerGewijzigd(); meld('Schijnnaad gezet: het spant is glas geworden. De speler ziet twee ramen, maar ze breken samen.'); return;
+    }
+  }
+  // staand: net als een raamscheiding (klik = de hele verdieping, slepen = een lijntje)
+  const x = m.lijnX;
+  if(x <= 0 || x >= level.breed){ meld('Een schijnnaad kan niet op de rand van het level.'); return; }
+  let y0 = m.start.y, y1 = muis.blok.y;
+  if(y0 === y1){ const run = glasRun(x, y0); if(!run){ meld('Klik op een stalen spant, of in een raam bij een raamscheiding.'); return; } [y0, y1] = run; }
+  bewaarStap(); if(m.weg) muis.rechtsDeed = true;
+  for(let y = Math.max(0, Math.min(y0, y1)); y <= Math.min(HOOGTE - 1, Math.max(y0, y1)); y++){
+    if(m.weg){ if(level.nepV.has(SK(x, y))){ level.nepV.delete(SK(x, y)); level.scheid.add(SK(x, y)); } }   // terug: weer een gewone raamscheiding
+    else { level.nepV.add(SK(x, y)); level.scheid.delete(SK(x, y)); }
+  }
+  vernieuwVast(); markeerGewijzigd();
+  meld(m.weg ? 'Schijnnaad weggehaald: hier zit weer een gewone raamscheiding.' : 'Schijnnaad gezet: het raam loopt hier door, maar de speler ziet een rand.');
+}
+// (v2.73) de schijnnaden in de editor: oranje stippellijntjes (de speler ziet ze niet)
+function tekenSchijnnaden(){
+  const W = level.breed, actief = gereedschap === 'schijnnaad';
+  if(!(level.nepV && level.nepV.size) && !(level.nepH && level.nepH.size) && !actief) return;
+  ctx.save(); ctx.lineWidth = (actief ? 2 : 1.4)/schaal; ctx.setLineDash([2/schaal, 2/schaal]);
+  ctx.strokeStyle = actief ? 'rgba(255,150,40,.98)' : 'rgba(255,160,60,.75)';
+  ctx.beginPath();
+  for(const k of level.nepV || []){ const x = skX(k), y = skY(k); if(x <= 0 || x >= W || !(edGlasOp(x - 1, y) && edGlasOp(x, y))) continue; ctx.moveTo(x*BLOK, y*BLOK); ctx.lineTo(x*BLOK, (y + 1)*BLOK); }
+  for(const k of level.nepH || []){ const x = skX(k), y = skY(k); if(x >= W || !edGlasOp(x, y)) continue; ctx.moveTo(x*BLOK, (y + 0.5)*BLOK); ctx.lineTo((x + 1)*BLOK, (y + 0.5)*BLOK); }
+  ctx.stroke(); ctx.setLineDash([]);
+  if(muis.binnen && actief && !muis.raam){ ctx.strokeStyle = 'rgba(255,150,40,.9)'; ctx.lineWidth = 1.5/schaal; ctx.strokeRect(muis.blok.x*BLOK, muis.blok.y*BLOK, BLOK, BLOK); }
+  ctx.restore();
+}
 // (v2.63) de raamscheidingen als stippellijntjes (alleen naast glas), en wat je met het raamgereedschap aan het doen bent
 function tekenRaamHulp(){
+  tekenSchijnnaden();   // (v2.73)
   const W = level.breed, actief = gereedschap === 'raamscheiding';
   ctx.save(); ctx.lineWidth = (actief ? 2 : 1.2)/schaal; ctx.setLineDash([3/schaal, 3/schaal]);
   ctx.strokeStyle = actief ? 'rgba(255,240,120,.95)' : 'rgba(255,255,255,.55)';
@@ -2041,6 +2122,7 @@ function naarBestand(){
     tekens: Object.fromEntries(SOORTEN.map(s => [s.teken, s.naam])),
     raster: rijen,
     ...((level.scheid && level.scheid.size) ? (() => { const l = scheidingenNaarBestand(); return l.length ? { raamscheidingen: l } : {}; })() : {}),   // (v2.63)
+    ...nadenNaarBestand(),   // (v2.73) schijnnaden
     ...(level.kleur.some(k => k) ? { kleurvlakken: Array.from({length: HOOGTE}, (_, y) => { let r = ''; for(let x=0;x<level.breed;x++){ const k = level.kleur[y*level.breed+x]; r += k ? KLEUREN[k-1].teken : '.'; } return r; }) } : {})
   };
 }
@@ -2054,7 +2136,9 @@ function vanBestand(d){
   if(Array.isArray(d.kleurvlakken)) d.kleurvlakken.forEach((rij,y) => { for(let x=0;x<breed && y<HOOGTE;x++){ const i = KLEUREN.findIndex(k => k.teken === rij[x]); if(i >= 0) kl[y*breed+x] = i + 1; } });
   level = { breed, raster:r, kleur: kl, schermen: d.schermen || breed/SCHERM_BREED, potlood: d.potlood, wolk: d.toverwolk,
     objecten: (d.objecten || []).map(o => ({...o})),
-    scheid: new Set((d.raamscheidingen || []).flatMap(s => { const u = []; for(let y = Math.min(s[1], s[2]); y <= Math.max(s[1], s[2]); y++) u.push(SK(s[0], y)); return u; })) };   // (v2.63)
+    scheid: new Set((d.raamscheidingen || []).flatMap(s => { const u = []; for(let y = Math.min(s[1], s[2]); y <= Math.max(s[1], s[2]); y++) u.push(SK(s[0], y)); return u; })),   // (v2.63)
+    nepV: new Set(((d.schijnnaden && d.schijnnaden.staand) || []).flatMap(s => { const u = []; for(let y = Math.min(s[1], s[2]); y <= Math.max(s[1], s[2]); y++) u.push(SK(s[0], y)); return u; })),   // (v2.73)
+    nepH: new Set(((d.schijnnaden && d.schijnnaden.liggend) || []).flatMap(s => { const u = []; for(let x = Math.min(s[1], s[2]); x <= Math.max(s[1], s[2]); x++) u.push(SK(x, s[0])); return u; })) };
   ruimLosseBlokjesOp();   // (v1.29)
   $('nummer').value = d.nummer; $('naam').value = d.naam; $('klaar').checked = d.klaar !== false;   // (v1.49) oude levels zonder vinkje tellen als klaar
   // (v1.55) FOUT HERSTELD: de regel hieronder stond sinds v1.49 per ongeluk achter het commentaarteken, waardoor
