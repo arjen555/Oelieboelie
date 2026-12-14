@@ -107,6 +107,17 @@ Object.assign(OBJ_BRON, {"fossiel": "plaatjes/fossiel.webp", "schatkist": "plaat
 // Verder gewoon decor: niet interactief, valt niet, en graven of opblazen verandert er niets aan. De o's lopen er vóór langs.
 Object.assign(OBJ_BRON, {"athene": "plaatjes/athene.webp", "kariatide": "plaatjes/kariatide.webp", "vaas": "plaatjes/vaas.webp"});   // (v2.55) Grieks decor (grieks.png)
 const ONDERGROND = ['fossiel', 'schatkist', 'romeinshuis', 'kroon', 'kabouterhol'];
+// (onderwater, items9.png) haai, tropische vis, kwal en duiker. Achtergrond-objecten die over het water heen getekend
+// worden (anders verdwijnen ze achter het donkerblauwe water), met een blauwe onderwaterwaas. Ze deinen zachtjes op
+// hun plek: de haai en de vis zwemmen op en neer, de kwal pulseert, de duiker zweeft wat heen en weer.
+Object.assign(OBJ_BRON, {"haai": "plaatjes/haai.webp", "tropvis": "plaatjes/tropvis.webp", "kwal": "plaatjes/kwal.webp", "duiker": "plaatjes/duiker.webp"});
+Object.assign(OBJ_BRON, {"dolfijn": "plaatjes/dolfijn.webp", "schildpad": "plaatjes/schildpad.webp", "zeewier_groen": "plaatjes/zeewier_groen.webp", "zeewier_geel": "plaatjes/zeewier_geel.webp", "zeewier_rood": "plaatjes/zeewier_rood.webp"});   // item10.png (de paling niet: Arjen)
+const ONDERWATER = ['haai', 'tropvis', 'kwal', 'duiker', 'dolfijn', 'schildpad', 'zeewier'];
+// zeewier in drie soorten (maat): staat op de bodem en wiegt zachtjes in de stroming
+const ZEEWIER = { groen: { b:6, h:12, img:'zeewier_groen' }, geel: { b:6, h:12, img:'zeewier_geel' }, rood: { b:5, h:11, img:'zeewier_rood' } };
+const isOnderwater = o => ONDERWATER.includes(o.soort);
+const ONDERWATER_WAAS = 'rgb(30,110,200)', ONDERWATER_WAAS_STERK = 0.28;   // blauwig, zoals dingen onder water
+const ONDERWATER_DEKKING = 0.9;
 const isOndergrond = o => ONDERGROND.includes(o.soort);
 const ONDERGROND_WAAS = 'rgb(70,45,25)', ONDERGROND_WAAS_STERK = 0.22;   // een aards waasje: het zit in de grond
 const ONDERGROND_DEKKING = 0.92;
@@ -121,8 +132,42 @@ const DECOR = ['molen', 'huis', 'struik', 'lantaarn', 'bank', 'vogelverschrikker
                'spelcomputer', 'robot', 'bliksem',                        // v1.75 (items7.png); de computer is sinds v1.76 een stevig ding
                'athene', 'kariatide', 'vaas',                             // v2.55 (grieks.png)
                ...ONDERGROND,                                             // v1.88 (itemsondergrond.png)
+               ...ONDERWATER,                                             // onder water (items9.png)
                'rook'];   // v1.29: rookpluim (geen plaatje, alleen rook)   // v1.13 (items4.png)
 const isDing = o => DINGEN.includes(o.soort), isDecor = o => DECOR.includes(o.soort);
+
+// (spel v3.32 / editor v2.85) Arjen: stevige spullen (kisten, schatkisten...) onder water krijgen een onderwaterlook:
+// een blauwe waas over het deel dat onder water zit. Daarvoor wordt het ding één keer met waas getekend en bewaard;
+// dat plaatje komt (afgeknipt vanaf de waterlijn) over het gewone ding heen. natOp(x, y) zegt of een blokje nat is.
+const NAT_WAAS = 'rgb(30,110,200)', NAT_WAAS_STERK = 0.34, NAT_RAND = 2, NAT_RES = 2;
+const natCache = new Map();
+function natPlaatje(o){
+  const m = objectMaat(o), sleutel = [o.soort, o.maat, o.richting, o.stand, o.variant, o.kleur, m.b, m.h].join('|');
+  const oud = natCache.get(sleutel); if(oud) return oud;
+  const cv = document.createElement('canvas');
+  cv.width = Math.round((m.b + 2*NAT_RAND)*BLOK*NAT_RES); cv.height = Math.round((m.h + 2*NAT_RAND)*BLOK*NAT_RES);
+  const g = cv.getContext('2d'); g.setTransform(NAT_RES, 0, 0, NAT_RES, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  tekenObject(g, { ...o, x: NAT_RAND, y: NAT_RAND, trekY: 0, trekZak: 0, trekHoek: 0, schuif: 0 }, 0);
+  const klaar = objPlaatje(o.soort) || o.soort === 'kist';   // nog niet geladen? dan straks opnieuw proberen
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = NAT_WAAS_STERK;
+  g.fillStyle = NAT_WAAS; g.fillRect(0, 0, cv.width, cv.height);
+  const p = { img: cv };
+  if(klaar){ natCache.set(sleutel, p); if(typeof opKaart === 'function') opKaart(cv, bm => { p.img = bm; }); }
+  return p;
+}
+function natVanafRij(o, natOp){
+  const m = objectMaat(o);
+  for(let r = o.y; r < o.y + m.h; r++) for(let c = o.x; c < o.x + m.b; c++) if(natOp(c, r)) return r;
+  return null;
+}
+function tekenNatWaas(c, o, natOp){
+  if(!isDing(o) || o.soort === 'hond') return;   // het hondje beweegt (en staat zelden in het water)
+  const r = natVanafRij(o, natOp); if(r === null) return;
+  const m = objectMaat(o), p = natPlaatje(o);
+  c.save(); c.beginPath(); c.rect((o.x - NAT_RAND)*BLOK, r*BLOK, (m.b + 2*NAT_RAND)*BLOK, (o.y + m.h - r + NAT_RAND)*BLOK); c.clip();
+  c.drawImage(p.img, (o.x - NAT_RAND)*BLOK, (o.y - NAT_RAND)*BLOK, (m.b + 2*NAT_RAND)*BLOK, (m.h + 2*NAT_RAND)*BLOK);
+  c.restore();
+}
 
 // (v1.35) kisten mogen op elkaar staan. Het plaatje van een kist steekt een blokje boven zijn vaste deel uit:
 // teken daarom eerst de onderste kisten, dan valt de bovenste kist mooi een stukje over de onderste heen.
@@ -195,6 +240,13 @@ function spulMaat(o){   // breedte en hoogte in blokjes (een o is 6 blokjes hoog
     case 'computer':   return { b:10, h:10 };
     case 'robot':      return { b:11, h:18 };
     case 'bliksem':    return { b:15, h:9 };
+    case 'haai':       return { b:22, h:12 };   // (onder water, items9.png) de haai flink groter dan een o,
+    case 'tropvis':    return { b:9,  h:6 };    // de vis ongeveer zo groot als een o,
+    case 'kwal':       return { b:9,  h:9 };
+    case 'duiker':     return { b:20, h:10 };   // de duiker als een volwassene die horizontaal zwemt
+    case 'dolfijn':    return { b:18, h:10 };   // (item10.png)
+    case 'schildpad':  return { b:13, h:9 };
+    case 'zeewier':    { const s = ZEEWIER[o.maat] || ZEEWIER.groen; return { b:s.b, h:s.h }; }
     case 'rook':       return { b: ({ klein:3, middel:5, groot:8 })[o.maat] || 5, h:2 };   // (v1.29) de bovenkant van een schoorsteen
   }
   return null;
@@ -341,7 +393,87 @@ function tekenOndergrond(c, o){
   c.drawImage(ondergrondPlaatje(o.soort, ib, ih) || img, ix, y, ib, ih);
   c.restore();
 }
+// een plaatje voor onder water: iets zachter en met een blauwe waas (één keer gemaakt, daarna bewaard)
+function onderwaterPlaatje(naam, b, h){
+  const img = objPlaatje(naam); if(!img) return null;
+  const sleutel = 'ow|' + naam + '|' + Math.round(b) + '|' + Math.round(h);
+  if(vaagCache[sleutel]) return vaagCache[sleutel];
+  const c = document.createElement('canvas');
+  c.width = Math.max(2, Math.round(b*DECOR_VAAG)); c.height = Math.max(2, Math.round(h*DECOR_VAAG));
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'source-atop'; g.globalAlpha = ONDERWATER_WAAS_STERK;
+  g.fillStyle = ONDERWATER_WAAS; g.fillRect(0, 0, c.width, c.height);
+  if(typeof opKaart === 'function') opKaart(c, bm => { vaagCache[sleutel] = bm; });
+  return (vaagCache[sleutel] = c);
+}
+// Onderwaterdecor beweegt zachtjes. De haai, de vis en de duiker zwemmen bovendien heen en weer door het water waar ze
+// in staan: tot aan een wand of de rand van het water, en daar draaien ze vloeiend om (gespiegeld), zodat ze altijd met
+// hun kop vooruit zwemmen. De kwal heeft geen voor- of achterkant: die blijft op zijn plek pulseren.
+// In de editor blijven ze op de plek waar je ze neerzet (anders kun je ze niet aanklikken); een stippellijn laat zien
+// hoe ver ze straks zwemmen. Bij proefspelen en in het spel zwemmen ze echt.
+const ZWEM_SNELHEID = { haai: 16, tropvis: 22, duiker: 11, dolfijn: 28, schildpad: 7 };   // de dolfijn vlot, de schildpad lekker langzaam   // spelpixels per seconde (een o loopt ongeveer 53)
+const zwemBanen = new WeakMap();
+function zwemBaan(o, m){   // [links, rechts] voor de linkerkant van het object, in blokjes; null als het niet in water staat
+  const sleutel = o.x + ',' + o.y + ',' + m.b + ',' + m.h, oud = zwemBanen.get(o);
+  if(oud && oud.sleutel === sleutel && oud.raster === level.raster) return oud.baan;
+  const W = level.breed, H = Math.floor(level.raster.length/W), r = level.raster;
+  const y0 = Math.max(0, o.y + 1), y1 = Math.min(H - 1, o.y + m.h - 2);   // de bovenste en onderste rij mogen net buiten het water steken
+  const nat = x => { if(x < 0 || x >= W) return false; for(let y = y0; y <= y1; y++) if(r[y*W + x] !== 4) return false; return true; };
+  const mid = Math.round(o.x + m.b/2); let baan = null;
+  if(nat(mid)){
+    let a = mid, b = mid; while(nat(a - 1)) a--; while(nat(b + 1)) b++;
+    if(b - a + 1 > m.b) baan = [a, b - m.b + 1];
+  }
+  zwemBanen.set(o, { sleutel, raster: level.raster, baan });
+  return baan;
+}
+function tekenOnderwater(c, o, t){
+  const naam = o.soort === 'zeewier' ? (ZEEWIER[o.maat] || ZEEWIER.groen).img : o.soort;
+  const m = objectMaat(o), x = o.x*BLOK, y = o.y*BLOK, b = m.b*BLOK, h = m.h*BLOK, img = objPlaatje(naam);
+  c.save(); c.globalAlpha *= ONDERWATER_DEKKING; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  if(!img){ c.fillStyle = 'rgba(30,110,200,.35)'; c.fillRect(x, y, b, h); c.restore(); return; }
+  const ih = h, ib = ih*img.naturalWidth/img.naturalHeight;
+  const f = o.x*0.37 + o.y*0.71;
+  let dx = 0, dy = 0, hoek = 0, sx = 1, sy = 1;
+  if(o.soort === 'haai'){ dy = Math.sin(t*0.8 + f)*3; hoek = Math.sin(t*0.8 + f + 1)*0.03; }
+  else if(o.soort === 'tropvis'){ dy = Math.sin(t*1.3 + f)*2.5; hoek = Math.sin(t*1.3 + f + 1.2)*0.05; }
+  else if(o.soort === 'kwal'){   // samenknijpen en weer loslaten: bij elke slag gaat hij een stukje omhoog en zakt dan weer
+    const p = (t*0.42 + f*0.1) % 1, knijp = p < 0.25 ? Math.sin(p/0.25*Math.PI/2) : Math.cos((p - 0.25)/0.75*Math.PI/2);
+    sx = 1 + 0.05*knijp; sy = 1 - 0.08*knijp; dy = -knijp*4 + Math.sin(t*0.5 + f)*1.5;
+  }
+  else if(o.soort === 'duiker'){ dy = Math.sin(t*0.6 + f)*3; hoek = Math.sin(t*0.6 + f + 0.5)*0.04; }
+  else if(o.soort === 'dolfijn'){ dy = Math.sin(t*1.1 + f)*3.5; hoek = Math.sin(t*1.1 + f + 1)*0.06; }
+  else if(o.soort === 'schildpad'){ dy = Math.sin(t*0.5 + f)*2; hoek = Math.sin(t*0.5 + f + 0.8)*0.03; }
+  else if(o.soort === 'zeewier'){   // wiegen rond de voet (de steentjes blijven op de bodem staan)
+    const w = Math.sin(t*0.9 + f)*0.06 + Math.sin(t*2.1 + f*1.7)*0.02;
+    const vx = x + b/2, vy = y + h;
+    c.translate(vx, vy); c.rotate(w);
+    c.drawImage(onderwaterPlaatje(naam, ib, ih) || img, -ib/2, -ih, ib, ih);
+    c.restore(); return;
+  }
+  const v = ZWEM_SNELHEID[o.soort], baan = v ? zwemBaan(o, m) : null;
+  if(baan && window.OELIE_EDITOR){   // editor: stippellijn over de zwembaan
+    c.save(); c.globalAlpha = 0.55; c.strokeStyle = '#ffffff'; c.lineWidth = 1; c.setLineDash([3, 3]);
+    const ly = y + h/2; c.beginPath(); c.moveTo(baan[0]*BLOK, ly); c.lineTo((baan[1] + m.b)*BLOK, ly); c.stroke(); c.restore();
+  }
+  if(baan && !window.OELIE_EDITOR){
+    const a = baan[0]*BLOK, L = (baan[1] - baan[0])*BLOK;
+    if(L > 0){
+      const u = (((x - a) + v*t) % (2*L) + 2*L) % (2*L);           // heen en terug, begint naar rechts vanaf de eigen plek
+      const pos = u < L ? a + u : a + 2*L - u, rechts = u < L;
+      const rand = Math.min(pos - a, a + L - pos), keer = BLOK*2;   // vlak bij de wand: omdraaien
+      const draai = Math.min(1, rand/keer);
+      dx = pos - x; sx *= (rechts ? 1 : -1)*Math.max(0.12, draai);
+    }
+  }
+  const mx = x + b/2 + dx, my = y + h/2 + dy;
+  c.translate(mx, my); c.rotate(hoek); c.scale(sx, sy);
+  c.drawImage(onderwaterPlaatje(naam, ib, ih) || img, -ib/2, -ih/2, ib, ih);
+  c.restore();
+}
 function tekenDecor(c, o, t){
+  if(isOnderwater(o)){ tekenOnderwater(c, o, t); return; }   // onder water (items9.png)
   if(o.soort === 'inboedel'){ tekenInboedel(c, o); return; }   // (v3.7)
   if(o.soort === 'rook'){ tekenRook(c, o, t); return; }
   if(isOndergrond(o)){ tekenOndergrond(c, o); return; }
@@ -843,15 +975,24 @@ function scheidingLijst(set, W){
 // - liggend: [[y, x0, x1], ...] = een naad door het midden van rij y. Die rij is glas waar anders een stalen spant zou
 //   zitten; de naad ligt precies waar de rand tussen twee ramen boven en onder een spant zou liggen.
 // In het levelbestand: schijnnaden: { staand: [...], liggend: [...] }
-function nadenSet(sn, W, H){
-  const v = scheidingSet(sn && sn.staand, W, H), h = new Set();
-  for(const d of (sn && sn.liggend) || []){
+// (spel v3.22, editor v2.74) LIGGENDE RAAMSCHEIDING (Arjen: Roby moet ook binnen in de toren iets te doen hebben):
+// twee ramen die zonder staal op elkaar liggen en toch twee aparte ramen zijn. De rij waar anders de stalen spant zit,
+// is glas en hoort bij het onderste raam. Zolang het bovenste raam heel is, ziet het er precies uit als een spant
+// (het bovenste raam steekt er een half blokje over). Breekt het bovenste raam, dan staan de o's op het glas van het
+// onderste: daar kan Roby doorheen boren. In het levelbestand: raamscheidingenLiggend: [[y, x0, x1], ...]
+// (y = de bovenste rij van het onderste raam; de scheiding ligt tussen rij y-1 en rij y).
+function liggendSet(lijst, W, H){
+  const h = new Set();
+  for(const d of lijst || []){
     if(!Array.isArray(d) || d.length < 3) continue;
     const y = d[0] | 0, a = Math.max(0, Math.min(d[1], d[2]) | 0), b = Math.min(W - 1, Math.max(d[1], d[2]) | 0);
     if(y < 0 || y >= H) continue;
     for(let x = a; x <= b; x++) h.add(y*W + x);
   }
-  return { v, h };
+  return h;
+}
+function nadenSet(sn, W, H, ls){
+  return { v: scheidingSet(sn && sn.staand, W, H), h: liggendSet(sn && sn.liggend, W, H), hs: liggendSet(ls, W, H) };
 }
 // Set (y*W + x) -> [[y, x0, x1], ...] (aaneengesloten stukjes in een rij worden één lijntje)
 function liggendLijst(set, W){
@@ -877,13 +1018,15 @@ function maakRamen(W, H, glasOp, scheiding, naden){
       const buren = [];
       if(cx > 0 && !(scheiding && scheiding.has(k))) buren.push(k - 1);
       if(cx < W - 1 && !(scheiding && scheiding.has(k + 1))) buren.push(k + 1);
-      if(cy > 0) buren.push(k - W);
-      if(cy < H - 1) buren.push(k + W);
+      const hs = naden && naden.hs;   // (v3.22) liggende raamscheiding: niet over de grens tussen rij y-1 en y
+      if(cy > 0 && !(hs && hs.has(k))) buren.push(k - W);
+      if(cy < H - 1 && !(hs && hs.has(k + W))) buren.push(k + W);
       for(const j of buren){ if(id[j] >= 0) continue; const jx = j % W, jy = (j - jx)/W; if(glasOp(jx, jy) !== kl) continue; id[j] = r.nr; rij.push(j); }
     }
     lijst.push(r);
   }
-  return { id, lijst, naden: (naden && (naden.v.size || naden.h.size)) ? naden : null };
+  if(naden && !naden.hs) naden.hs = new Set();
+  return { id, lijst, naden: (naden && (naden.v.size || naden.h.size || naden.hs.size)) ? naden : null };
 }
 // één blokje staal: donker metaal met een lichte bovenrand en klinknageltjes
 function tekenStaalBlok(c, x, y, BL, staalOp){
@@ -953,7 +1096,7 @@ function tekenRuit(c, kl, vorm, randen, xl, xr, yb, yo, cx0, cy0, BL){
 function raamHeeftNaad(r, ramen, W){
   const n = ramen.naden;
   for(const k of r.cellen){
-    if(n.h.has(k)) return true;
+    if(n.h.has(k) || n.hs.has(k) || n.hs.has(k + W)) return true;   // (v3.22) ook bij een liggende raamscheiding
     if(n.v.has(k) && k % W > 0 && ramen.id[k - 1] === r.nr) return true;
   }
   return false;
@@ -964,14 +1107,17 @@ function raamHeeftNaad(r, ramen, W){
 function tekenRuitenMetNaden(c, r, ramen, W, BL, staalOp, kl){
   const n = ramen.naden, half = BL/2, W2 = W*2, stuk = new Map();   // halve blokjes: sleutel sy*W2 + sx -> ruitnummer
   const inRaam = (x, y) => x >= 0 && y >= 0 && x < W && ramen.id[y*W + x] === r.nr;
-  for(const k of r.cellen){ const x = k % W, y = (k - x)/W; for(let j = 0; j < 2; j++) for(let i = 0; i < 2; i++) stuk.set((2*y + j)*W2 + 2*x + i, -1); }
+  const heel = k => k >= 0 && ramen.id[k] >= 0 && !ramen.lijst[ramen.id[k]].weg;   // (v3.22) is het raam op dit blokje nog heel?
+  const dicht = k => n.hs.has(k) && heel(k - W);   // (v3.22) bovenste helft hoort er (nog) niet bij: daar ligt het raam erboven overheen
+  for(const k of r.cellen){ const x = k % W, y = (k - x)/W; for(let j = dicht(k) ? 1 : 0; j < 2; j++) for(let i = 0; i < 2; i++) stuk.set((2*y + j)*W2 + 2*x + i, -1); }
   // buren van een half blokje (sx, sy) binnen hetzelfde raam, met de naden ertussen
+  const s2 = (sx, sy) => sy*W2 + sx;
   const buren = (sx, sy) => {
     const x = sx >> 1, y = sy >> 1, i = sx & 1, j = sy & 1, k = y*W + x, u = [];
     if(i === 0){ u.push([sx + 1, sy]); if(inRaam(x - 1, y) && !n.v.has(k)) u.push([sx - 1, sy]); }
     else { u.push([sx - 1, sy]); if(inRaam(x + 1, y) && !n.v.has(k + 1)) u.push([sx + 1, sy]); }
     if(j === 0){ if(!n.h.has(k)) u.push([sx, sy + 1]); if(inRaam(x, y - 1)) u.push([sx, sy - 1]); }
-    else { if(!n.h.has(k)) u.push([sx, sy - 1]); if(inRaam(x, y + 1)) u.push([sx, sy + 1]); }
+    else { if(!n.h.has(k) && stuk.has(s2(sx, sy - 1))) u.push([sx, sy - 1]); if(inRaam(x, y + 1)) u.push([sx, sy + 1]); }
     return u;
   };
   const ruiten = [];
@@ -990,9 +1136,10 @@ function tekenRuitenMetNaden(c, r, ramen, W, BL, staalOp, kl){
     const zelf = (ax, ay) => ax >= 0 && ax < W2 && ay >= 0 && stuk.get(ay*W2 + ax) === nr;
     for(const s of lijst){
       const sx = s % W2, sy = (s - sx)/W2, x = sx >> 1, y = sy >> 1, i = sx & 1, j = sy & 1;
-      const ligNaad = n.h.has(y*W + x);   // in een naadrij (waar anders staal zou zitten) niet opzij over het staal heen
+      const ligNaad = n.h.has(y*W + x) || n.hs.has(y*W + x);   // in een naadrij (waar anders staal zou zitten) niet opzij over het staal heen
       const l = (!ligNaad && i === 0 && staalOp(x - 1, y)) ? half : 0, rr = (!ligNaad && i === 1 && staalOp(x + 1, y)) ? half : 0;
-      const b = (j === 0 && staalOp(x, y - 1)) ? half : 0, o = (j === 1 && staalOp(x, y + 1)) ? half : 0;
+      const b = (j === 0 && staalOp(x, y - 1)) ? half : 0;
+      const o = (j === 1 && (staalOp(x, y + 1) || (n.hs.has((y + 1)*W + x) && heel((y + 1)*W + x)))) ? half : 0;   // (v3.22) half over de liggende scheiding, net als over een spant
       const x0 = sx*half - l, x1 = (sx + 1)*half + rr, y0 = sy*half - b, y1 = (sy + 1)*half + o;
       vorm.rect(x0, y0, x1 - x0, y1 - y0);
       if(y0 < yb) yb = y0; if(y1 > yo) yo = y1; if(x0 < xl) xl = x0; if(x1 > xr) xr = x1;

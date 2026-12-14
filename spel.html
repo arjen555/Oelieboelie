@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v3.21</title>
+<title>Oelieboelie v3.34</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -302,7 +302,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v3.21 · Twee nieuwe voorleesduo\'s: opa met kleinzoon bij de open haard, oma met kleindochter op de bank',
+  versie: 'v3.34 · knoppen passen zich vanzelf aan de schermhoogte aan',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -686,7 +686,8 @@ const KAMER_STEMMINGEN = 4;
 // hoofden = tussen de twee hoofden (sterretjes), boek = midden van het boek (daar springen de o's in),
 // wolk = waar de toverwolk heen vliegt. muur/vloer = de kleuren van de ruimte eromheen.
 // Bronnen in Images: lege_stoel + voorlezen(_verveeld/_beetje/_opgetogen); vader_, opa_ en oma_ leeg/verveeld/beetje/enthousiast/opgetogen.
-// Extra's: vuur = een flakkerende gloed op die plek, stoom = sliertjes stoom die daar opstijgen.
+// Extra's: vuur = een flakkerende gloed op die plek, stoom = sliertjes stoom die daar opstijgen (één plek of een lijstje),
+// hemel = twinkelende sterretjes in de lucht, zaklamp = zacht schijnsel op het boek, lampjes = twinkelende lampjes van een slinger.
 const KAMER_DUOS = [
   { naam: 'moeder', src: 'plaatjes/kamerdelen.webp', w: 880, h: 622, voetY: 600, licht: [733, 120], hoofden: [410, 150],
     boek: [322, 329], wolk: [95, 150], muur: ['#3b2620', '#5a392a'], vloer: '#4a2f1f' },
@@ -697,7 +698,14 @@ const KAMER_DUOS = [
     boek: [360, 288], wolk: [560, 10], muur: ['#3a2418', '#5e3a22'], vloer: '#4a2c1c', vuur: [704, 360] },
   // (v3.21) oma met kleindochter: bloemetjesbank, theepot op een tafeltje (stoom), schemerlamp
   { naam: 'oma', src: 'plaatjes/kamer_oma.webp', w: 880, h: 587, voetY: 565, licht: [768, 112], hoofden: [480, 179],
-    boek: [408, 304], wolk: [160, 64], muur: ['#3d2a3a', '#5e4256'], vloer: '#4a3328', stoom: [150, 262] }
+    boek: [408, 304], wolk: [160, 64], muur: ['#3d2a3a', '#5e4256'], vloer: '#4a3328', stoom: [150, 262] },
+  // (v3.23) twee vriendjes in een tentje: buiten 's nachts met twinkelende sterren (hemel), schijnsel van de zaklamp
+  { naam: 'vriendjes', src: 'plaatjes/kamer_vriendjes.webp', w: 880, h: 587, voetY: 560, licht: [96, 464], hoofden: [424, 221],
+    boek: [408, 376], wolk: [760, 60], muur: ['#0f1834', '#26305a'], vloer: '#1f3320', hemel: true, zaklamp: [470, 350] },
+  // (v3.23) twee vriendinnetjes op een stapel kussens: lampjesslinger twinkelt, stoom uit de chocolademelk
+  { naam: 'vriendinnetjes', src: 'plaatjes/kamer_vriendinnetjes.webp', w: 880, h: 590, voetY: 570, licht: [480, 100], hoofden: [451, 168],
+    boek: [408, 296], wolk: [90, 60], muur: ['#4a2d45', '#6e4767'], vloer: '#4f3426', stoom: [[56, 300], [136, 300]],
+    lampjes: [[209,130],[219,78],[269,91],[334,105],[401,108],[457,101],[496,107],[558,102],[611,110],[639,91],[683,78],[694,128],[744,116]] }
 ];
 let vorigDuo = -1;
 function kiesKamerDuo(){
@@ -816,7 +824,7 @@ function maakLevel(d){
     typen: Object.fromEntries(ALLE_TYPEN.map(t => [t, Math.max(0, (d.typen || STANDAARD_TYPEN)[t] || 0)])),
     objecten: (d.objecten || []).map((o, i) => ({...o, latId: i})), objKaart: null,   // (v2.44) latId: elk object een eigen nummer (gaat mee als het valt)
     onder: new Map(), gang: new Set(), trapVan: new Map(), trapKant: new Map(),
-    glas: maakGlas(d, breed), gebouw: maakGebouw(raster, breed), scheiding: scheidingSet(d.raamscheidingen, breed, LEVEL_HOOGTE), naden: nadenSet(d.schijnnaden, breed, LEVEL_HOOGTE), ramen: null };   // (v3.20) naden: schijnnaden
+    glas: maakGlas(d, breed), gebouw: maakGebouw(raster, breed), scheiding: scheidingSet(d.raamscheidingen, breed, LEVEL_HOOGTE), naden: nadenSet(d.schijnnaden, breed, LEVEL_HOOGTE, d.raamscheidingenLiggend), ramen: null };   // (v3.20) naden: schijnnaden
 }
 // (v3.7) waar de inboedel te zien is: staal en glas, en (v3.10) de lege ruimte binnen een toren (zie isBinnen in gedeeld.js)
 function maakGebouw(raster, breed){
@@ -855,6 +863,13 @@ function stempelObjecten(){
     }
   });
 }
+// (v3.32) een ding tekenen, met een blauwe onderwaterwaas over het deel dat onder water zit (niet bij hoog contrast)
+const natSpel = (x, y) => {
+  if(x < 0 || y < 0 || x >= level.breed || y >= LEVEL_HOOGTE) return false;
+  const k = y*level.breed + x, s = level.raster[k];
+  return s === WATER || (s === OBJECT && level.onder.get(k) === WATER);
+};
+function tekenDingNat(o){ tekenObject(ctx, o, staat.tijd); if(!CONTRAST.aan) tekenNatWaas(ctx, o, natSpel); }
 // het object waar dit blokje bij hoort (of null)
 function objectOp(bx, by){
   if(!level.objKaart || bx < 0 || by < 0 || bx >= level.breed || by >= LEVEL_HOOGTE) return null;
@@ -1542,6 +1557,89 @@ function tekenWaterKolom(c, x, yBoven, yOnder, t, deel = 0, x2 = x){
   if(mo === 2) tekenLichtstraal(c, x, yBoven, yOnder, t, blokOp);
 }
 let waterDoek = null, waterCtx = null;
+// (v3.26) Waar open zeewater (met het lichte, glinsterende bovenstuk) naast water onder een plafond of in een dichte
+// ruimte ligt (egaal diep water), gaf dat een harde verticale streep. Langs zo'n rand loopt het open water nu over
+// drie blokjes geleidelijk over in de kleur van het water ernaast, alsof het in de schaduw van het schip ligt.
+const OVERGANG_BREED = 24;   // spelpixels (drie blokjes)
+function diepteKleur(y, anker){
+  const A = [1,86,168], B = [0,58,128], C = [0,32,82];
+  const f = Math.max(0, Math.min(1, (y - anker)/WATER_VERLOOP));
+  const m = (p, q, k) => p.map((v, i) => Math.round(v + (q[i] - v)*k));
+  return f < 0.45 ? m(A, B, f/0.45) : m(B, C, (f - 0.45)/0.55);
+}
+function tekenWaterOvergangen(c, open, dicht, BLOKF, DICHTF){
+  if(!dicht.length || !open.length) return;
+  let ref = Infinity; for(const k of open) if(k[1] < ref) ref = k[1];
+  const anker = ref*BLOK + (WATER_CH - WATER_ANKER)*WATER_SCHAAL;
+  const isDicht = (nx, r) => {
+    if(BLOKF(nx, r) !== WATER) return false;
+    let top = r; while(top > 0 && BLOKF(nx, top - 1) === WATER) top--;
+    return DICHTF(nx, top);
+  };
+  for(let i = 0; i < open.length; ){
+    const [x, y, y2] = open[i]; let j = i;
+    while(j + 1 < open.length && open[j+1][0] === open[j][0] + 1 && open[j+1][1] === y && open[j+1][2] === y2) j++;
+    const x2 = open[j][0]; i = j + 1;
+    const breedte = Math.min(OVERGANG_BREED, (x2 - x + 1)*BLOK);
+    for(const [nx, rand, richting] of [[x - 1, x*BLOK, 1], [x2 + 1, (x2 + 1)*BLOK, -1]]){
+      for(let r = y; r <= y2; r++){
+        if(!isDicht(nx, r)) continue;
+        const [R, G, Bl] = diepteKleur(r*BLOK + BLOK/2, anker);
+        const g = c.createLinearGradient(rand, 0, rand + richting*breedte, 0);
+        g.addColorStop(0, `rgba(${R},${G},${Bl},1)`); g.addColorStop(1, `rgba(${R},${G},${Bl},0)`);
+        c.fillStyle = g;
+        c.fillRect(richting > 0 ? rand : rand - breedte, r*BLOK, breedte, BLOK + 0.4);
+      }
+    }
+  }
+}
+// (v3.24) Zit er direct boven de bovenste waterrij van een kolom vaste grond, muur, staal of glas? Dan is het
+// water daar een ondergelopen ruimte zonder oppervlak. (Een baksteen van Buildy of een object telt niet: die
+// liggen er maar even of kunnen verdwijnen; daar blijft het gewone water.)
+// (v3.25) Arjen: ook water in een dichte ruimte (overal afgesloten van de buitenlucht) heeft geen golven of bubbels,
+// ook als er binnen lucht boven het water zit. Daarvoor zoeken we welke lucht met de buitenwereld (de randen van het
+// level) verbonden is. Lucht = leeg, vuur of een object (objecten laten de lucht er gewoon langs).
+// Dat zoeken wordt hooguit vier keer per seconde opnieuw gedaan: blaast Bomby een gat in de romp, dan krijgt het
+// water daarbinnen binnen een kwart seconde vanzelf weer golven.
+// (v3.27) Arjen: een brug van Buildy sloot de lucht boven de zee af, en toen verdwenen alle golfjes. Wat de o's
+// tijdens het spelen bouwen (de stenen van Buildy) mag een ruimte nooit 'dicht' maken: voor deze zoektocht telt
+// het als lucht. Alleen het landschap zoals het in de editor gemaakt is, kan een ruimte afsluiten.
+const isLucht = s => s === LEEG || s === VUUR || s === OBJECT || s === BAKSTEEN;
+let buitenLucht = null, buitenLuchtTijd = -1e9, buitenLuchtVan = null;
+function bepaalBuitenLucht(){
+  const W = level.breed, H = LEVEL_HOOGTE, n = W*H, r = level.raster;
+  if(!buitenLucht || buitenLucht.length !== n) buitenLucht = new Uint8Array(n); else buitenLucht.fill(0);
+  const rij = new Int32Array(n); let kop = 0, staart = 0;
+  const duw = i => { if(!buitenLucht[i] && isLucht(r[i])){ buitenLucht[i] = 1; rij[staart++] = i; } };
+  for(let x = 0; x < W; x++){ duw(x); duw((H - 1)*W + x); }
+  for(let y = 0; y < H; y++){ duw(y*W); duw(y*W + W - 1); }
+  while(kop < staart){
+    const i = rij[kop++], x = i % W;
+    if(x > 0) duw(i - 1); if(x < W - 1) duw(i + 1); if(i >= W) duw(i - W); if(i < n - W) duw(i + W);
+  }
+}
+function vernieuwBuitenLucht(){
+  const nu = performance.now();
+  if(buitenLuchtVan !== level || nu - buitenLuchtTijd > 250){ bepaalBuitenLucht(); buitenLuchtTijd = nu; buitenLuchtVan = level; }
+}
+function onderPlafond(x, y){
+  if(y <= 0) return false;
+  const s = blokOp(x, y - 1);
+  if(s === STEEN || s === GROND || s === MUUR || s === STAAL || s === GLAS) return true;
+  return isLucht(s) && buitenLucht && !buitenLucht[(y - 1)*level.breed + x];   // lucht, maar binnen een dichte ruimte
+}
+// (v3.24) al het water onder een plafond in één keer: hetzelfde verloop van blauw naar donkerblauw als het diepe
+// water eronder bij de open zee, gemeten vanaf het hoogste open wateroppervlak, zodat het naadloos aansluit
+function tekenDichtWater(c, dicht, open){
+  let ref = Infinity;
+  for(const k of (open.length ? open : dicht)) if(k[1] < ref) ref = k[1];
+  const anker = ref*BLOK + (WATER_CH - WATER_ANKER)*WATER_SCHAAL;
+  const g = c.createLinearGradient(0, anker, 0, anker + WATER_VERLOOP);
+  g.addColorStop(0, WATER_DIEP); g.addColorStop(0.45, WATER_DIEP2); g.addColorStop(1, WATER_DIEP3);
+  const vorm = new Path2D();
+  for(const [x, y, y2] of dicht) vorm.rect(x*BLOK, y*BLOK, BLOK + 0.4, (y2 + 1 - y)*BLOK);
+  c.fillStyle = g; c.fill(vorm);
+}
 function tekenWaterEnVuur(t){
   // alleen de kolommen die (bijna) in beeld zijn; de rest ziet toch niemand
   const camX = camera(), k0 = Math.max(0, Math.floor(camX/BLOK) - 3), k1 = Math.min(level.breed - 1, Math.ceil((camX + beeld.breed)/BLOK) + 3);
@@ -1571,16 +1669,25 @@ function tekenWaterEnVuur(t){
     const c = waterCtx;
     c.setTransform(1,0,0,1,0,0); c.clearRect(0, 0, bw, bh);
     c.setTransform(Q,0,0,Q, -L*Q, -B*Q); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'low';
+    // (v3.24) water onder een plafond (bijv. ondergelopen ruimtes in de Titanic) heeft geen oppervlak; (v3.25) water in een dichte ruimte ook niet: alleen rustig,
+    // egaal diep water, in één keer voor al die kolommen samen. Geen golven, belletjes, glinsteringen of schuim.
+    // Alleen kolommen met lucht erboven krijgen nog de volle behandeling. Scheelt in zo'n level het meeste rekenwerk.
+    vernieuwBuitenLucht();
+    const open = [], dicht = [];
+    for(const k of kolommen) (onderPlafond(k[0], k[1]) ? dicht : open).push(k);
+    if(dicht.length) tekenDichtWater(c, dicht, open);
+    meetPunt('water: onder plafond');
     // eerst alle golflagen, dan het diepe water per strook naast elkaar liggende kolommen, dan de belletjes
-    for(const [x, y, y2] of kolommen) tekenWaterKolom(c, x, y, y2, t, 1);
+    for(const [x, y, y2] of open) tekenWaterKolom(c, x, y, y2, t, 1);
     meetPunt('water: golven');
-    for(let i = 0; i < kolommen.length; ){
-      const [x, y, y2] = kolommen[i]; let j = i;
-      while(j + 1 < kolommen.length && kolommen[j+1][0] === kolommen[j][0] + 1 && kolommen[j+1][1] === y && kolommen[j+1][2] === y2) j++;
-      tekenWaterKolom(c, x, y, y2, t, 2, kolommen[j][0]); i = j + 1;
+    for(let i = 0; i < open.length; ){
+      const [x, y, y2] = open[i]; let j = i;
+      while(j + 1 < open.length && open[j+1][0] === open[j][0] + 1 && open[j+1][1] === y && open[j+1][2] === y2) j++;
+      tekenWaterKolom(c, x, y, y2, t, 2, open[j][0]); i = j + 1;
     }
     meetPunt('water: diep');
-    for(const [x, y, y2] of kolommen) tekenWaterKolom(c, x, y, y2, t, 3);
+    for(const [x, y, y2] of open) tekenWaterKolom(c, x, y, y2, t, 3);
+    tekenWaterOvergangen(c, open, dicht, blokOp, onderPlafond);   // (v3.26) geen harde streep tussen open zee en water onder het schip
     meetPunt('water: belletjes');
     // (v2.48) waar een balk in het water staat: het water daar voor een groot deel weghalen (WATER_OVER_BALK blijft over),
     // zodat de balk er duidelijk doorheen te zien is, tot op de bodem (Arjens keuze A)
@@ -3734,6 +3841,26 @@ function robyRij(o, r){
   return uit;
 }
 const robyLeeg = i => !i.buiten && i.kost === 0 && !i.water && !i.staal && !i.glas && !i.hond && !i.dingen.length;
+// (v3.30) Arjen: hangt Roby aan de rand van een gat in het staal (zijn boorpunt boven doorboorbaar spul, een stukje van
+// zijn lijf boven het staal), dan begint hij gewoon te boren: alleen wat onder zijn smalle boorpunt zit, telt om te mogen
+// beginnen. Staal naast de punt blijft staan. Zakt hij zo ver dat zijn brede lijf het staal zou raken, dan stopt hij
+// voortijdig (gewoon klaar, geen geploeter). Dit geldt voor naar beneden boren; omhoog boren werkt zoals het was.
+const ROBY_PUNT_HALF = 6;   // halve breedte van de boorpunt (spelpixels)
+function robyPuntKolommen(o){ return [Math.floor((o.x - ROBY_PUNT_HALF)/BLOK), Math.floor((o.x + ROBY_PUNT_HALF - 0.01)/BLOK)]; }
+function robyPuntStaal(o, r){
+  const [a, b] = robyPuntKolommen(o);
+  for(let c = a; c <= b; c++) if(blokOp(c, r) === STAAL) return true;
+  return false;
+}
+// raakt zijn lijf het staal als de punt rij r doorboort (de boor wordt daarbij 'kost' punten korter)?
+function robyLijfRaaktStaal(o, r, kost){
+  const L = ROBY_BOOR_L*Math.max(0, o.boor - kost)/ROBY_PUNTEN;
+  const onder = (r + 1)*BLOK - L, boven = onder - ROBY_LIJF_H;
+  const [c0, c1] = robyKolommen(o);
+  for(let rr = Math.max(0, Math.floor(boven/BLOK)); rr <= Math.floor((onder - 0.01)/BLOK); rr++)
+    for(let c = c0; c <= c1; c++) if(blokOp(c, rr) === STAAL) return true;
+  return false;
+}
 // ---- tikken boven of onder Roby ----
 function robyLijfBoven(o){ return o.y - ROBY_ZWEEF - robyBoorL(o) - ROBY_LIJF_H; }
 function robyVak(o){   // de twee tikvakken: boven zijn propeller en onder zijn boorpunt
@@ -3772,9 +3899,11 @@ function robyKlik(o, r){
   if(r > 0){
     const i = robyRij(o, voetRij);
     if(robyLeeg(i) || i.buiten) return false;                       // niets om in te boren
-    if(i.water || i.hond || i.staal){                               // (v3.12) hij probeert het toch
+    const puntStaal = robyPuntStaal(o, voetRij);                    // (v3.30) alleen staal onder de boorpunt houdt hem meteen tegen
+    if(!puntStaal && i.kost === 0 && !i.water && !i.hond && !i.glas && !i.dingen.length) return false;   // (v3.30) alleen staal naast de punt: niets om in te boren
+    if(i.water || i.hond || puntStaal){                             // (v3.12) hij probeert het toch
       o.geboord = true; o.boorRichting = 1; o.y = voetRij*BLOK; o.glad = 0;
-      startPloeteren(o, i.staal && !i.water && !i.hond ? 'metaal' : 'doesnotcomputer', o.y, 0);
+      startPloeteren(o, puntStaal && !i.water && !i.hond ? 'metaal' : 'doesnotcomputer', o.y, 0);
       return true;
     }
     o.geboord = true; o.boorRichting = 1; o.y = voetRij*BLOK; o.glad = 0;
@@ -3789,12 +3918,15 @@ function robyKlik(o, r){
   const i = robyRij(o, rp), vr = Math.round(o.y/BLOK);
   // (v3.12) kan het niet (water, vuur, hondje of staal tegen het plafond, of staal naast zijn lijf)? Dan probeert hij het toch
   let mislukt = (i.water || i.hond) ? 'doesnotcomputer' : i.staal ? 'metaal' : null, zijStaal = false;
-  if(!mislukt) for(let r = rp + 1; r <= vr - 1; r++){ const ri = robyRij(o, r); if(ri.staal || ri.glas){ mislukt = 'metaal'; zijStaal = true; break; } }
+  // (v3.33) Arjen: op een schuine vloer ligt de vloer naast Roby een of twee blokjes hoger dan zijn voeten. Die onderste
+  // rijen (zo hoog als een o vanzelf opstapt) horen bij de vloer, niet bij de schacht: die blijven altijd liggen.
+  const zijTot = vr - 1 - MAX_STAP;
+  if(!mislukt) for(let r = rp + 1; r <= zijTot; r++){ const ri = robyRij(o, r); if(ri.staal || ri.glas){ mislukt = 'metaal'; zijStaal = true; break; } }
   o.mislukt = mislukt;
   if(!mislukt){
     // (v1.16) wat in de schacht naast zijn lijf zit (van de vloer tot zijn hoofd), gaat meteen weg; dat kost geen boorpunten
     let weg = false;
-    for(let r = rp + 1; r <= vr - 1; r++){ const ri = robyRij(o, r); if(!robyLeeg(ri)){ robyRijWeg(o, r, -1); weg = true; } }
+    for(let r = rp + 1; r <= zijTot; r++){ const ri = robyRij(o, r); if(!robyLeeg(ri)){ robyRijWeg(o, r, -1); weg = true; } }
     if(weg){ staat.steunCheck = true; grondWeg(); }
   }
   o.geboord = true; o.boorRichting = -1; o.plafond = rp; o.glad = 0;
@@ -3876,7 +4008,9 @@ function startBoorRij(o, r){
   if(verder.hond) return stop();                       // 1 laag tussen de boor en het hondje
   if(d < 0 && verder.water) return stop();             // omhoog: 1 laag tussen de boor en het water of vuur
   if(i.water) return stop();                           // omlaag: tot op het water of vuur
-  if(i.staal) return stop();                           // (v3.6) staal gaat nooit kapot
+  if(d < 0 && i.staal) return stop();                  // (v3.6) staal gaat nooit kapot (omhoog: zoals het was)
+  if(d > 0 && robyPuntStaal(o, r)) return stop();      // (v3.30) omlaag: staal onder de boorpunt
+  if(d > 0 && robyLijfRaaktStaal(o, r, i.kost)) return stop();   // (v3.30) ...of zijn lijf zou het staal raken: voortijdig klaar
   if(i.glas){                                          // (v3.20) Arjen: een boor op glas, daar komt het glas niet goed vanaf.
     const [c0, c1] = robyKolommen(o);                  // Het hele raam versplintert; dat is zijn beurt (hij boort niet verder).
     breekRamen(ramenInVak(c0, r, c1, r));              // (Zit er staal in de rij, dan gebeurt er niets: zie hierboven.)
@@ -4520,6 +4654,15 @@ function breekRamen(nrs){
   }
   if(!iets) return false;
   speelGlas();
+  const hs = level.ramen.naden && level.ramen.naden.hs;   // (v3.22) lag dit raam op een ander raam (liggende scheiding)?
+  if(hs && hs.size) for(const nr of nrs){                  // dan dat raam ook helemaal opnieuw tekenen: zijn bovenkant is nu zichtbaar
+    for(const k of level.ramen.lijst[nr].cellen){
+      if(!hs.has(k + W)) continue;
+      const o = level.ramen.lijst[level.ramen.id[k + W]];
+      if(!o || o.weg) continue;
+      if(o.x0 < k0) k0 = o.x0; if(o.x1 > k1) k1 = o.x1; if(o.y0 < r0) r0 = o.y0; if(o.y1 > r1) r1 = o.y1;
+    }
+  }
   vernieuwVak(k0 - 1, r0 - 1, k1 + 1, r1 + 1);
   staat.steunCheck = true;   // stond er iets op het glas? Dan valt het (Newton)
   grondWeg();                // o's die op het glas liepen, vallen
@@ -7462,6 +7605,7 @@ function tekenKamer(){
     const l = ctx.createRadialGradient(lx, ly, 10, lx, ly, k.kw*(0.8 + 0.25*gloed));
     l.addColorStop(0,`rgba(255,200,120,${0.28 + 0.3*gloed})`); l.addColorStop(1,'rgba(255,200,120,0)');
     ctx.fillStyle = l; ctx.fillRect(x0,yb,bw+4,yo-yb);
+    if(k.d.hemel) tekenKamerHemel(k, x0, bw, yb, zicht);
     const img = k.d.img;
     if(img && img.complete && img.naturalWidth){
       const vak = (i, al) => { ctx.globalAlpha = zicht*al; ctx.drawImage(img, i*k.d.w, 0, k.d.w, k.d.h, k.kx, k.ky, k.kw, k.kh); };
@@ -7485,6 +7629,8 @@ function tekenKamer(){
       if(stem > 2.5) tekenKamerSterren(k, Math.min(1, (stem - 2.5)/0.5)*zicht);
       if(k.d.vuur) tekenKamerVuur(k, zicht, gloed);
       if(k.d.stoom) tekenKamerStoom(k, zicht);
+      if(k.d.zaklamp) tekenKamerZaklamp(k, zicht, gloed);
+      if(k.d.lampjes) tekenKamerLampjes(k, zicht);
     }
     ctx.restore();
   }
@@ -7521,7 +7667,11 @@ function tekenKamerVuur(k, zicht, gloed){
 }
 // (v3.21) sliertjes stoom uit de theepot van oma
 function tekenKamerStoom(k, zicht){
-  const t = staat.tijd, x0 = k.kx + k.d.stoom[0]*k.s, y0 = k.ky + k.d.stoom[1]*k.s;
+  const plekken = Array.isArray(k.d.stoom[0]) ? k.d.stoom : [k.d.stoom];
+  plekken.forEach((p, j) => tekenStoomSliert(k, zicht, p, j*0.37));
+}
+function tekenStoomSliert(k, zicht, p, fase){
+  const t = staat.tijd + fase*3, x0 = k.kx + p[0]*k.s, y0 = k.ky + p[1]*k.s;
   ctx.save();
   for(let i = 0; i < 4; i++){
     const f = ((t*0.35 + i/4) % 1);
@@ -7531,6 +7681,45 @@ function tekenKamerStoom(k, zicht){
     g.addColorStop(0, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
   }
+  ctx.restore();
+}
+// (v3.23) sterrenhemel boven het tentje van de vriendjes: vaste plekjes die rustig twinkelen
+function tekenKamerHemel(k, x0, bw, yb, zicht){
+  const t = staat.tijd, hoog = k.vloerY - yb;
+  ctx.save();
+  for(let i = 0; i < 40; i++){
+    const x = x0 + ((i*0.6180339) % 1)*bw, y = yb + ((i*0.4142136 + 0.13) % 1)*hoog*0.85;
+    const fonkel = 0.5 + 0.5*Math.sin(t*(1.3 + (i % 5)*0.37) + i*2.1);
+    ctx.globalAlpha = zicht*(0.25 + 0.6*fonkel);
+    ctx.fillStyle = i % 4 === 0 ? '#fff2c0' : '#ffffff';
+    ctx.beginPath(); ctx.arc(x, y, k.kw*(0.0018 + 0.0018*((i*7) % 3))*(0.7 + 0.5*fonkel), 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+// (v3.23) het schijnsel van de zaklamp op het boek van de vriendjes
+function tekenKamerZaklamp(k, zicht, gloed){
+  const x = k.kx + k.d.zaklamp[0]*k.s, y = k.ky + k.d.zaklamp[1]*k.s, r = k.kw*0.13;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = zicht*(0.22 + 0.18*gloed);
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, 'rgba(255,240,190,0.8)'); g.addColorStop(1, 'rgba(255,240,190,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+// (v3.23) de lampjes van de slinger bij de vriendinnetjes twinkelen om de beurt
+function tekenKamerLampjes(k, zicht){
+  const t = staat.tijd;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  k.d.lampjes.forEach((p, i) => {
+    const x = k.kx + p[0]*k.s, y = k.ky + p[1]*k.s, r = k.kw*0.022;
+    const fonkel = Math.max(0, Math.sin(t*1.8 - i*0.9));
+    ctx.globalAlpha = zicht*(0.15 + 0.55*fonkel*fonkel);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,230,140,0.95)'); g.addColorStop(1, 'rgba(255,200,90,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+  });
   ctx.restore();
 }
 function tekenKamerSterren(k, sterkte){
@@ -7586,7 +7775,7 @@ function teken(){
   if(level.kleurBeeld && !CONTRAST.aan){ ctx.imageSmoothingEnabled = false; ctx.drawImage(level.kleurBeeld,0,0,level.B,level.H); ctx.imageSmoothingEnabled = true; }   // kleurvlakken over de achtergrond
   meetPunt('lucht en achtergrond');
   if(CONTRAST.aan) ctx.globalAlpha = 0.22;   // (v1.49) decor naar de achtergrond
-  for(const o of level.objecten) if(isDecor(o) && !isOndergrond(o)) tekenObject(ctx, o, staat.tijd);   // decor: achter de grond langs
+  for(const o of level.objecten) if(isDecor(o) && !isOndergrond(o) && !isOnderwater(o)) tekenObject(ctx, o, staat.tijd);   // decor: achter de grond langs
   ctx.globalAlpha = 1;
   meetPunt('decor');
   ctx.imageSmoothingEnabled = false; if(P !== 2 && P !== 5) ctx.drawImage(CONTRAST.aan && contrastDoek.width ? contrastDoek : vastDoek,0,0,level.B,level.H);
@@ -7598,6 +7787,10 @@ function teken(){
   ctx.globalAlpha = 1;
   ctx.imageSmoothingQuality = 'low';
   if(P !== 1 && P !== 5) tekenWaterEnVuur(staat.tijd);
+  // (v3.28) onderwaterdecor (haai, vis, kwal, duiker): over het water heen, anders verdwijnt het achter het donkere water
+  if(CONTRAST.aan) ctx.globalAlpha = 0.22;
+  for(const o of level.objecten) if(isOnderwater(o)) tekenObject(ctx, o, staat.tijd);
+  ctx.globalAlpha = 1;
   if(CONTRAST.aan) tekenContrastGevaren(staat.tijd);
   ctx.imageSmoothingQuality = 'high';
   for(const o of latGetrokken) if(level.objecten.includes(o)){   // (v1.41) door Hooky getrokken balk; (v2.17) ook glijdend en schuin
@@ -7611,14 +7804,14 @@ function teken(){
     if(g && (g.x || g.y || g.hoek || g.zak)){
       ctx.save(); ctx.translate(g.x, g.y + (g.zak || 0));
       if(g.hoek){ const m = objectMaat(o), px = (o.x + m.b/2)*BLOK, py = (o.y + m.h)*BLOK; ctx.translate(px, py); ctx.rotate(g.hoek); ctx.translate(-px, -py); }   // (v2.9) meekantelen met de helling
-      tekenObject(ctx, o, staat.tijd); ctx.restore();
+      tekenDingNat(o); ctx.restore();
     }
     else if(o.trekHoek || o.trekZak || o.trekY){   // (v2.16) door Hooky een ijshelling op getrokken: kantelt mee
       ctx.save(); ctx.translate(0, (o.trekY || 0) + (o.trekZak || 0));
       if(o.trekHoek){ const m = objectMaat(o), px = (o.x + m.b/2)*BLOK, py = (o.y + m.h)*BLOK; ctx.translate(px, py); ctx.rotate(o.trekHoek); ctx.translate(-px, -py); }
-      tekenObject(ctx, o, staat.tijd); ctx.restore();
+      tekenDingNat(o); ctx.restore();
     }
-    else tekenObject(ctx, o, staat.tijd);
+    else tekenDingNat(o);
   }
   for(const p of staat.parachutes) if(!p.op) tekenObject(ctx, p, staat.tijd);
   for(const p of staat.drukplaten) if(!p.op) tekenObject(ctx, p, staat.tijd);   // (v1.71)
@@ -7758,9 +7951,11 @@ function maakContrastVast(k0 = 0, r0 = 0, k1 = level.breed - 1, r1 = LEVEL_HOOGT
     else if(s === STAAL) kl = K.staal; else if(s === GLAS) kl = K.glas;   // (v3.6)
     if(!kl) continue;
     const nd = s === GLAS && level.ramen && level.ramen.naden;   // (v3.20) schijnnaden: ook in hoog contrast niet te zien
-    if(nd && nd.h.has(i)) kl = K.staal;                          // een liggende naad ziet eruit als een spant
+    const bovenHeel = () => { const b = i - level.breed; return b >= 0 && level.ramen.id[b] >= 0 && !level.ramen.lijst[level.ramen.id[b]].weg; };
+    const alsSpant = nd && (nd.h.has(i) || (nd.hs.has(i) && bovenHeel()));   // (v3.22) een liggende scheiding ook, zolang het raam erboven heel is
+    if(alsSpant) kl = K.staal;                                   // een liggende naad ziet eruit als een spant
     g.fillStyle = kl; g.fillRect(px, py, BLOK, BLOK);
-    if(nd && nd.h.has(i)) continue;
+    if(alsSpant) continue;
     if(s === GLAS && level.ramen){   // (v3.6) een donker randje waar een raam ophoudt, zodat je elk raam apart ziet
       const nr = level.ramen.id[i]; g.fillStyle = K.glasRand;
       const naadV = k => !!(nd && nd.v.has(k)), naadH = k => !!(nd && nd.h.has(k));
@@ -7833,6 +8028,17 @@ function witteVersie(img){
 const LOEP_STANDEN = [1, 1.5, 2, 2.5, 3], LOEP_BEGIN = 2, LOEP_MAX = 3;
 // (v2.4) grotere knoppen met het muiswieltje (zie leesLoep en knopWiel)
 const KNOP_MIN = 0.5, KNOP_MAX = 1.8, KNOP = { aan: false, zoom: 1, bewaar: null };
+// (v3.34) knoppen passen zich vanzelf aan de schermhoogte aan. Op een laag scherm (bijv. een laptop met Windows op 125% of 150%)
+// pakten de balken boven en onder anders een groot stuk van het speelveld af. Tot ca. 950 punten hoog blijft alles op ware grootte,
+// daaronder krimpt het mee. Op een tablet (vinger) niet kleiner dan 0,85, anders wordt tikken lastig.
+// Staat 'Grotere knoppen' aan, dan geldt de maat die de speler zelf met het wieltje koos.
+const KNOP_REF_HOOGTE = 950;
+function autoKnopZoom(){
+  const vinger = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+  return Math.max(vinger ? 0.85 : 0.6, Math.min(1, (innerHeight || KNOP_REF_HOOGTE)/KNOP_REF_HOOGTE));
+}
+function knopZoomNu(){ return KNOP.aan ? KNOP.zoom : autoKnopZoom(); }
+window.addEventListener('resize', () => { if(!KNOP.aan) document.documentElement.style.setProperty('--knopZoom', autoKnopZoom().toFixed(3)); });
 function knopWiel(e){
   if(!KNOP.aan) return;
   e.preventDefault();
@@ -7857,9 +8063,9 @@ function leesLoep(){
   if(contrast !== CONTRAST.aan){ CONTRAST.aan = contrast; if(contrast && level) maakContrastVast(); }
   document.body.classList.toggle('loepUI', aan); paneelZoom();
   // (v2.4) grotere knoppen: alleen als de schakelaar aanstaat geldt de gekozen maat, anders normaal
-  let kz = 1, gk = false; try { const o = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}'); gk = !!o.groteKnoppen; kz = +o.knoppen || 1; } catch(e){}
+  let kz = 1, gk = false; try { const o = JSON.parse(localStorage.getItem('oelieboelie_opties') || '{}'); gk = !!o.groteKnoppen; kz = +o.knoppen || autoKnopZoom(); } catch(e){}   // (v3.34) nog niets gekozen: begin bij de automatische maat
   KNOP.aan = gk; KNOP.zoom = Math.max(KNOP_MIN, Math.min(KNOP_MAX, kz));
-  document.documentElement.style.setProperty('--knopZoom', gk ? KNOP.zoom : 1); pasPaneel();
+  document.documentElement.style.setProperty('--knopZoom', knopZoomNu().toFixed(3)); pasPaneel();
   if(aan !== LOEP.aan){ LOEP.aan = aan; if(!aan){ LOEP.doel = 1; LOEP.focus = null; } }
   if(vorigZoomen && !kanZoomen()){ LOEP.doel = 1; LOEP.focus = null; }
 }
@@ -7876,7 +8082,7 @@ function pasPaneel(){
   cancelAnimationFrame(pasWacht);
   pasWacht = requestAnimationFrame(() => {
     const p = document.querySelector('.paneel'); if(!p) return;
-    const kz = KNOP.aan ? KNOP.zoom : 1, k = $('terugKnop');
+    const kz = knopZoomNu(), k = $('terugKnop');
     const ruimte = document.documentElement.clientWidth || innerWidth;
     p.style.zoom = 1; k.style.marginLeft = '0'; $('schelpKnop').style.marginLeft = '0';   // eerst op ware grootte meten, zonder de rek-ruimte voor de terugknop (v2.83: en de schelp)
     const meet = () => {
