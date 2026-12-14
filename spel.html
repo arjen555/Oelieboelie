@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v3.34</title>
+<title>Oelieboelie v3.35</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -302,7 +302,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v3.34 · knoppen passen zich vanzelf aan de schermhoogte aan',
+  versie: 'v3.35 · teleurgestelde gezichten als het doel net niet gehaald is',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -680,8 +680,13 @@ const wolkImg = new Image(); wolkImg.src = "plaatjes/wolkimg.webp";
 // (Images\voorlezen_verveeld/_beetje/_opgetogen.png, gemaakt met ChatGPT op basis van voorlezen.png).
 // Alleen de gezichten verschillen; het rechtop gaan zitten, wippen, de lamp en de sterretjes doet de code.
 const KAMER_STEMMINGEN = 4;
+// (v3.35) Arjen: bij "net niet gehaald" keken ze nog vrolijk. Elk duo-plaatje heeft nu een 6e vak (vak 5): teleurgesteld
+// (Images\<duo>_teleurgesteld.png; alleen de hoofden zijn overgenomen, de rest is het enthousiaste vak). Niet gehaald (maar
+// wel o's in het boek): ze leven eerst gewoon op, en zodra de laatste o in het boek springt zakken de gezichten naar
+// teleurgesteld, ze zakken iets in en de lamp dimt een beetje. Dat gebeurt vóórdat het uitslagbordje verschijnt.
+const KAMER_TELEUR_VAK = 5, KAMER_TELEUR_DUUR = 0.5;
 // (v3.19) Arjen: bij elk level willekeurig een ander voorleesduo, elk in een eigen setting (nooit twee keer achter elkaar
-// hetzelfde). Per duo: een plaatje met 5 vakken (lege setting + 4 stemmingen), de maat van één vak, en in vak-pixels:
+// hetzelfde). Per duo: een plaatje met 6 vakken (lege setting + 4 stemmingen + teleurgesteld, v3.35), de maat van één vak, en in vak-pixels:
 // voetY = onderkant (hier 'staat' de pop als ze rechtop gaan zitten), licht = de lamp/lantaarn die feller gaat gloeien,
 // hoofden = tussen de twee hoofden (sterretjes), boek = midden van het boek (daar springen de o's in),
 // wolk = waar de toverwolk heen vliegt. muur/vloer = de kleuren van de ruimte eromheen.
@@ -7600,7 +7605,8 @@ function tekenKamer(){
     ctx.fillStyle = k.d.vloer; ctx.fillRect(x0,k.vloerY,bw+4,yo-k.vloerY);
     // (v3.18) de donkere naden tussen de vloerplanken zijn weg: Arjen zag ze als losse bruine streepjes onder hun voeten
     const stem = kamerStemming();
-    const gloed = stem/(KAMER_STEMMINGEN - 1);   // 0 = verveeld ... 1 = opgetogen
+    const teleur = kamerTeleur();   // (v3.35) 0 = niet teleurgesteld ... 1 = helemaal teleurgesteld
+    const gloed = stem/(KAMER_STEMMINGEN - 1)*(1 - 0.5*teleur);   // 0 = verveeld ... 1 = opgetogen; bij teleurstelling iets dimmer
     const lx = k.kx + k.d.licht[0]*k.s, ly = k.ky + k.d.licht[1]*k.s;
     const l = ctx.createRadialGradient(lx, ly, 10, lx, ly, k.kw*(0.8 + 0.25*gloed));
     l.addColorStop(0,`rgba(255,200,120,${0.28 + 0.3*gloed})`); l.addColorStop(1,'rgba(255,200,120,0)');
@@ -7618,12 +7624,14 @@ function tekenKamer(){
         if(jt < 2.4) wip = Math.abs(Math.sin(jt*Math.PI*2.5))*Math.exp(-jt*1.1)*k.kh*0.022;
       }
       ctx.save();
-      ctx.translate(0, voetY - wip); ctx.scale(1, 0.972 + 0.028*(stem/(KAMER_STEMMINGEN - 1))); ctx.translate(0, -voetY);
+      const rechtop = stem/(KAMER_STEMMINGEN - 1)*(1 - 0.7*teleur);   // (v3.35) teleurgesteld: weer wat inzakken
+      ctx.translate(0, voetY - wip); ctx.scale(1, 0.972 + 0.028*rechtop); ctx.translate(0, -voetY);
       // de gezichten vloeien over: alleen het laatste stukje van elke stap, zodat je nooit lang twee gezichten tegelijk ziet
       const mm = Math.min(KAMER_STEMMINGEN - 1, stem), a = Math.floor(mm), f = mm - a;
       const zacht = Math.min(1, Math.max(0, (f - 0.25)/0.5)), fz = zacht*zacht*(3 - 2*zacht);
       vak(1 + a, 1);
       if(fz > 0 && a + 1 < KAMER_STEMMINGEN) vak(2 + a, fz);
+      if(teleur > 0) vak(KAMER_TELEUR_VAK, teleur);   // (v3.35) de teleurgestelde gezichten vloeien eroverheen
       ctx.restore();
       // opgetogen: sterretjes om hun hoofden
       if(stem > 2.5) tekenKamerSterren(k, Math.min(1, (stem - 2.5)/0.5)*zicht);
@@ -7651,6 +7659,14 @@ function kamerStemming(){
   staat.kamerM += (doel - staat.kamerM)*(1 - Math.exp(-dt*2.2));   // rustig naar de nieuwe stemming toe
   if(eind === 3 && staat.juichStart === null && staat.kamerM > 2.75) staat.juichStart = t;
   return staat.kamerM;
+}
+// (v3.35) TELEURSTELLING: niet gehaald, maar wel o's in het boek (eindstand 1 of 2). Zodra de laatste o in het boek is
+// geland (staat.boekKlaar) vloeien de gezichten in KAMER_TELEUR_DUUR seconden naar teleurgesteld. 0 o's blijft verveeld.
+function kamerTeleur(){
+  const eind = kamerEindStand();
+  if((eind !== 1 && eind !== 2) || !staat.boekKlaar) return 0;
+  const f = Math.min(1, Math.max(0, (staat.tijd - staat.boekKlaar)/KAMER_TELEUR_DUUR));
+  return f*f*(3 - 2*f);
 }
 // (v3.21) het haardvuur van opa flakkert: een warme gloed die onrustig feller en zachter wordt
 function tekenKamerVuur(k, zicht, gloed){
