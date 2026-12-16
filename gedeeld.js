@@ -86,6 +86,7 @@ Object.assign(OBJ_BRON, {"betonmolen": "plaatjes/betonmolen.webp", "bouwvakker":
 // DINGEN: daar reageren de o's op (scherp, met een schaduwplekje op de grond).
 // DECOR: achtergrond, de o's lopen erlangs (vervaagd, lichter en blauwiger, en de voet zakt achter de graslijn).
 // Een ding is altijd een ding en decor is altijd decor: zo leert de speler het maar één keer.
+const SLEE_ZAK = 6;   // (spel v3.42) zo veel spelpixels zakt de slee op sneeuw en ijs weg (een blokje is 8)
 const DINGEN = ['boom', 'put', 'kist', 'hond', 'cactus', 'boeken', 'blokken', 'stronk', 'ton', 'cadeau', 'theepot', 'computer', 'slee', 'metaalkist', 'zeemanskist'];   // (v1.76) computer: nu een stevig ding (Arjen); (v2.7) slee, metalen kist en zeemanskist
 // Stevige spullen (v0.89, interactief.png): vast blok. Ertegenaan lopen = omdraaien; erop vallen = erop landen, eroverheen lopen en er weer af.
 // b x h = het stevige blok in blokjes. boven = het deel van het plaatje dat boven dat blok uitsteekt en alleen getekend wordt
@@ -663,7 +664,11 @@ function tekenObject(c, o, t){
     c.restore(); return;
   }
   if(isDecor(o)){ tekenDecor(c, o, t || 0); return; }
-  if(isDing(o)){ tekenDing(c, o, t || 0); return; }
+  if(isDing(o)){
+    // (spel v3.42) Arjen: de slee zakt op sneeuw en ijs met zijn ijzers een stukje weg in de sneeuw (alleen getekend;
+    // voor het spel staat hij gewoon bovenop het ijs). sleeOpIjs staat in spel.html en editor.html.
+    if(o.soort === 'slee' && typeof sleeOpIjs === 'function' && sleeOpIjs(o)){ c.save(); c.translate(0, SLEE_ZAK); tekenDing(c, o, t || 0); c.restore(); return; }
+    tekenDing(c, o, t || 0); return; }
   const img = objPlaatje(o.soort);
   if(img){
     c.save();

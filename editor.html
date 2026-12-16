@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v2.85</title>
+<title>Oelieboelie Editor v2.97</title>
 <style>
   @font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(plaatjes/atkinson-400.woff2) format('woff2');}@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(plaatjes/atkinson-700.woff2) format('woff2');}   /* (lettertype-ombouw) leesletter voor slechtziende spelers, gratis (SIL Open Font License, zie licenties/) */
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
@@ -209,7 +209,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v2.85</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v2.97</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -439,6 +439,13 @@ function leegLevel(schermen){
 }
 const $ = id => document.getElementById(id);
 const blok = (x,y) => (x<0||y<0||x>=level.breed||y>=HOOGTE) ? 0 : level.raster[y*level.breed+x];
+// (v2.92) staat de slee op ijs (minstens de helft van zijn breedte)? Dan tekent gedeeld.js hem een stukje in de sneeuw (SLEE_ZAK)
+function sleeOpIjs(o){
+  if(!level || !level.raster || typeof o.x !== 'number') return false;
+  const m = objectMaat(o), r = o.y + m.h; let n = 0;
+  for(let bx = o.x; bx < o.x + m.b; bx++) if(blok(bx, r) === 10) n++;
+  return n*2 >= m.b;
+}
 
 // ---- Terugdraaien ----
 let terug = [], vooruit = [];
@@ -1784,11 +1791,15 @@ function legObjectBinnen(o){   // niet buiten het level
   return o;
 }
 // (v1.35) kisten mogen elkaar raken (strak op elkaar en strak naast elkaar), maar niet door elkaar heen
+// (v2.96) Arjen: geen enkel stevig ding (houten kist, metalen kist, zeemanskist, slee, ton, enz.) kan in een ander geschoven worden
+const isBlokDing = o => !!o && (o.soort === 'kist' || !!STEVIG[o.soort]);
 function kistBotst(o){
-  if(o.soort !== 'kist') return false;
+  if(!isBlokDing(o)) return false;
+  const mo = objectMaat(o);
   for(const k of level.objecten){
-    if(k === o || k.soort !== 'kist') continue;
-    if(o.x < k.x + 4 && k.x < o.x + 4 && o.y < k.y + 3 && k.y < o.y + 3) return true;
+    if(k === o || !isBlokDing(k)) continue;
+    const mk = objectMaat(k);
+    if(o.x < k.x + mk.b && k.x < o.x + mo.b && o.y < k.y + mk.h && k.y < o.y + mo.h) return true;
   }
   return false;
 }
@@ -2000,7 +2011,10 @@ doek.addEventListener('contextmenu', e => e.preventDefault());
 doek.addEventListener('pointerdown', e => {
   muisPositie(e); doek.setPointerCapture(e.pointerId);
   const w = muis.wereld;
-  if(meetAan && e.button === 0){ meting = { a: {...muis.blok}, z: {...muis.blok} }; muis.meet = true; return; }
+  // (v2.93) Arjen: met M ingedrukt en een blokjessoort gekozen (ook de gum) meet én teken je tegelijk, met penseel of rechthoek.
+  // Niets gekozen, of een object, plek, stempel of raamgereedschap: dan blijft M alleen meten.
+  const meetEnVerf = meetAan && soortKeuze !== null && !plekKeuze && !objectKeuze && (gereedschap === 'penseel' || gereedschap === 'rechthoek');
+  if(meetAan && (e.button === 0 || (meetEnVerf && e.button === 2))){ meting = { a: {...muis.blok}, z: {...muis.blok} }; muis.meet = true; if(!meetEnVerf) return; }
   // twee keer snel rechtsklikken: alles loslaten (wat de eerste klik eventueel weghaalde, komt terug)
   // (v1.61) maar twee keer snel rechtsklikken ÓP een object haalt dat object weg, wat je ook gekozen hebt
   if(e.button === 2){
@@ -2083,7 +2097,7 @@ doek.addEventListener('pointerdown', e => {
 });
 doek.addEventListener('pointermove', e => {
   muisPositie(e); muis.binnen = true;
-  if(muis.meet && meting){ meting.z = {...muis.blok}; return; }
+  if(muis.meet && meting){ meting.z = {...muis.blok}; if(!muis.bezig) return; }   // (v2.93) tekent hij ook? Dan gaat het tekenen hieronder gewoon door
   if(muis.sleept){ const off = muis.sleepOff || { x: 0, y: 0 }; level[muis.sleept] = { x: rond(muis.wereld.x + off.x), y: rond(muis.wereld.y + off.y) }; return; }
   if(muis.sleeptObj){
     const s = muis.sleeptObj, ox = s.o.x, oy = s.o.y;
@@ -2098,7 +2112,7 @@ doek.addEventListener('pointermove', e => {
   }
 });
 doek.addEventListener('pointerup', () => {
-  if(muis.meet){ muis.meet = false; return; }   // de meting blijft staan tot je M loslaat
+  if(muis.meet){ muis.meet = false; if(!muis.bezig) return; }   // de meting blijft staan tot je M loslaat; (v2.93) tekende hij ook, dan dat afmaken
   if(muis.raam){ raamLos(muis.raam); muis.raam = null; return; }   // (v2.63)
   if(gereedschap === 'stempel' && !stempel && muis.sleepStart){
     pakStempel(rechthoekVan(muis.sleepStart, muis.blok)); muis.sleepStart = null; return;
