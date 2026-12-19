@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v2.97</title>
+<title>Oelieboelie Editor v3.11</title>
 <style>
   @font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(plaatjes/atkinson-400.woff2) format('woff2');}@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(plaatjes/atkinson-700.woff2) format('woff2');}   /* (lettertype-ombouw) leesletter voor slechtziende spelers, gratis (SIL Open Font License, zie licenties/) */
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
@@ -204,12 +204,45 @@
   #opgeslagen .vink{font-size:54px;line-height:1;color:#2aa36b;font-weight:800}
   #opgeslagen .kop{font-size:26px;font-weight:800;margin-top:6px}
   #opgeslagen .uitleg{font-size:15px;margin-top:6px;opacity:.85;max-width:380px}
+  /* (v3.7) VRAAGVENSTER in de stijl van Oelieboelie, in plaats van de grijze meldingen van de browser ("localhost meldt het volgende") */
+  @font-face{font-family:'Sniglet';font-weight:800;src:url(plaatjes/sniglet.woff2) format('woff2');}
+  #vraagVenster{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(6,10,16,.62);
+    backdrop-filter:blur(2px);padding:16px}
+  #vraagVenster.open{display:flex}
+  #vraagVenster .vv-paneel{position:relative;width:min(calc(460px*var(--ez,1)),94vw);background:linear-gradient(180deg,#24364a,#1b2836);
+    border:2px solid var(--accent);border-radius:calc(18px*var(--ez,1));box-shadow:0 18px 50px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);
+    padding:calc(20px*var(--ez,1)) calc(22px*var(--ez,1)) calc(18px*var(--ez,1)) calc(118px*var(--ez,1));
+    animation:vvIn .22s cubic-bezier(.2,1.4,.4,1)}
+  #vraagVenster.gevaar .vv-paneel{border-color:#ff9a7a}
+  @keyframes vvIn{from{opacity:0;transform:scale(.88) translateY(10px)}to{opacity:1;transform:none}}
+  #vraagVenster .vv-poppetje{position:absolute;left:calc(16px*var(--ez,1));top:calc(18px*var(--ez,1));width:calc(86px*var(--ez,1));height:auto;
+    transform-origin:50% 90%;animation:vvWiebel 2.4s ease-in-out infinite;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+  #vraagVenster.gevaar .vv-poppetje{animation:vvBibber .5s ease-in-out infinite}
+  @keyframes vvWiebel{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-3px)}}
+  @keyframes vvBibber{0%,100%{transform:translateX(0) rotate(-2deg)}25%{transform:translateX(-2px) rotate(2deg)}75%{transform:translateX(2px) rotate(-3deg)}}
+  #vraagVenster h2{margin:0 0 calc(8px*var(--ez,1));font:800 calc(22px*var(--ez,1))/1.2 'Sniglet',"Atkinson Hyperlegible",sans-serif;color:#fff;letter-spacing:.3px}
+  #vraagVenster .vv-tekst{margin:0;font:400 calc(16px*var(--ez,1))/1.45 "Atkinson Hyperlegible",sans-serif;color:var(--text);white-space:pre-line;min-height:calc(64px*var(--ez,1))}
+  #vraagVenster .vv-knoppen{display:flex;justify-content:flex-end;gap:calc(10px*var(--ez,1));margin-top:calc(18px*var(--ez,1));flex-wrap:wrap}
+  #vraagVenster .vv-knoppen button{font:800 calc(16px*var(--ez,1))/1 'Sniglet',"Atkinson Hyperlegible",sans-serif;padding:calc(11px*var(--ez,1)) calc(20px*var(--ez,1));
+    border-radius:999px;border:2px solid #3a4d63;background:#2b3b4d;color:var(--text);min-width:calc(110px*var(--ez,1));transition:transform .1s,background .15s}
+  #vraagVenster .vv-knoppen button:hover{transform:translateY(-1px)}
+  #vraagVenster .vv-knoppen button:active{transform:translateY(1px) scale(.98)}
+  #vraagVenster .vv-knoppen button.vv-ja{background:var(--accent);border-color:#b8d4ff;color:#0f1822;box-shadow:0 4px 0 #4a78c2}
+  #vraagVenster.gevaar .vv-knoppen button.vv-ja{background:#ff8a65;border-color:#ffc2ad;box-shadow:0 4px 0 #b9523a}
+  #vraagVenster .vv-knoppen button:focus-visible{outline:3px solid #ffd400;outline-offset:2px}
+  body.hc #vraagVenster .vv-paneel{background:#000;border:3px solid #fff}
+  body.hc #vraagVenster .vv-tekst,body.hc #vraagVenster h2{color:#fff;font-weight:700}
+  body.hc #vraagVenster .vv-knoppen button{background:#000;color:#fff;border:3px solid #fff;box-shadow:none}
+  body.hc #vraagVenster .vv-knoppen button.vv-ja{background:#ffd400;color:#000;border-color:#ffd400}
+  @media (max-width:520px){ #vraagVenster .vv-paneel{padding-left:calc(22px*var(--ez,1));padding-top:calc(96px*var(--ez,1))}
+    #vraagVenster .vv-poppetje{left:50%;margin-left:calc(-30px*var(--ez,1));width:calc(60px*var(--ez,1));top:calc(14px*var(--ez,1))} }
+  @media (prefers-reduced-motion:reduce){ #vraagVenster .vv-paneel,#vraagVenster .vv-poppetje{animation:none} }
 </style>
 </head>
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v2.97</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v3.11</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -232,6 +265,7 @@
   <label class="veld" title="Hoeveel Roby's de speler in dit level mag maken (0 = geen)" data-t-title><span data-t>Roby</span><input id="aantal_roby" class="typeaantal" type="number" min="0" max="99" value="5"></label>
   <label class="veld" title="Hoeveel Hooky's de speler in dit level mag maken (0 = geen)" data-t-title><span data-t>Hooky</span><input id="aantal_hooky" class="typeaantal" type="number" min="0" max="99" value="5"></label>
   <label class="veld" title="Hoeveel Birdy's de speler in dit level mag maken (0 = geen)" data-t-title><span data-t>Birdy</span><input id="aantal_birdy" class="typeaantal" type="number" min="0" max="99" value="5"></label>
+  <label class="veld" title="Hoeveel Fairy's de speler in dit level mag maken (0 = geen)" data-t-title><span data-t>Fairy</span><input id="aantal_fairy" class="typeaantal" type="number" min="0" max="99" value="5"></label>
   <span class="scheiding"></span>
   <div class="objmenu">
     <button id="objKnop" title="Kant-en-klare objecten om in het level te zetten (O)" data-t-title><span data-t>Objecten ▾</span></button>
@@ -250,6 +284,7 @@
 </header>
 
 <div id="knopUitleg"></div><div id="uitlegBallon" role="tooltip"></div>
+<div id="vraagVenster" role="alertdialog" aria-modal="true" aria-labelledby="vvKop" aria-describedby="vvTekst"><div class="vv-paneel"><img class="vv-poppetje" src="plaatjes/poppetjeimg.webp" alt=""><h2 id="vvKop"></h2><p class="vv-tekst" id="vvTekst"></p><div class="vv-knoppen"><button type="button" class="vv-nee"></button><button type="button" class="vv-ja"></button></div></div></div>
 <div id="postvak"><div class="pv-paneel">
   <div class="pv-kop"><h2><span data-t>📬 Postvak</span></h2><span id="pvAccount"></span><button id="pvVernieuw" title="Opnieuw kijken of er iets nieuws is" data-t-title><span data-t>↻ Vernieuwen</span></button><button id="pvDicht"><span data-t>✕ Sluiten</span></button></div>
   <div id="pvMelding"></div>
@@ -344,7 +379,7 @@
 
 <div id="proefLaag">
   <div id="proefBalk"><span>▶ <b><span data-t>Proefspelen</span></b> · <span id="proefNaam"></span></span><span><span data-t>Esc = terug naar de editor</span></span><button id="terug"><span data-t>Terug naar editor</span></button></div>
-  <iframe id="proefFrame" title="Proefspel" data-t-title></iframe>
+  <iframe id="proefFrame" aria-label="Proefspel" data-t-aria></iframe><!-- (v3.8) Arjen: geen title meer, dat gaf een irritant wolkje "Proefspel" over de tellers; aria-label voor de schermlezer blijft -->
 </div>
 <script src="talen.js"></script>
 <script>window.OELIE_EDITOR = true;</script>
@@ -407,9 +442,10 @@ const kleurModus = () => soortKeuze !== null && soortKeuze >= KLEUR_BASIS;
 function zetVak(i, soort){ if(soort >= KLEUR_BASIS) level.kleur[i] = soort - KLEUR_BASIS; else level.raster[i] = soort; }
 
 // De figuurtypes die de speler per level mag gebruiken (alleen de types die al in het spel werken)
-const TYPEN = ['buildy', 'balloony', 'fungy', 'bomby', 'rocky', 'roby', 'hooky', 'birdy'];
+const TYPEN = ['buildy', 'balloony', 'fungy', 'bomby', 'rocky', 'roby', 'hooky', 'birdy', 'fairy'];   // (v2.99) Fairy
 const STANDAARD_AANTAL = 5;     // zoveel staat er ingevuld bij een nieuw level, of bij een oud bestand zonder aantallen
 function leesTypen(){ const t = {}; for(const type of TYPEN) t[type] = Math.max(0, Math.round(+$('aantal_'+type).value || 0)); return t; }
+// (v3.3) De spreuk van Fairy kiest de speler zelf in het spel (Arjen); de instelling per level (v3.0-v3.2) is weg.
 function zetTypen(t){ for(const type of TYPEN) $('aantal_'+type).value = t ? (t[type] ?? 0) : STANDAARD_AANTAL; }
 
 // ---- Plaatjes ----
@@ -2501,20 +2537,64 @@ function nieuwLevel(){
   huidigNr = n; bewaarHuidig();
   toonLevel(boek.find(l => l.nummer === n)); markeerGewijzigd(); meld(T('Nieuw level {n} toegevoegd.', { n }));
 }
-function verwijderLevel(){
-  if(!confirm(T('Level {n} ("{naam}") uit het levelboek halen?', { n: huidigNr, naam: $('naam').value }))) return;
+async function verwijderLevel(){
+  if(!await vraag({ kop: T('Level weghalen?'), tekst: T('Level {n} ("{naam}") uit het levelboek halen?', { n: huidigNr, naam: $('naam').value }), ja: T('Weghalen'), gevaar: true })) return;
   boek = boek.filter(l => l.nummer !== huidigNr);
   if(!boek.length){ level = leegLevel(1); huidigMaker = null; $('nummer').value = 1; $('naam').value = T('Level {nr}', { nr: 1 }); zetTypen(null); huidigNr = 1; bewaarHuidig(); }
   toonLevel(boek[0]); markeerGewijzigd(); meld('Level verwijderd.');
 }
+// ---- (v3.7) VRAAGVENSTER: eigen venster in Oelieboelie-stijl in plaats van confirm() en alert() van de browser ----
+// vraag({kop, tekst, ja, nee, gevaar}) geeft (na wachten met await) true bij de ja-knop en false bij Annuleren/Escape.
+// bericht({kop, tekst}) toont alleen een OK-knop.
+let vvKlaar = null, vvTerugFocus = null;
+function vraag(o){
+  const v = $('vraagVenster'), ja = v.querySelector('.vv-ja'), nee = v.querySelector('.vv-nee');
+  if(vvKlaar) vvKlaar(false);                       // er stond nog een vraag open: die telt als Annuleren
+  $('vvKop').textContent = o.kop || '';
+  $('vvKop').style.display = o.kop ? '' : 'none';
+  $('vvTekst').textContent = o.tekst || '';
+  ja.textContent = o.ja || T('OK');
+  nee.textContent = o.nee || T('Annuleren');
+  nee.style.display = o.alleenOk ? 'none' : '';
+  v.classList.toggle('gevaar', !!o.gevaar);
+  vvTerugFocus = document.activeElement;
+  v.classList.add('open');
+  setTimeout(() => (o.gevaar && !o.alleenOk ? nee : ja).focus(), 30);   // bij iets wat je kwijtraakt staat Annuleren klaar
+  return new Promise(klaar => {
+    vvKlaar = antwoord => {
+      vvKlaar = null; v.classList.remove('open');
+      if(vvTerugFocus && vvTerugFocus.focus) try{ vvTerugFocus.focus(); }catch(e){}
+      klaar(antwoord);
+    };
+  });
+}
+function bericht(o){ return vraag({ ...o, alleenOk: true }); }
+(function(){
+  const v = $('vraagVenster');
+  v.querySelector('.vv-ja').onclick = () => vvKlaar && vvKlaar(true);
+  v.querySelector('.vv-nee').onclick = () => vvKlaar && vvKlaar(false);
+  v.addEventListener('pointerdown', e => { if(e.target === v && vvKlaar) vvKlaar(false); });   // naast het venster tikken = Annuleren
+  // Zolang het venster openstaat, doen de sneltoetsen van de editor niets; alleen Enter, Escape en Tab werken
+  addEventListener('keydown', e => {
+    if(!vvKlaar) return;
+    e.stopImmediatePropagation();
+    if(e.key === 'Escape'){ e.preventDefault(); vvKlaar(false); }
+    else if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); const f = document.activeElement; vvKlaar(!(f && f.classList.contains('vv-nee'))); }
+    else if(e.key === 'Tab'){ e.preventDefault(); const k = [...v.querySelectorAll('button')].filter(b => b.style.display !== 'none');
+      const i = k.indexOf(document.activeElement); k[(i + (e.shiftKey ? k.length - 1 : 1)) % k.length].focus(); }
+    else e.preventDefault();
+  }, true);
+  addEventListener('keyup', e => { if(vvKlaar) e.stopImmediatePropagation(); }, true);
+})();
+
 // Levelnummer veranderen = dit level een ander nummer geven (niet: een ander level openen)
-function hernummer(){
+async function hernummer(){
   const n = Math.round(+$('nummer').value);
   if(!(n >= 1 && n <= 100)){ $('nummer').value = huidigNr; meld('Kies een levelnummer van 1 tot en met 100.'); return; }
   if(n === huidigNr) return;
   if(boek.some(l => l.nummer === n)){
     // (v1.49) Arjens wens: een level naar een plek zetten die al bestaat = ertussen zetten; de rest schuift door
-    if(!confirm(T('Level {n} bestaat al.\n\nDit level op plek {n} zetten? De levels daartussen schuiven één plek op.', { n }))){ $('nummer').value = huidigNr; return; }
+    if(!await vraag({ kop: T('Plek {n} is al bezet', { n }), tekst: T('Level {n} bestaat al.\n\nDit level op plek {n} zetten? De levels daartussen schuiven één plek op.', { n }), ja: T('Ertussen zetten') })){ $('nummer').value = huidigNr; return; }
     bewaarHuidig();
     const oud = huidigNr, dit = boek.find(l => l.nummer === oud);
     for(const l of boek){ if(l === dit) continue;
@@ -2541,8 +2621,8 @@ function verschuif(stap){
 }
 $('omhoog').onclick = () => verschuif(-1);
 // ---- Leegmaken: het veld terug naar de beginstand; nummer, naam, achtergrond en aantallen blijven ----
-function leegmaken(){
-  if(!confirm(T('Het veld van level {n} leegmaken? Alleen de grondlaag onderaan blijft staan. (Met Terug maak je dit ongedaan.)', { n: huidigNr }))) return;
+async function leegmaken(){
+  if(!await vraag({ kop: T('Alles opruimen?'), tekst: T('Het veld van level {n} leegmaken? Alleen de grondlaag onderaan blijft staan. (Met Terug maak je dit ongedaan.)', { n: huidigNr }), ja: T('Leegmaken'), gevaar: true })) return;
   bewaarStap();
   level = leegLevel(level.schermen);
   pasMaatAan(); vernieuwVast(); markeerGewijzigd();
@@ -2716,7 +2796,7 @@ function opslaan(){
       const uit = !(err && /^\d+$/.test(err.message));
       const zin = uit ? 'De minisite staat uit, dus ik kan niet in je map opslaan. Dubbelklik op Start Oelieboelie en klik dan nog een keer op Opslaan. Je werk blijft gewoon hier staan.'
                       : `Opslaan in je map lukte niet (foutcode ${err.message}). Kijk in het zwarte venster van Start Oelieboelie wat er misging, en probeer het nog een keer. Je werk blijft gewoon hier staan.`;
-      meld(zin); alert(zin);
+      meld(zin); bericht({ kop: T('Opslaan lukte niet'), tekst: zin });
     });
 }
 $('opslaan').onclick = opslaan;
@@ -2804,7 +2884,7 @@ $('bestand').onchange = async e => {
     const d = JSON.parse(await f.text());
     if(d.soort === 'oelieboelie-levelboek'){
       if(!Array.isArray(d.levels) || !d.levels.length) throw new Error(T('dit levelboek is leeg.'));
-      if(!confirm(T('Het levelboek in de editor vervangen door {bestand} ({n} levels)?', { bestand: f.name, n: d.levels.length }))) return;
+      if(!await vraag({ kop: T('Levelboek vervangen?'), tekst: T('Het levelboek in de editor vervangen door {bestand} ({n} levels)?', { bestand: f.name, n: d.levels.length }), ja: T('Vervangen'), gevaar: true })) return;
       const bewaar = level; d.levels.forEach(l => vanBestand(l)); level = bewaar;   // eerst controleren of alle levels kloppen
       achtergronden = MAKER ? (d.achtergronden || {}) : { ...OFFICIEEL, ...(d.achtergronden || {}) }; bewaarAchtergronden();
       boek = d.levels.map(l => ({...l})); sorteerBoek();
@@ -3066,8 +3146,8 @@ async function pvInBoek(ins){
 }
 async function pvWeggooien(ins, rij){
   const naam = ins.level ? (ins.level.naam || 'Zonder naam') : 'dit kapotte level';
-  if(!confirm('"' + naam + '"' + (ins.bijnaam ? ' van ' + ins.bijnaam : '') + ' uit je Postvak weggooien? Dat kan niet ongedaan worden.'
-    + (pvToegevoegd()[ins.id] ? '\n(Het staat al in je levelboek; daar blijft het gewoon staan.)' : ''))) return;
+  if(!await vraag({ kop: 'Weggooien?', tekst: '"' + naam + '"' + (ins.bijnaam ? ' van ' + ins.bijnaam : '') + ' uit je Postvak weggooien? Dat kan niet ongedaan worden.'
+    + (pvToegevoegd()[ins.id] ? '\n(Het staat al in je levelboek; daar blijft het gewoon staan.)' : ''), ja: 'Weggooien', gevaar: true })) return;
   try{ await pvVraag('/inzendingen/' + ins.id, { method: 'DELETE' }); }
   catch(e){ pvMeld('Weggooien lukte niet. Probeer het nog eens.'); return; }
   rij.remove(); pvLijst = pvLijst.filter(x => x !== ins);

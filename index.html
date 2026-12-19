@@ -220,11 +220,11 @@
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af" data-t-title data-t>↻ nog een keer</button>
 <div id="intro"><video id="introFilm" playsinline preload="none"></video><button id="introSpeel" aria-label="Afspelen" data-t-aria>▶</button><button id="introOver" data-t>Overslaan</button></div>
 <button id="afsluiten" data-t>✕ Afsluiten</button>
-<div id="versie">openingsscherm v1.18</div>
+<div id="versie">openingsscherm v1.19</div>
 <script src="talen.js"></script>
 <script>
 // =====================================================================
-// OELIEBOELIE – OPENINGSSCHERM v1.18 (v1.18: leesletter Atkinson Hyperlegible in plaats van Trebuchet/systeemletters; v1.17: 'Volledig scherm' in Toegankelijkheid; knop Afsluiten in de Steam-versie; v1.16: uitgespeeld? tik op 'Eeuwige roem!' = eindfilmpje opnieuw; v1.15: eindfilmpje filmpjes/einde.mp4 na level 100; afspeelknop als de browser niet vanzelf wil afspelen; v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
+// OELIEBOELIE – OPENINGSSCHERM v1.19 (v1.19: 'Achtergrondgeluiden' heet nu 'Omgevingsgeluid'; v1.18: leesletter Atkinson Hyperlegible in plaats van Trebuchet/systeemletters; v1.17: 'Volledig scherm' in Toegankelijkheid; knop Afsluiten in de Steam-versie; v1.16: uitgespeeld? tik op 'Eeuwige roem!' = eindfilmpje opnieuw; v1.15: eindfilmpje filmpjes/einde.mp4 na level 100; afspeelknop als de browser niet vanzelf wil afspelen; v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
 // (eerder: v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
 // Stap 1: blauwdruk-wereld → inkleuren → logo met grote O → blauwdrukje schommelt in de O,
 // laat los, ploft op de onderrand, wordt Balloony (zonder ballon) en blijft zitten.
@@ -1167,8 +1167,8 @@ const TEKSTKNOP = {   // vak = waar de tekst stond in het plaatje (pixels van he
   okGU:      { tekst: 'Geluid',             vak: [62, 38, 388, 118] },
   okMA:      { tekst: 'Muziek',             vak: [62, 38, 388, 118] },
   okMU:      { tekst: 'Muziek',             vak: [62, 38, 388, 118] },
-  okAA:      { tekst: 'Achtergrond\u00ADgeluiden', vak: [48, 38, 402, 118] },   // (v1.7) zelfde vilten knop als Muziek (aan); (v1.8) langere tekst
-  okAU:      { tekst: 'Achtergrond\u00ADgeluiden', vak: [48, 38, 402, 118] },   // (v1.7) idem (uit)
+  okAA:      { tekst: 'Omgevings\u00ADgeluid', vak: [48, 38, 402, 118] },   // (v1.7) zelfde vilten knop als Muziek (aan); (v1.8) langere tekst
+  okAU:      { tekst: 'Omgevings\u00ADgeluid', vak: [48, 38, 402, 118] },   // (v1.7) idem (uit)
   okT:       { tekst: 'Toegankelijkheid',   vak: [70, 38, 572, 118] },
   okBuiten:  { tekst: 'Buiten',             vak: [270, 36, 592, 116] },
 };
@@ -1529,7 +1529,7 @@ maat();   // (v0.58) nu OPTIES er is: Hooky en het levelkaartje meteen op de goe
 function bewaarOpties(){ try { localStorage.setItem('oelieboelie_opties', JSON.stringify(OPTIES)); } catch(e){} }
 const KAMER = [
   { id: 'geluid',  rect: [80, 70, 245, 370],   label: [372, 250], tekst: () => 'Geluidjes', aan: () => OPTIES.geluid },
-  { id: 'achtergrond', rect: [85, 420, 400, 650], label: [262, 682], breed: 320, tekst: () => 'Achtergrondgeluiden', aan: () => OPTIES.achtergrondAan },   // (v1.7) de zeeschelp (was: speeldoosje 'Muziek')
+  { id: 'achtergrond', rect: [85, 420, 400, 650], label: [262, 682], breed: 320, tekst: () => 'Omgevingsgeluid', aan: () => OPTIES.achtergrondAan },   // (v1.7) de zeeschelp (was: speeldoosje 'Muziek')
   { id: 'toeg',    rond: [858, 292, 150], rect: [700, 140, 1110, 560], label: [858, 292], tekst: () => 'Toegankelijkheid' },
   { id: 'deur',    rect: [1305, 215, 1655, 715], label: [1505, 480], breed: 230 },   // (v0.84) toch een bordje 'Buiten': testers zochten de uitgang
 ];

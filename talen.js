@@ -116,9 +116,10 @@ const WOORDEN = {
       de: 'Im Spiel gibt es noch keine Musik. Daran wird später gearbeitet.',
       fr: 'Il n’y a pas encore de musique dans le jeu. Elle arrivera plus tard.' },
   'Volume van de muziek':  { en: 'Music volume', de: 'Lautstärke der Musik', fr: 'Volume de la musique' },
-  'Volume van het achtergrondgeluid': { en: 'Background sound volume', de: 'Lautstärke der Hintergrundgeräusche', fr: 'Volume des bruits de fond' },   // (v1.6)
+  'Volume van het omgevingsgeluid': { en: 'Ambient sound volume', de: 'Lautstärke der Umgebungsgeräusche', fr: 'Volume des sons d\'ambiance' },   // (v1.6); (spel v3.59) was: achtergrondgeluid
   'Achtergrondgeluid':     { en: 'Background sound', de: 'Hintergrundgeräusche', fr: 'Bruits de fond' },
-  'Achtergrond\u00ADgeluiden': { en: 'Background sounds', de: 'Hintergrund\u00ADgeräusche', fr: 'Bruits de fond' },   // (openingsscherm v1.8) \u00AD = mag hier afbreken
+  'Omgevings\u00ADgeluid': { en: 'Ambient sound', de: 'Umgebungs\u00ADgeräusche', fr: 'Sons d\'ambiance' },   // (openingsscherm v1.8) \u00AD = mag hier afbreken; (spel v3.59 / openingsscherm v1.19) was: Achtergrondgeluiden
+  'Omgevingsgeluid':       { en: 'Ambient sound', de: 'Umgebungsgeräusche', fr: 'Sons d\'ambiance' },   // (openingsscherm v1.19) het bordje bij de zeeschelp in Opties
   'Spelgeluiden':          { en: 'Game sounds', de: 'Spielgeräusche', fr: 'Bruitages' },   // (spel v2.98 / openingsscherm v1.10)
   'Volume van de spelgeluiden': { en: 'Game sounds volume', de: 'Lautstärke der Spielgeräusche', fr: 'Volume des bruitages' },   // (spel v2.98 / openingsscherm v1.10)
   'Volume van het geluid': { en: 'Sound volume', de: 'Lautstärke', fr: 'Volume du son' },   // (spel v2.98) de schelpknop
@@ -371,6 +372,17 @@ const WOORDEN = {
   'Hoeveel Roby\'s de speler in dit level mag maken (0 = geen)': { en: 'How many Robys the player may make in this level (0 = none)', de: 'Wie viele Robys der Spieler in diesem Level machen darf (0 = keine)', fr: 'Combien de Roby le joueur peut créer dans ce niveau (0 = aucun)' },
   'Hoeveel Hooky\'s de speler in dit level mag maken (0 = geen)': { en: 'How many Hookys the player may make in this level (0 = none)', de: 'Wie viele Hookys der Spieler in diesem Level machen darf (0 = keine)', fr: 'Combien de Hooky le joueur peut créer dans ce niveau (0 = aucun)' },
   'Hoeveel Birdy\'s de speler in dit level mag maken (0 = geen)': { en: 'How many Birdys the player may make in this level (0 = none)', de: 'Wie viele Birdys der Spieler in diesem Level machen darf (0 = keine)', fr: 'Combien de Birdy le joueur peut créer dans ce niveau (0 = aucun)' },
+  'Hoeveel Fairy\'s de speler in dit level mag maken (0 = geen)': { en: 'How many Fairies the player may make in this level (0 = none)', de: 'Wie viele Fairys der Spieler in diesem Level machen darf (0 = keine)', fr: 'Combien de Fairy le joueur peut créer dans ce niveau (0 = aucun)' },
+  'Spreuk': { en: 'Spell', de: 'Zauber', fr: 'Sort' },
+  'Voorwerp': { en: 'Object', de: 'Gegenstand', fr: 'Objet' },
+  'water wordt ijs': { en: 'water turns to ice', de: 'Wasser wird Eis', fr: 'l’eau devient glace' },
+  'boost': { en: 'boost', de: 'Boost', fr: 'boost' },
+  'iets toveren': { en: 'conjure something', de: 'etwas herzaubern', fr: 'faire apparaître un objet' },
+  'Welke spreuk Fairy in dit level kan toveren (één spreuk per level)': { en: 'Which spell Fairy can cast in this level (one spell per level)', de: 'Welchen Zauber Fairy in diesem Level wirken kann (ein Zauber pro Level)', fr: 'Quel sort Fairy peut lancer dans ce niveau (un sort par niveau)' },
+  'Wat Fairy in dit level tovert': { en: 'What Fairy conjures in this level', de: 'Was Fairy in diesem Level herzaubert', fr: 'Ce que Fairy fait apparaître dans ce niveau' },
+  'Spreuk: water wordt ijs': { en: 'Spell: water turns to ice', de: 'Zauber: Wasser wird Eis', fr: 'Sort : l’eau devient glace' },
+  'Spreuk: boost': { en: 'Spell: boost', de: 'Zauber: Boost', fr: 'Sort : boost' },
+  'Spreuk: iets toveren': { en: 'Spell: conjure something', de: 'Zauber: etwas herzaubern', fr: 'Sort : faire apparaître un objet' },
   'Kant-en-klare objecten om in het level te zetten (O)': { en: 'Ready-made objects to put in the level (O)', de: 'Fertige Objekte für dein Level (O)', fr: 'Objets tout prêts à placer dans le niveau (O)' },
   'Objecten ▾': { en: 'Objects ▾', de: 'Objekte ▾', fr: 'Objets ▾' },
   'Objecten: {label} ▾': { en: 'Objects: {label} ▾', de: 'Objekte: {label} ▾', fr: 'Objets : {label} ▾' },
