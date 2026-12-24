@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v3.71</title>
+<title>Oelieboelie v3.77</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -305,7 +305,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v3.76 · Veel mijnen tegelijk: het spel blijft vlot',
+  versie: 'v3.77 · Pauzeknop reageert meteen bij aanraken',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -10249,7 +10249,19 @@ doek.addEventListener('pointercancel', e => { if(staat && staat.richten && e.poi
   if(staat && staat.pak && e.pointerId === staat.pak.id) pakLos(false);
   stopSlepen(e); });
 doek.addEventListener('pointerleave', () => { if(staat){ staat.onderMuis = null; staat.draadOnderMuis = null; staat.robyOnderMuis = null; } });
-$('pauze').onclick = () => { knopKlik(staat.pauze ? 'uit' : 'aan'); zetPauze(!staat.pauze); };   // (v2.72) klik: pauze aan = hoger, verder = lager
+// (v3.77) Op een tablet reageert pauze zodra de vinger de knop raakt. Een gewone 'klik' valt weg als er nog een vinger op het
+// scherm ligt of als de vinger van de knop glijdt. De klik die nog volgt op dezelfde aanraking telt niet mee (anders ging
+// het spel meteen weer verder). Muis, toetsenbord en voorleeshulp werken via de gewone klik.
+const PAUZE_TIK = { id: null, los: -1e9 };
+function pauzeKnop(){ knopKlik(staat.pauze ? 'uit' : 'aan'); zetPauze(!staat.pauze); }   // (v2.72) klik: pauze aan = hoger, verder = lager
+$('pauze').addEventListener('pointerdown', e => {
+  if(e.pointerType === 'mouse' || !staat || PAUZE_TIK.id !== null) return;
+  PAUZE_TIK.id = e.pointerId; pauzeKnop();
+});
+['pointerup', 'pointercancel'].forEach(s => window.addEventListener(s, e => {
+  if(e.pointerId === PAUZE_TIK.id){ PAUZE_TIK.id = null; PAUZE_TIK.los = performance.now(); }
+}, true));
+$('pauze').onclick = () => { if(PAUZE_TIK.id !== null || performance.now() - PAUZE_TIK.los < 400) return; pauzeKnop(); };
 $('opnieuw').onclick = () => { knopKlik(); opnieuwKnop(); };   // (v1.58) eerst het bordje, nog een keer drukken = opnieuw
 $('uitslagOpnieuw').onclick = () => { knopKlik(); nieuwSpel(); };
 $('snelheid').onclick = () => { verbergSnelTip(); knopKlik(tempo === 3 ? 'uit' : 'aan'); zetTempo(tempo % 3 + 1); };   // (v2.72) sneller = hoger, terug naar gewoon = lager
