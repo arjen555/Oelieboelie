@@ -898,6 +898,8 @@ function klikLatVast(o, lijst){
 //         - midden in het getik zacht 18 s van de pieptoon (comp2), opkomend en wegebbend;
 //         - losse bliepjes (comp3) op onregelmatige momenten, soms twee achter elkaar, steeds een tikje anders van hoogte.
 //   zee: Sounds\achtergrond\zee.mp3 (75 s) -> lus van 71 s
+//   bergen: Sounds\achtergrond\bergen.mp3 (5 min) -> stuk 145,5-224,5 s (begin en eind klinken daar bijna gelijk,
+//           geen uitschieter op de naad), naadloze lus van 75 s (overvloeier 4 s), 96 kbit/s  (spel v3.69)
 //   Allemaal even luid gemaakt als het natuurgeluid van het startscherm (-23 LUFS).
 // Het geluid hoort bij het level zelf (het staat in het level in het levelboek), niet bij het levelnummer:
 // verschuif je een level in de editor, dan gaat zijn geluid gewoon mee.
@@ -928,6 +930,7 @@ const ACHTERGRONDGELUIDEN = {
   computer:  { naam: 'Computer',   lus: [0.1, 97.3] },  // (spel v2.87) mix van comp1 t/m comp5
   zee:       { naam: 'Zee',        lus: [0.1, 71.1] },  // (spel v2.88)
   poolwind:  { naam: 'Poolwind',   lus: [0.1, 34.1] },  // (spel v3.18) poolwind.mp3 (40 s, ebt weg): 0-37 s, lus van 34 s (overvloeier 3 s)
+  bergen:    { naam: 'Bergen',     lus: [0.1, 75.1] },  // (spel v3.69) bergen.mp3 (5 min): stuk 145,5-224,5 s, lus van 75 s (overvloeier 4 s)
 };
 // =====================================================================
 // (spel v3.6, editor v2.63) GLAS EN STAAL (Arjen, Manhattan)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v3.11</title>
+<title>Oelieboelie Editor v3.18</title>
 <style>
   @font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(plaatjes/atkinson-400.woff2) format('woff2');}@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(plaatjes/atkinson-700.woff2) format('woff2');}   /* (lettertype-ombouw) leesletter voor slechtziende spelers, gratis (SIL Open Font License, zie licenties/) */
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
@@ -242,7 +242,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v3.11</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v3.18</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -654,24 +654,32 @@ function zachtRuis(i, j){   // vaste 'toevalswaarde' per stukje rand: grove brok
 const ZACHT_MAT = 5, ZACHT_RUW = [1, 4];   // rots en ijs krijgen een brokkelige rand
 const zachtGewicht = new Float32Array(ZACHT_MAT);
 // het veld op spelpixel (i, j): uit[m] per materiaal (vanaf 0.5 = binnen de vorm)
+// (v3.74) Arjen: ook waar twee materialen tegen elkaar liggen (rots in planeet, aarde tegen snoep...) een zachte of
+// brokkelige rand, in plaats van kale vierkantjes. Elk materiaal heeft een laag (ZACHT_RANG): wat lager ligt, loopt
+// onder het hogere door (zo ontstaan er geen gaatjes), en het hogere tekent zijn eigen rand eroverheen.
+// Volgorde van onder naar boven: grond, planeet, snoep, rots, ijs. Alleen het uiterlijk: de spelregels blijven gelijk.
+const ZACHT_RANG = [0, 3, 1, 2, 4];         // per materiaal (grond, rots, planeet, snoep, ijs): hoe hoog zijn laag ligt
+const ZACHT_VOLGORDE = [0, 2, 3, 1, 4];     // tekenvolgorde: van de onderste laag naar de bovenste
 function zachtVeld(i, j, uit){
   const bx = Math.floor(i/BLOK), by = Math.floor(j/BLOK), wx = ZACHT_W[i - bx*BLOK], wy = ZACHT_W[j - by*BLOK];
-  let S = 0, eigen = 0, soorten = 0;
+  let S = 0, eigen = 0, soorten = 0, w9 = 0;
   const zg = zachtGewicht; zg[0] = zg[1] = zg[2] = zg[3] = zg[4] = 0;
   for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){
     const s = zachtSoort(bx + dx, by + dy);
     if(dx === 0 && dy === 0) eigen = s;
     if(!s) continue;
-    const w = wx[dx + 1]*wy[dy + 1]; S += w; if(s <= ZACHT_MAT){ zg[s - 1] += w; soorten |= 1 << (s - 1); }
+    const w = wx[dx + 1]*wy[dy + 1]; S += w; if(s <= ZACHT_MAT){ zg[s - 1] += w; soorten |= 1 << (s - 1); } else w9 += w;
   }
   uit[0] = uit[1] = uit[2] = uit[3] = uit[4] = 0;
-  if(eigen >= 1 && eigen <= ZACHT_MAT) uit[eigen - 1] = S;
-  else if(eigen === 0 && S > 0.25){   // een hoekje opvullen (met het materiaal dat er het meest omheen ligt)
-    let som = 0, beste = -1, bw = 0;
-    for(let m = 0; m < ZACHT_MAT; m++){ som += zachtGewicht[m]; if(zachtGewicht[m] > bw){ bw = zachtGewicht[m]; beste = m; } }
-    if(beste >= 0 && bw >= S - som) uit[beste] = S;
+  if(eigen > ZACHT_MAT || !soorten) return;                     // in iets anders vasts: daar tekenen we niets
+  if(eigen === 0 && (S <= 0.25 || S - w9 < w9)) return;         // een hoekje opvullen alleen als er genoeg omheen ligt
+  const ruw = (soorten & 0b10010) ? ROTS_RUW*(zachtRuis(i, j) - 0.5) : 0;   // rots en ijs: brokkelig (ZACHT_RUW)
+  for(let m = 0; m < ZACHT_MAT; m++){
+    if(!(soorten & (1 << m))) continue;
+    let W = w9, Wr = 0;
+    for(let n = 0; n < ZACHT_MAT; n++) if(ZACHT_RANG[n] >= ZACHT_RANG[m]){ W += zg[n]; if(n === 1 || n === 4) Wr += zg[n]; }
+    uit[m] = W + (ruw && S ? ruw*Wr/S : 0);
   }
-  if(soorten & 0b10010){ if(uit[1]) uit[1] += ROTS_RUW*(zachtRuis(i, j) - 0.5); if(uit[4]) uit[4] += ROTS_RUW*(zachtRuis(i, j) - 0.5); }   // rots en ijs: brokkelig (ZACHT_RUW)
 }
 // grond en rots tekenen voor de blokjes k0..k1 (kolommen) en r0..r1 (rijen)
 function tekenZacht(c, k0, r0, k1, r1, H){
@@ -685,7 +693,7 @@ function tekenZacht(c, k0, r0, k1, r1, H){
     let heeft = 0, vol = true;
     for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){ const s = zachtSoort(bx + dx, by + dy); if(s >= 1 && s <= ZACHT_MAT) heeft |= 1 << (s - 1); if(!s) vol = false; }
     if(!heeft) continue;
-    if(vol && eigen){ vorm[eigen - 1].rect(bx*BLOK, by*BLOK, BLOK, BLOK); continue; }   // helemaal binnen: gewoon een vierkant
+    if(vol && eigen && heeft === 1 << (eigen - 1)){ vorm[eigen - 1].rect(bx*BLOK, by*BLOK, BLOK, BLOK); continue; }   // helemaal binnen (en alleen hetzelfde materiaal eromheen): gewoon een vierkant
     // aan de rand: het veld uitrekenen op de spelpixels van dit blokje (plus één rondom)
     const i0 = bx*BLOK - 1, j0 = by*BLOK - 1;
     for(let b = 0; b < N; b++) for(let a = 0; a < N; a++){ zachtVeld(i0 + a, j0 + b, v); for(let m = 0; m < ZACHT_MAT; m++) if(heeft & (1 << m)) waarden[m][b*N + a] = v[m]; }
@@ -718,7 +726,7 @@ function tekenZacht(c, k0, r0, k1, r1, H){
             if(!kruis[n].uit) continue;
             const s = kruis[n].k, e = kruis[(n + 1)%kruis.length].k;
             let bovenkant = gy > 0 && gy > 0.35*Math.abs(gx);
-            if(bovenkant && (m === 0 || m === 3)){ const mx = (s[0] + e[0])/2, my = (s[1] + e[1])/2 - 1.5; bovenkant = zachtGras(Math.floor(mx/BLOK), Math.floor(my/BLOK)); }
+            if(bovenkant){ const mx = (s[0] + e[0])/2, my = (s[1] + e[1])/2 - 1.5; bovenkant = (m === 0 || m === 3) ? zachtGras(Math.floor(mx/BLOK), Math.floor(my/BLOK)) : !zachtSoort(Math.floor(mx/BLOK), Math.floor(my/BLOK)); }   // (v3.74) glans alleen onder open lucht
             const doel = bovenkant ? boven[m] : rand[m];
             doel.moveTo(s[0], s[1]); doel.lineTo(e[0], e[1]);
           }
@@ -734,7 +742,7 @@ function tekenZacht(c, k0, r0, k1, r1, H){
     { vul: matPatroon.snoep || '#e0904a', boven: [[5, '#ffd3e6'], [2, '#ffffff']], rand: 'rgba(90,40,10,.35)' },
     { vul: matPatroon.ijs || '#e6eeee', boven: [[2, 'rgba(255,255,255,.9)']], rand: 'rgba(60,95,95,.35)' }
   ];
-  for(let m = 0; m < ZACHT_MAT; m++){
+  for(const m of ZACHT_VOLGORDE){   // (v3.74) van de onderste laag naar de bovenste
     const st = stijl[m];
     c.fillStyle = st.vul; c.fill(vorm[m]);
     c.save(); c.clip(vorm[m]); c.lineCap = 'round'; c.lineJoin = 'round';
@@ -1584,8 +1592,8 @@ const OBJ_MENU = [
   { groep: 'Werkende objecten', rijen: [
     { naam: 'Parachute', uitleg: 'De eerste o die erdoorheen loopt, zweeft één keer veilig naar beneden.', opties: [
       { soort:'parachute', label:'parachute' } ] },
-    { naam: 'Drukplaat', uitleg: 'Wie hem raakt (ook zwevend of vliegend) zet hem aan. Na 2 seconden een knal: in een cirkel van 11 blokjes gaat alles kapot, ook steen, en wie er staat vliegt weg. Werkt één keer. Zet hem op de grond.', opties: [
-      { soort:'drukplaat', label:'drukplaat' } ] }
+    { naam: 'Mijn', uitleg: 'Wie hem raakt (ook zwevend of vliegend) zet hem aan. Na 2 seconden een knal: in een cirkel van 11 blokjes gaat alles kapot, ook steen, en wie er staat vliegt weg. Werkt één keer. Zet hem op de grond.', opties: [
+      { soort:'drukplaat', label:'mijn' } ] }
   ]},
   { groep: "Spullen waar de o's op reageren", rijen: [
     { naam: 'Bomen', uitleg: "De o's lopen tegen de stam en draaien om. Door de kruin val je heen.", opties: [ { soort:'boom', label:'boom' },
@@ -1670,7 +1678,7 @@ const objSleutel = o => [o.soort, o.maat || '', o.stand || '', o.richting || '']
 function labelVan(o){ const n = labelVanNl(o), d = labelDelen(o); return d ? T(d[0]) + ' ' + T(d[1]) : T(n); }
 function labelDelen(o){ const n = labelVanNl(o); return n.endsWith(' ' + o.label) && o.label ? [n.slice(0, -o.label.length - 1), o.label] : null; }
 function labelVanNl(o){   // (v2.21) Nederlandse naam; labelVan() geeft hem in de gekozen taal
-  const naam = { boog:'Boog', helling:'Helling', balk: o.stand === 'verticaal' ? 'Balk staand' : 'Balk liggend', plank:'Plank', parachute:'Parachute', drukplaat:'Drukplaat',
+  const naam = { boog:'Boog', helling:'Helling', balk: o.stand === 'verticaal' ? 'Balk staand' : 'Balk liggend', plank:'Plank', parachute:'Parachute', drukplaat:'Mijn',
                  boom:'Boom', put:'Waterput', kist:'Houten kist', hond:'Hond', cactus:'Cactussen', molen:'Windmolen', huis:'Huisje',
                  struik:'Struik', lantaarn:'Lantaarnpaal', bank:'Bankje', vogelverschrikker:'Vogelverschrikker', wegwijzer:'Wegwijzer',
                  brievenbus:'Brievenbus', vogelhuisje:'Vogelhuisje', kruiwagen:'Kruiwagen',

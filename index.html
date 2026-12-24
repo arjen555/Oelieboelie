@@ -220,11 +220,11 @@
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af" data-t-title data-t>↻ nog een keer</button>
 <div id="intro"><video id="introFilm" playsinline preload="none"></video><button id="introSpeel" aria-label="Afspelen" data-t-aria>▶</button><button id="introOver" data-t>Overslaan</button></div>
 <button id="afsluiten" data-t>✕ Afsluiten</button>
-<div id="versie">openingsscherm v1.19</div>
+<div id="versie">openingsscherm v1.20</div>
 <script src="talen.js"></script>
 <script>
 // =====================================================================
-// OELIEBOELIE – OPENINGSSCHERM v1.19 (v1.19: 'Achtergrondgeluiden' heet nu 'Omgevingsgeluid'; v1.18: leesletter Atkinson Hyperlegible in plaats van Trebuchet/systeemletters; v1.17: 'Volledig scherm' in Toegankelijkheid; knop Afsluiten in de Steam-versie; v1.16: uitgespeeld? tik op 'Eeuwige roem!' = eindfilmpje opnieuw; v1.15: eindfilmpje filmpjes/einde.mp4 na level 100; afspeelknop als de browser niet vanzelf wil afspelen; v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
+// OELIEBOELIE – OPENINGSSCHERM v1.20 (v1.20: nieuwe begin1-7; bij Speel ook een geitje erbij; andere talen: begin3, begin7 of een geitje; v1.19: 'Achtergrondgeluiden' heet nu 'Omgevingsgeluid'; v1.18: leesletter Atkinson Hyperlegible in plaats van Trebuchet/systeemletters; v1.17: 'Volledig scherm' in Toegankelijkheid; knop Afsluiten in de Steam-versie; v1.16: uitgespeeld? tik op 'Eeuwige roem!' = eindfilmpje opnieuw; v1.15: eindfilmpje filmpjes/einde.mp4 na level 100; afspeelknop als de browser niet vanzelf wil afspelen; v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
 // (eerder: v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
 // Stap 1: blauwdruk-wereld → inkleuren → logo met grote O → blauwdrukje schommelt in de O,
 // laat los, ploft op de onderrand, wordt Balloony (zonder ballon) en blijft zitten.
@@ -3215,20 +3215,23 @@ document.getElementById('lvlSpeel').onclick = () => {
   if(!OPTIES.geluid){ setTimeout(ga, 250); return; }
   // (v0.96) een stemmetje (willekeurig begin1 t/m begin7, nooit twee keer achter elkaar hetzelfde); pas als het
   // uitgeklonken is naar het spel, anders kapt de browser het af. Vangnet: na 3 seconden toch door.
-  // (v1.4) in een andere taal dan Nederlands: een geitengeluidje (geit1 t/m geit6) in plaats van een Nederlands zinnetje
-  const nl = TAAL === 'nl', aantal = nl ? BEGIN_AANTAL : GEIT_AANTAL, sleutel = nl ? 'oelieBegin' : 'oelieGeit';
+  // (v1.20) Nederlands: begin1 t/m begin7 of een geitje (8 keuzes). Andere talen: begin3, begin7 (neutraal) of een geitje.
+  // 'Een geitje' = willekeurig één van geit1 t/m geit6. Nooit twee keer achter elkaar dezelfde keuze.
+  const keuzes = TAAL === 'nl' ? ['begin1', 'begin2', 'begin3', 'begin4', 'begin5', 'begin6', 'begin7', 'geit'] : ['begin3', 'begin7', 'geit'];
+  const sleutel = TAAL === 'nl' ? 'oelieBegin' : 'oelieBeginAnders', aantal = keuzes.length;
   let i = Math.floor(Math.random()*aantal), vorige = -1;
   try{ vorige = +sessionStorage.getItem(sleutel); }catch(e){}
   if(i === vorige) i = (i + 1 + Math.floor(Math.random()*(aantal - 1))) % aantal;
   try{ sessionStorage.setItem(sleutel, i); }catch(e){}
-  const a = new Audio('geluiden/' + (nl ? 'begin' : 'geit') + (i + 1) + '.mp3'); a.volume = 0.9;
+  const naam = keuzes[i] === 'geit' ? 'geit' + (1 + Math.floor(Math.random()*GEIT_AANTAL)) : keuzes[i];
+  const a = new Audio('geluiden/' + naam + '.mp3'); a.volume = 0.9;
   a.addEventListener('ended', ga); a.addEventListener('error', ga); setTimeout(ga, 3000);
   a.play().catch(ga);
 };
 // (v0.96) BEGINGELUIDJES bij Speel: Sounds\begin1-7.mp3, stilte voor en na eraf geknipt, even hard gemaakt,
 // mono 64 kbit/s (geluiden/begin1-7.mp3). Hoort bij 'Geluid'.
-const BEGIN_AANTAL = 7; let lvlWeg = false;
-// (v1.4) GEITENGELUIDJES bij Speel in het Engels, Duits en Frans: Sounds\geit.mp3 in zes stukjes geknipt (het laatste,
+let lvlWeg = false;
+// (v1.4) GEITENGELUIDJES bij Speel (sinds v1.20 één van de keuzes, in elke taal): Sounds\geit.mp3 in zes stukjes geknipt (het laatste,
 // afgebroken stukje niet), even hard als de begingeluidjes (±-17,5 LUFS), mono 64 kbit/s (geluiden/geit1-6.mp3).
 const GEIT_AANTAL = 6;
 window.addEventListener('pageshow', () => { lvlWeg = false; });   // terug met de terugknop van de browser: Speel werkt weer
