@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v3.80</title>
+<title>Oelieboelie v3.82</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -305,7 +305,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v3.80 · Fairy zweeft mee omhoog',
+  versie: 'v3.82 · schuin glas',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -852,7 +852,8 @@ function maakLevel(d){
     typen: Object.fromEntries(ALLE_TYPEN.map(t => [t, Math.max(0, (d.typen || STANDAARD_TYPEN)[t] || 0)])),
     objecten: (d.objecten || []).map((o, i) => ({...o, latId: i})), objKaart: null,   // (v2.44) latId: elk object een eigen nummer (gaat mee als het valt)
     onder: new Map(), gang: new Set(), trapVan: new Map(), trapKant: new Map(),
-    glas: maakGlas(d, breed), gebouw: maakGebouw(raster, breed), scheiding: scheidingSet(d.raamscheidingen, breed, LEVEL_HOOGTE), naden: nadenSet(d.schijnnaden, breed, LEVEL_HOOGTE, d.raamscheidingenLiggend), ramen: null };   // (v3.20) naden: schijnnaden
+    glas: maakGlas(d, breed), gebouw: maakGebouw(raster, breed), scheiding: scheidingSet(d.raamscheidingen, breed, LEVEL_HOOGTE), naden: nadenSet(d.schijnnaden, breed, LEVEL_HOOGTE, d.raamscheidingenLiggend), ramen: null,
+    schuin: maakSchuin(d, breed, raster) };   // (v3.81) schuin glas   // (v3.20) naden: schijnnaden
 }
 // (v3.7) waar de inboedel te zien is: staal en glas, en (v3.10) de lege ruimte binnen een toren (zie isBinnen in gedeeld.js)
 function maakGebouw(raster, breed){
@@ -861,6 +862,43 @@ function maakGebouw(raster, breed){
   const g = new Uint8Array(breed*H);
   for(let y = 0; y < H; y++) for(let x = 0; x < breed; x++){ const v = raster[y*breed + x]; g[y*breed + x] = (v === 8 || v === 9 || isBinnen(x, y, leeg, staal)) ? 1 : 0; }
   return g;
+}
+// (v3.81) SCHUIN GLAS (zie gedeeld.js): blokje (y*breed + x) -> soort 1-4
+function maakSchuin(d, breed, raster){
+  if(!Array.isArray(d.schuinglas) || !d.schuinglas.length) return null;
+  const bouw = (x, y) => x >= 0 && y >= 0 && x < breed && y < LEVEL_HOOGTE && (raster[y*breed + x] === 8 || raster[y*breed + x] === 9);
+  const uit = new Map();
+  for(const [k, t] of schuinMap(d.schuinglas, (x, y) => (x < 0 || y < 0 || x >= breed || y >= LEVEL_HOOGTE) ? -1 : y*breed + x)){
+    if(k < 0) continue;
+    const x = k % breed, y = (k - x)/breed;
+    if(bouw(x, y) && schuinVrij(t, x, y, bouw)) uit.set(k, t);
+  }
+  return uit.size ? uit : null;
+}
+// welke schuine kant heeft dit blokje nu? (0 = geen; ook 0 als het glas al kapot is)
+schuinVak = (bx, by) => {
+  if(!level || !level.schuin || bx < 0 || by < 0 || bx >= level.breed || by >= LEVEL_HOOGTE) return 0;
+  const k = by*level.breed + bx, t = level.schuin.get(k);
+  return t && (level.raster[k] === GLAS || level.raster[k] === STAAL) ? t : 0;
+};
+// ligt het glas naast deze schuine stalen punt er nog? Dan is het staal bedekt en net zo glad als glas
+function schuinDicht(bx, by){
+  const t = schuinOp(bx, by); if(!t) return false;
+  return blokOp(bx + SCHUIN_DX[t], by + SCHUIN_DY[t]) === GLAS || blokOp(bx - SCHUIN_DX[t], by - SCHUIN_DY[t]) === GLAS;
+}
+// het hele aaneengesloten stuk schuine kant bij dit blokje, als een steile helling (richting = de kant waar hij omhoog loopt)
+function glasHelling(bx, by){
+  const t = schuinOp(bx, by); if(t !== 1 && t !== 2) return null;
+  const d = SCHUIN_DX[t]; let a = 0, b = 0;   // a = blokjes naar beneden, b = naar boven
+  while(schuinOp(bx - d*(a + 1), by + a + 1) === t) a++;
+  while(schuinOp(bx + d*(b + 1), by - b - 1) === t) b++;
+  return { soort: 'glashelling', richting: d, n: a + b + 1, x: d > 0 ? bx - a : bx - b, y: by - b };
+}
+// loopt iemand die kant (d) op tegen schuin glas aan, ter hoogte van Rocky's lijf?
+function schuinVoor(bx, voetRij, d){
+  if(!level.schuin) return false;
+  for(let r = voetRij - 1; r >= voetRij - ROCKY_STEEN_RIJEN; r--){ const t = schuinOp(bx, r); if(t && SCHUIN_DX[t] === d) return true; }
+  return false;
 }
 // (v3.6) de kleur van het glas per blokje (0 = geen glas)
 function maakGlas(d, breed){
@@ -871,7 +909,7 @@ function maakGlas(d, breed){
 const glasOp = (bx, by) => (bx < 0 || by < 0 || bx >= level.breed || by >= LEVEL_HOOGTE || level.raster[by*level.breed + bx] !== GLAS) ? 0 : (level.glas[by*level.breed + bx] || 1);
 const staalOp = (bx, by) => blokOp(bx, by) === STAAL;
 // (v3.7) de inboedel (gedeeld.js) is alleen te zien binnen het gebouw: waar bij het begin van het level staal of glas zat
-inboedelGebouw = (bx, by) => !!(level && level.gebouw && bx >= 0 && by >= 0 && bx < level.breed && by < LEVEL_HOOGTE && level.gebouw[by*level.breed + bx]);
+inboedelGebouw = (bx, by) => !!(level && level.gebouw && bx >= 0 && by >= 0 && bx < level.breed && by < LEVEL_HOOGTE && level.gebouw[by*level.breed + bx] && !(level.schuin && level.schuin.has(by*level.breed + bx)));   // (v3.81) niet buiten de schuine kant
 function maakLevelRamen(){ level.ramen = maakRamen(level.breed, LEVEL_HOOGTE, glasOp, level.scheiding, level.naden); }
 // De vaste objecten in het raster zetten: elk blokje waarvan het midden binnen de vorm valt, wordt OBJECT.
 // In objKaart staat per blokje bij welk object het hoort (-1 = geen), zodat we weten of iets een steile helling is.
@@ -906,7 +944,8 @@ function objectOp(bx, by){
 // is dit blokje een steile helling? Dan krijg je de helling terug.
 // hoort dit blokje bij een gang van Rocky? (daar groeit geen gras en glijdt niemand van een helling)
 const gangOp = (bx, by) => !!(level.gang && bx >= 0 && by >= 0 && bx < level.breed && level.gang.has(by*level.breed + bx));
-function steileHelling(bx, by){ const o = objectOp(bx, by); return (o && ((o.soort === 'helling' && o.maat === 'steil') || (o.soort === 'schuin' && o.steil))) ? o : null; }
+function steileHelling(bx, by){ if(level.schuin){ const g = glasHelling(bx, by); if(g) return g; }   // (v3.81) schuin glas
+  const o = objectOp(bx, by); return (o && ((o.soort === 'helling' && o.maat === 'steil') || (o.soort === 'schuin' && o.steil))) ? o : null; }
 const blokOp = (bx,by) => (bx<0||by<0||bx>=level.breed||by>=LEVEL_HOOGTE) ? LEEG : level.raster[by*level.breed+bx];
 // (v1.54) welk materiaal ligt hier? (0 = gewoon)
 const matOp = (bx,by) => (!level.mat||bx<0||by<0||bx>=level.breed||by>=LEVEL_HOOGTE) ? 0 : level.mat[by*level.breed+bx];
@@ -3044,6 +3083,10 @@ function startGlijden(o, hl){
 function glijStap(o, dt){
   const hl = o.helling, m = objectMaat(hl), x0 = hl.x*BLOK, x1 = (hl.x + m.b)*BLOK;
   o.x += o.richting*GLIJ_SNELHEID*dt;
+  if(hl.soort === 'glashelling' && o.x > x0 && o.x < x1){   // (v3.81) is het glas onder hem intussen kapot? Dan valt hij
+    const c = Math.floor(o.x/BLOK), rij = hl.richting > 0 ? hl.y + hl.n - 1 - (c - hl.x) : hl.y + (c - hl.x);
+    if(!schuinOp(c, rij)){ begin(o,'vallen'); o.vy = 0; o.vx = 0; o.valStart = o.y; return; }
+  }
   if(Math.random() < dt*30) deeltjes(o.x, o.y, 1, { hoek:-Math.PI/2 - o.richting*0.8, spreiding:0.8, vMin:20, vMax:60, zw:250, leven:0.3, r:0.9, kleur:'rgb(200,205,212)', gloed:false });
   if(o.richting < 0 ? o.x <= x0 : o.x >= x1){
     // onderaan de helling: heelhuids neerkomen en verder lopen (of verder vallen als daar niets is)
@@ -3756,6 +3799,7 @@ function rockyKolom(bx, voetRij){
 // een lopende Rocky die zijn gang nog niet gegeten heeft: komt hij iets tegen?
 function rockyKijkt(o, dt, snelheid){
   const voetRij = Math.round(o.y/BLOK), bx = Math.floor((o.x + o.richting*(ROCKY_VOOR + snelheid*dt))/BLOK);
+  if(schuinVoor(bx, voetRij, o.richting)) return false;   // (v3.81) Arjen: op schuin glas doet Rocky wat iedereen doet (omdraaien) en houdt hij zijn beurt; (v3.82) ook als hij betoverd is: op zijn hoogte zit daar geen glas
   const wat = rockyKolom(bx, voetRij);
   if(wat === 'steen' || wat === 'schok'){ startKrak(o, wat === 'schok'); return true; }
   if(wat === 'glas'){ startRam(o, bx, voetRij); return true; }   // (v3.6)
@@ -3803,7 +3847,7 @@ function rockyHap(o){
   let laatste = null;
   for(let i = 0; i < ROCKY_HAP; i++){
     const bx = o.eetKolom + d*i, wat = rockyKolom(bx, voetRij);
-    if(wat !== 'eten') break;
+    if(wat !== 'eten' || schuinVoor(bx, voetRij, d)) break;   // (v3.82) niet in schuin glas happen, ook niet als hij betoverd is
     if(rockySuper) breekRamen(ramenInVak(bx, Math.max(0, voetRij - ROCKY_RIJEN), bx, voetRij - 1));   // (v3.51) glas: versplintert
     for(let r = voetRij - 1; r >= Math.max(0, voetRij - ROCKY_RIJEN); r--){
       level.gang.add(r*level.breed + bx);   // de hele gang onthouden (ook de lege hokjes erin)
@@ -3843,6 +3887,7 @@ function etenStap(o, dt){
       // een hap is op: wat zit er nu voor zijn mond?
       o.frame = 0; if(o.doelX != null) o.x = o.doelX; o.doelX = null;
       if(!vast(Math.floor(o.x/BLOK), Math.round(o.y/BLOK)) && !waterSpleet(Math.floor(o.x/BLOK), Math.round(o.y/BLOK))){ klaarMetEten(o, false); begin(o,'vallen'); o.vy = 0; o.vx = 0; o.valStart = o.y; return; }
+      if(schuinVoor(o.eetKolom, Math.round(o.y/BLOK), o.richting)){ klaarMetEten(o, true); return; }   // (v3.81) zijn gang komt uit bij schuin glas
       const wat = rockyKolom(o.eetKolom, Math.round(o.y/BLOK));
       if(wat === 'steen' || wat === 'schok'){ o.hapOp = true; startKrak(o, wat === 'schok'); return; }
       if(wat === 'glas'){ startRam(o, o.eetKolom, Math.round(o.y/BLOK)); return; }   // (v3.6) midden in zijn gang: een raam
@@ -3972,7 +4017,7 @@ function robyVliegStap(o, dt, snelheid){
   const nx = o.x + stap, ncx = Math.floor(nx/BLOK);
   if(ncx !== cx){
     if(robyVloer(ncx, voetRij - 1)){
-      for(let r = voetRij - 1; r >= voetRij - 1 - MAX_STAP; r--) if(steileHelling(ncx, r)){ draaiOm(o); return; }
+      for(let r = voetRij - 1; r >= voetRij - 1 - MAX_STAP; r--){ const hl = steileHelling(ncx, r); if(hl && hl.soort !== 'glashelling'){ draaiOm(o); return; } }   // (v3.81) Arjen: over schuin glas vliegt Roby gewoon heen
       const kist = objectOp(ncx, voetRij - 1), onder = objectOp(cx, voetRij), isKist = k => k && (k.soort === 'kist' || STEVIG[k.soort]);
       const maxStap = (isKist(kist) || isKist(onder)) ? KIST_STAP : MAX_STAP;   // (v1.91) ook vanaf een kist
       let h = 0; while(h <= maxStap && robyVloer(ncx, voetRij - 1 - h)) h++;
@@ -4048,7 +4093,7 @@ function robyLijfRaaktStaal(o, r, kost){
   const onder = (r + 1)*BLOK - L, boven = onder - ROBY_LIJF_H;
   const [c0, c1] = robyKolommen(o);
   for(let rr = Math.max(0, Math.floor(boven/BLOK)); rr <= Math.floor((onder - 0.01)/BLOK); rr++)
-    for(let c = c0; c <= c1; c++) if(blokOp(c, rr) === STAAL) return true;
+    for(let c = c0; c <= c1; c++) if(blokOp(c, rr) === STAAL && !schuinOp(c, rr)) return true;   // (v3.81) langs een schuine kant niet op de punt van een vloer letten
   return false;
 }
 // ---- tikken boven of onder Roby ----
@@ -4206,7 +4251,8 @@ function startBoorRij(o, r){
   if(d > 0 && !o.boost && robyLijfRaaktStaal(o, r, i.kost)) return stop();   // (v3.30) ...of zijn lijf zou het staal raken: voortijdig klaar
   if(i.glas){                                          // (v3.20) Arjen: een boor op glas, daar komt het glas niet goed vanaf.
     const [c0, c1] = robyKolommen(o);                  // Het hele raam versplintert; dat is zijn beurt (hij boort niet verder).
-    breekRamen(ramenInVak(c0, r, c1, r));              // (Zit er staal in de rij, dan gebeurt er niets: zie hierboven.)
+    const mk = Math.floor(o.x/BLOK), sch = d > 0 && schuinOp(mk, r);   // (v3.81) op schuin glas: alleen de ruit onder zijn punt
+    breekRamen(sch && blokOp(mk, r) === GLAS ? ramenInVak(mk, r, mk, r) : ramenInVak(c0, r, c1, r));              // (Zit er staal in de rij, dan gebeurt er niets: zie hierboven.)
     return stop();
   }
   if(i.dingen.length){ robySloop(o, i.dingen); return stop(); }   // kist, boom, put, cactus: kapot, en Roby stopt
@@ -6780,7 +6826,7 @@ const HAAK_BOOM = new Set(['boom', 'spar', 'appelboom', 'berk']);             //
 const STAAL_HOEK_ZOEK = 8;   // zo ver (blokjes) zoekt hij opzij naar Hooky toe, en tot 6 blokjes omhoog
 function staalHoek(d, hx){
   const kant = hx > d.x ? 1 : -1;
-  const hoek = (c, r) => blokOp(c, r) === STAAL && !vast(c, r - 1) && !vast(c + kant, r);
+  const hoek = (c, r) => blokOp(c, r) === STAAL && !schuinDicht(c, r) && !vast(c, r - 1) && !vast(c + kant, r);
   let beste = null, bd = Infinity;
   for(let dc = 0; dc <= STAAL_HOEK_ZOEK; dc++){
     const c = d.bx + dc*kant;
@@ -6800,7 +6846,7 @@ function staalHoekLangs(h){
   for(let s = 3*BLOK; s <= len; s += 2){
     const px = h.x0 + (h.x - h.x0)*s/len, py = h.y0 + (h.y - h.y0)*s/len;
     for(let c = Math.floor(px/BLOK) - 2; c <= Math.floor(px/BLOK) + 2; c++) for(let r = Math.floor(py/BLOK) - 2; r <= Math.floor(py/BLOK) + 2; r++){
-      if(blokOp(c, r) !== STAAL) continue;
+      if(blokOp(c, r) !== STAAL || schuinDicht(c, r)) continue;   // (v3.81)
       const kant = kant0((c + 0.5)*BLOK);
       if(vast(c, r - 1) || vast(c + kant, r)) continue;
       const hx = kant > 0 ? (c + 1)*BLOK - 1 : c*BLOK + 1, hy = r*BLOK + 1;
@@ -6830,7 +6876,7 @@ function haakGreep0(d, hx, hy){
   }
   if(d.bx === undefined) return { soort: 'mis' };
   const s = blokOp(d.bx, d.by);
-  let ok = s === STEEN || s === MUUR || s === STAAL;   // (v3.6) staal wel; van glas glijdt de haak af (misser)
+  let ok = s === STEEN || s === MUUR || (s === STAAL && !schuinDicht(d.bx, d.by));   // (v3.6) staal wel; van glas glijdt de haak af (misser)
   if(s === OBJECT){ const ob = objectOp(d.bx, d.by); ok = !!ob && HAAKBAAR.has(ob.soort); }
   if(!ok) return { soort: 'mis' };
   // (v1.36) zit de haak lager dan Hooky, dan loopt het touw schuin omlaag, van Hooky naar de haak:
@@ -9543,11 +9589,13 @@ function maakContrastVast(k0 = 0, r0 = 0, k1 = level.breed - 1, r1 = LEVEL_HOOGT
     if(alsSpant) continue;
     if(s === GLAS && level.ramen){   // (v3.6) een donker randje waar een raam ophoudt, zodat je elk raam apart ziet
       const nr = level.ramen.id[i]; g.fillStyle = K.glasRand;
+      const sch = schuinOp(x, y);   // (v3.81) schuin glas: een schuin randje
+      if(sch){ const [ax, ay, bx2, by2] = schuinLijn(sch, x - a0, y - b0, BLOK); g.strokeStyle = K.glasRand; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx2, by2); g.stroke(); }
       const naadV = k => !!(nd && nd.v.has(k)), naadH = k => !!(nd && nd.h.has(k));
-      if(x > 0 && (level.ramen.id[i - 1] !== nr || naadV(i))) g.fillRect(px, py, 1, BLOK);
-      if(x < level.breed - 1 && (level.ramen.id[i + 1] !== nr || naadV(i + 1))) g.fillRect(px + BLOK - 1, py, 1, BLOK);
-      if(y > 0 && (level.ramen.id[i - level.breed] !== nr || naadH(i - level.breed))) g.fillRect(px, py, BLOK, 1);
-      if(y < LEVEL_HOOGTE - 1 && (level.ramen.id[i + level.breed] !== nr || naadH(i + level.breed))) g.fillRect(px, py + BLOK - 1, BLOK, 1);
+      if(x > 0 && sch !== 1 && sch !== 3 && (level.ramen.id[i - 1] !== nr || naadV(i))) g.fillRect(px, py, 1, BLOK);
+      if(x < level.breed - 1 && sch !== 2 && sch !== 4 && (level.ramen.id[i + 1] !== nr || naadV(i + 1))) g.fillRect(px + BLOK - 1, py, 1, BLOK);
+      if(y > 0 && sch !== 1 && sch !== 2 && (level.ramen.id[i - level.breed] !== nr || naadH(i - level.breed))) g.fillRect(px, py, BLOK, 1);
+      if(y < LEVEL_HOOGTE - 1 && sch < 3 && (level.ramen.id[i + level.breed] !== nr || naadH(i + level.breed))) g.fillRect(px, py + BLOK - 1, BLOK, 1);
       continue;
     }
     if(s === MUUR && mt === MAT_CHIP){ if((x + y) % 2 === 0){ g.fillStyle = K.chipStip; g.fillRect(px + 3, py + 3, 2, 2); } continue; }   // printplaat: stipjes

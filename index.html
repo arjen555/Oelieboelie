@@ -220,11 +220,11 @@
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af" data-t-title data-t>↻ nog een keer</button>
 <div id="intro"><video id="introFilm" playsinline preload="none"></video><button id="introSpeel" aria-label="Afspelen" data-t-aria>▶</button><button id="introOver" data-t>Overslaan</button></div>
 <button id="afsluiten" data-t>✕ Afsluiten</button>
-<div id="versie">openingsscherm v1.20</div>
+<div id="versie">openingsscherm v1.21</div>
 <script src="talen.js"></script>
 <script>
 // =====================================================================
-// OELIEBOELIE – OPENINGSSCHERM v1.20 (v1.20: nieuwe begin1-7; bij Speel ook een geitje erbij; andere talen: begin3, begin7 of een geitje; v1.19: 'Achtergrondgeluiden' heet nu 'Omgevingsgeluid'; v1.18: leesletter Atkinson Hyperlegible in plaats van Trebuchet/systeemletters; v1.17: 'Volledig scherm' in Toegankelijkheid; knop Afsluiten in de Steam-versie; v1.16: uitgespeeld? tik op 'Eeuwige roem!' = eindfilmpje opnieuw; v1.15: eindfilmpje filmpjes/einde.mp4 na level 100; afspeelknop als de browser niet vanzelf wil afspelen; v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
+// OELIEBOELIE – OPENINGSSCHERM v1.21 (v1.21: de wegwijzer komt tegelijk met de naam op; v1.20: nieuwe begin1-7; bij Speel ook een geitje erbij; andere talen: begin3, begin7 of een geitje; v1.19: 'Achtergrondgeluiden' heet nu 'Omgevingsgeluid'; v1.18: leesletter Atkinson Hyperlegible in plaats van Trebuchet/systeemletters; v1.17: 'Volledig scherm' in Toegankelijkheid; knop Afsluiten in de Steam-versie; v1.16: uitgespeeld? tik op 'Eeuwige roem!' = eindfilmpje opnieuw; v1.15: eindfilmpje filmpjes/einde.mp4 na level 100; afspeelknop als de browser niet vanzelf wil afspelen; v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
 // (eerder: v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
 // Stap 1: blauwdruk-wereld → inkleuren → logo met grote O → blauwdrukje schommelt in de O,
 // laat los, ploft op de onderrand, wordt Balloony (zonder ballon) en blijft zitten.
@@ -1062,7 +1062,7 @@ const WIEK_TEMPO = 0.35, WIEK_SNEL = 2.6;   // gewoon draaien / als je naar Opti
 const WW_X = 975, WW_VOET = 796;        // de voet van de wegwijzer (podium)
 const WW_SCHAAL = 0.6;               // paal
 const WW_PIJL = 0.36;                // opgeslagen maat → podium
-const T_WW = T_O + M.sch.length*SCHOMMEL_KEER/SCHOMMEL_FPS + 0.30;   // (v0.37) de wegwijzer groeit uit de grond zodra de o loslaat (Arjen: eerder)
+const T_WW = T_LOGO;   // (v1.21) de wegwijzer groeit tegelijk met de naam uit de grond (Arjen: sneller opstarten); was: zodra de o loslaat (v0.37)
 const MENU = [
   { id: 'spelen', tekst: 'Start', pijl: 0, bord: true, y: 0.17, hoek: 0.04, links: true,   // (v0.40) gewoon bordje zonder pijl (Images\start.png)
     plek: { x: 820, y: 610, r: 170 }, zoom: 2.2, kaart: 'Hier begint straks de reis door Oelieboelieland:<small>de landkaart met de 5 werelden en al je levels.</small>' },

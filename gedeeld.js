@@ -10,6 +10,7 @@
 const OBJ_LENGTES = { kort: 8, middel: 16, lang: 24 };   // balk en plank
 function objectMaat(o){   // breedte (b) en hoogte (h) in blokjes
   if(o.soort === 'schuin') return { b: o.b, h: o.h };   // een gekantelde balk (ontstaat alleen in het spel, door Bomby)
+  if(o.soort === 'glashelling') return { b: o.n, h: o.n };   // (v3.81) een schuine glazen kant (geen echt object, zie glasHelling in het spel)
   const sm = spulMaat(o); if(sm) return sm;
   if(o.soort === 'boog')      return o.maat === 'groot' ? { b:25, h:20 } : { b:15, h:12 };
   if(o.soort === 'helling')   return o.maat === 'steil' ? { b:6, h:12 } : { b:16, h:8 };
@@ -1038,9 +1039,106 @@ function maakRamen(W, H, glasOp, scheiding, naden){
   if(naden && !naden.hs) naden.hs = new Set();
   return { id, lijst, naden: (naden && (naden.v.size || naden.h.size || naden.hs.size)) ? naden : null };
 }
+// (spel v3.81, editor v3.20) SCHUIN GLAS (Arjen, het Louvre): glas en staal met een schuine kant van 45 graden.
+// Voor de spelregels blijven het gewone blokjes; langs de schuine kant tekenen we van elk blokje maar een halve
+// (een driehoek). Soorten (de schuine kant van het gebouw, van buiten gezien):
+//   1 = links, loopt omhoog naar binnen (/)     2 = rechts, loopt omhoog naar binnen (\)
+//   3 = links, hangend (omgekeerde piramide)    4 = rechts, hangend
+// Regels: op 1 en 2 kan niemand omhoog lopen (omdraaien) en wie erop landt glijdt eraf. Rocky geeft schuin glas geen
+// kopstoot; recht glas wel. Roby vliegt eroverheen en boort de ruit onder zijn punt kapot.
+// In het levelbestand: schuinglas: [[x, y, soort, n], ...] = n blokjes vanaf (x, y), telkens een kolom naar binnen.
+const SCHUIN_DX = [0, 1, -1, 1, -1], SCHUIN_DY = [0, -1, -1, 1, 1];   // de stap naar het volgende blokje van de schuine kant
+let schuinVak = null;   // (x, y) -> soort (0 = gewoon blokje). Wordt gezet door het spel en de editor.
+const schuinOp = (x, y) => schuinVak ? schuinVak(x, y) : 0;
+function schuinMap(lijst, sleutel){
+  const m = new Map();
+  for(const d of lijst || []){
+    if(!Array.isArray(d) || d.length < 4 || !(d[2] >= 1 && d[2] <= 4)) continue;
+    const t = d[2] | 0, n = Math.min(400, d[3] | 0);
+    for(let i = 0; i < n; i++) m.set(sleutel((d[0] | 0) + i*SCHUIN_DX[t], (d[1] | 0) + i*SCHUIN_DY[t]), t);
+  }
+  return m;
+}
+// een schuin blokje moet aan de buitenkant vrij liggen: zit daar ook glas of staal, dan is het een gewoon blokje
+const schuinVrij = (t, x, y, bouw) => !bouw(x - SCHUIN_DX[t], y) && !bouw(x, y + SCHUIN_DY[t]);
+// de vier hoeken van een (stukje) blokje, met de buitenkant van de schuine kant eraf gesneden
+function schuinPunten(t, x, y, BL, x0, y0, x1, y1){
+  const p = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  if(!t) return p;
+  // afstand tot de schuine lijn; >= 0 is de kant die blijft
+  const cx = x*BL, cy = y*BL, f = ([a, b]) => { const u = a - cx, v = b - cy; return t === 1 ? u + v - BL : t === 2 ? v - u : t === 3 ? u - v : BL - u - v; };
+  const uit = [];
+  for(let i = 0; i < 4; i++){
+    const a = p[i], b = p[(i + 1) % 4], fa = f(a), fb = f(b);
+    if(fa >= 0) uit.push(a);
+    if((fa > 0 && fb < 0) || (fa < 0 && fb > 0)){ const k = fa/(fa - fb); uit.push([a[0] + (b[0] - a[0])*k, a[1] + (b[1] - a[1])*k]); }
+  }
+  return uit.length >= 3 ? uit : [];
+}
+// de schuine lijn van een blokje: twee punten
+const schuinLijn = (t, x, y, BL) => (t === 1 || t === 4) ? [x*BL, (y + 1)*BL, (x + 1)*BL, y*BL] : [x*BL, y*BL, (x + 1)*BL, (y + 1)*BL];
+// heeft dit raam (of het staal er vlak naast) een schuine kant?
+function raamHeeftSchuin(r, W){
+  if(!schuinVak) return false;
+  for(const k of r.cellen){ const x = k % W, y = (k - x)/W; for(let j = -1; j <= 1; j++) for(let i = -1; i <= 1; i++) if(schuinVak(x + i, y + j)) return true; }
+  return false;
+}
+// een raam met een schuine kant: elk blokje en elk stukje dat over het staal steekt apart, bijgesneden langs de schuine lijn
+function tekenSchuinRaam(c, r, ramen, W, H, BL, staalOp, kl){
+  const vorm = new Path2D(), randen = new Path2D(), lijst = new Path2D(), half = BL/2;
+  let yb = Infinity, yo = -Infinity, xl = Infinity, xr = -Infinity;
+  const zelf = (ax, ay) => ax >= 0 && ay >= 0 && ax < W && ay < H && ramen.id[ay*W + ax] === r.nr;
+  const stuk = (cx, cy, x0, y0, x1, y1) => {
+    const p = schuinPunten(schuinOp(cx, cy), cx, cy, BL, x0, y0, x1, y1); if(!p.length) return;
+    p.forEach(([a, b], i) => { if(i) vorm.lineTo(a, b); else vorm.moveTo(a, b); if(a < xl) xl = a; if(a > xr) xr = a; if(b < yb) yb = b; if(b > yo) yo = b; });
+    vorm.closePath();
+  };
+  // een randje, maar niet voorbij de schuine lijn
+  const rand = (cx, cy, x0, y0, x1, y1) => {
+    const t = schuinOp(cx, cy);
+    if(t){ const [ax, ay, bx, by] = schuinLijn(t, cx, cy, BL), k = (by - ay)/(bx - ax);
+      if(y0 === y1){ const s = ax + (y0 - ay)/k; if(t === 1 || t === 3){ x0 = Math.max(x0, s); } else { x1 = Math.min(x1, s); } if(x1 <= x0) return; }
+      else { const s = ay + (x0 - ax)*k; if(t <= 2) y0 = Math.max(y0, s); else y1 = Math.min(y1, s); if(y1 <= y0) return; } }
+    randen.moveTo(x0, y0); randen.lineTo(x1, y1);
+  };
+  for(const k of r.cellen){
+    const x = k % W, y = (k - x)/W, X = x*BL, Y = y*BL, X1 = X + BL, Y1 = Y + BL, t = schuinOp(x, y);
+    stuk(x, y, X, Y, X1, Y1);
+    const li = staalOp(x - 1, y), re = staalOp(x + 1, y), bo = staalOp(x, y - 1), on = staalOp(x, y + 1);
+    if(li) stuk(x - 1, y, X - half, Y, X, Y1);
+    if(re) stuk(x + 1, y, X1, Y, X1 + half, Y1);
+    if(bo) stuk(x, y - 1, X, Y - half, X1, Y);
+    if(on) stuk(x, y + 1, X, Y1, X1, Y1 + half);
+    if(!t || (t === 2 || t === 4)) if(!zelf(x - 1, y)) rand(li ? x - 1 : x, y, li ? X - half : X + 0.3, Y, li ? X - half : X + 0.3, Y1);
+    if(!t || (t === 1 || t === 3)) if(!zelf(x + 1, y)) rand(re ? x + 1 : x, y, re ? X1 + half : X1 - 0.3, Y, re ? X1 + half : X1 - 0.3, Y1);
+    if(!t || t >= 3) if(!zelf(x, y - 1)) rand(x, bo ? y - 1 : y, X, bo ? Y - half : Y + 0.3, X1, bo ? Y - half : Y + 0.3);
+    if(!t || t <= 2) if(!zelf(x, y + 1)) rand(x, on ? y + 1 : y, X, on ? Y1 + half : Y1 - 0.3, X1, on ? Y1 + half : Y1 - 0.3);
+    if(t){
+      const [ax, ay, bx, by] = schuinLijn(t, x, y, BL); lijst.moveTo(ax, ay); lijst.lineTo(bx, by);
+      // het glas loopt ook langs de schuine kant een half blokje over de punt van een stalen vloer heen
+      for(const s of [1, -1]){
+        const px = x + s*SCHUIN_DX[t], py = y + s*SCHUIN_DY[t];
+        if(schuinOp(px, py) !== t || !staalOp(px, py)) continue;
+        const naarOnder = py > y, y0 = naarOnder ? py*BL : py*BL + half;
+        if((t <= 2) === naarOnder) stuk(px, py, px*BL, y0, (px + 1)*BL, y0 + half);
+        const [qx, qy, wx, wy] = schuinLijn(t, px, py, BL), mx = (qx + wx)/2, my = (qy + wy)/2;
+        const ex = px < x ? Math.max(qx, wx) : Math.min(qx, wx), ey = naarOnder ? Math.min(qy, wy) : Math.max(qy, wy);
+        lijst.moveTo(mx, my); lijst.lineTo(ex, ey);
+      }
+    }
+  }
+  tekenRuit(c, kl, vorm, randen, xl, xr, yb, yo, r.x0, r.y0, BL);
+  c.save(); c.lineCap = 'round'; c.strokeStyle = 'rgba(52,60,72,.95)'; c.lineWidth = 2; c.stroke(lijst);   // een dunne stalen lijst langs de schuine kant
+  c.strokeStyle = 'rgba(214,226,238,.8)'; c.lineWidth = 0.7; c.stroke(lijst); c.restore();
+}
 // één blokje staal: donker metaal met een lichte bovenrand en klinknageltjes
 function tekenStaalBlok(c, x, y, BL, staalOp){
-  const px = x*BL, py = y*BL;
+  const px = x*BL, py = y*BL, sch = schuinOp(x, y);
+  if(sch){   // (v3.81) de punt van een vloer langs schuin glas
+    c.fillStyle = 'rgb(74,82,94)'; c.beginPath(); schuinPunten(sch, x, y, BL, px, py, px + BL, py + BL).forEach(([a, b], i) => { if(i) c.lineTo(a, b); else c.moveTo(a, b); }); c.closePath(); c.fill();
+    const [ax, ay, bx, by] = schuinLijn(sch, x, y, BL); c.strokeStyle = 'rgba(200,214,230,.55)'; c.lineWidth = 0.75; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+    return;
+  }
   c.fillStyle = 'rgb(74,82,94)'; c.fillRect(px, py, BL, BL);
   c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(px, py + BL*0.35, BL, BL*0.3);   // het lijf van de balk iets lichter
   if(!staalOp(x, y - 1)){ c.fillStyle = 'rgba(200,214,230,.55)'; c.fillRect(px, py, BL, 0.75); }
@@ -1060,6 +1158,7 @@ function tekenRamen(c, ramen, W, H, BL, glasOp, staalOp, vak){
     if(vak && (r.x1 < vak.k0 - 1 || r.x0 > vak.k1 + 1 || r.y1 < vak.r0 - 1 || r.y0 > vak.r1 + 1)) continue;
     const kl = GLAS_KLEUREN[r.kleur] || GLAS_KLEUREN[1];
     if(ramen.naden && raamHeeftNaad(r, ramen, W)){ tekenRuitenMetNaden(c, r, ramen, W, BL, staalOp, kl); continue; }   // (v3.20)
+    if(raamHeeftSchuin(r, W)){ tekenSchuinRaam(c, r, ramen, W, H, BL, staalOp, kl); continue; }   // (v3.81) schuin glas
     // de vorm: elk blokje, uitgebreid over het staal ernaast
     const vorm = new Path2D(), randen = new Path2D();
     let yb = Infinity, yo = -Infinity, xl = Infinity, xr = -Infinity;
