@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v3.77</title>
+<title>Oelieboelie v3.80</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -305,7 +305,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v3.77 · Pauzeknop reageert meteen bij aanraken',
+  versie: 'v3.80 · Fairy zweeft mee omhoog',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -2247,7 +2247,7 @@ GELUID.lonten = new Map();          // bom → zijn geluid
 const FLADDER_MAX = 3, FLADDER_VOL = 0.7, FLADDER_LUS = [0.1, 2.1];
 GELUID.fladders = new Map();        // Fairy → haar geluid
 const fairyVliegt = o => o.type === 'fairy' && staat.oelies.includes(o) && !o.bevroren &&
-  (o.fase === 'vallen' || o.fase === 'kiezen' || o.fase === 'toveren' || (o.fase === 'lopen' && fairyOpWater(o)));
+  (o.fase === 'vallen' || o.fase === 'opzweven' || o.fase === 'kiezen' || o.fase === 'toveren' || (o.fase === 'lopen' && fairyOpWater(o)));
 function fladderGeluiden(mag){
   for(const [o, bron] of GELUID.fladders) if(!mag || !fairyVliegt(o) || !inBeeldX(o.x) || !inBeeldY(o.y)){ zwijg(bron, 0.2); GELUID.fladders.delete(o); }
   if(!mag) return;
@@ -4807,7 +4807,7 @@ function drukBoem(p){
   herplanVallers();
   mijnVakErbij(k0, r0, k1, r1, weg || mijnRamen.size > 0);   // (v3.76) niet meteen alles opnieuw tekenen, zie mijnVakTekenen
   // 4. o's in de cirkel: weggeslingerd
-  const KWETSBAAR = ['fairyLandt','tikken','kiezen','toveren','getikt','vliegen','zakken','lopen','vallen','bouwen','eten','krak','leggen','weigeren','glijden','veren','aanloop','duiken','opspringen','landen','opstappen','opblazen','stijgen','zweven','verschijnen','boren','ploeteren','draaien','opstijgen','terug','richten','gooien','haakVliegt','trekken','oprollen','vasthouden','kabel','wachten','pakken','mikken','ruzie','kijken','gedragen','geworpen','pannenkoek'];
+  const KWETSBAAR = ['fairyLandt','tikken','kiezen','toveren','getikt','vliegen','zakken','lopen','vallen','bouwen','eten','krak','leggen','weigeren','glijden','veren','aanloop','duiken','opspringen','landen','opstappen','opblazen','stijgen','zweven','verschijnen','boren','ploeteren','draaien','opstijgen','terug','richten','gooien','haakVliegt','trekken','oprollen','vasthouden','kabel','opzweven','wachten','pakken','mikken','ruzie','kijken','gedragen','geworpen','pannenkoek'];
   for(const o of staat.oelies){
     if(!KWETSBAAR.includes(o.fase)) continue;
     if(!raaktCirkel(o.x - 8, o.y - FIGUUR_HOOGTE, 16, FIGUUR_HOOGTE)) continue;
@@ -6895,14 +6895,16 @@ function kabelWeg(k){
 }
 // waar hangt het touw? Van de haak (A) naar de hand van Hooky (H)
 function kabelLijn(k){
+  if(k.lijn) return k.lijn;   // (v3.80) de denkbeeldige lijn waarlangs Fairy omhoog zweeft
   const h = k.o.haak, H = hookyHand(k.o);
   if(k.omlaag) return { ax: H.x, ay: H.y, hx: h ? h.x : H.x, hy: h ? h.y : H.y };   // (v1.36) omlaag: van Hooky naar de haak
   return { ax: h ? h.x : k.randX, ay: h ? h.y : k.randY, hx: H.x, hy: H.y };
 }
 // een o die over de haak loopt, pakt het touw
 function kabelPak(o){
-  const r = KABEL_REEKS[o.type]; if(!r) return false;
+  const r = KABEL_REEKS[o.type] || (o.type === 'fairy' ? KABEL_REEKS.blauwdruk : null); if(!r) return false;
   for(const k of staat.kabels){
+    if(o.type === 'fairy' && !k.omhoog) continue;   // (v3.80) Fairy: alleen bij de lijn omhoog (omlaag zweeft ze zelf al)
     if(k.omlaag){ if(kabelPakOmlaag(o, k, r)) return true; continue; }   // (v1.36)
     if(!k.rand || !k.o.haak || k.o.haak.naar || k.o === o) continue;
     if(o.richting !== k.kant) continue;                                   // hij moet naar de rand toe lopen
@@ -6945,9 +6947,10 @@ function kabelPakOmlaag(o, k, r){
     for(let r2 = Math.floor((voet - 1)/BLOK); r2 >= Math.floor((voet - fhVan(o)*0.6)/BLOK); r2--) if(vast(kx, r2)){ vrij = false; break; }
     if(!vrij) continue;                                             // daar is geen plek om te hangen
     const vanX = o.x, vanY = o.y;
-    begin(o, 'kabel'); o.aanKabel = k; o.kabelS = Math.hypot(lx, ly)*f; o.kabelV = KABEL_START;
+    begin(o, 'kabel'); o.aanKabel = k; o.kabelSchuin = 0; o.kabelS = Math.hypot(lx, ly)*f; o.kabelV = KABEL_START;
     o.frame = 0; o.frameTijd = 0; o.vx = 0; o.vy = 0;
     o.sprongDx = vanX - x; o.sprongDy = vanY - voet; o.sprongT = 0; // het sprongetje: van waar hij was naar het touw
+    if(o.type === 'fairy') startOpzweven(o, k);   // (v3.80) zij hangt niet, maar zweeft erlangs
     kabelPlek(o);
     return true;
   }
@@ -6955,17 +6958,39 @@ function kabelPakOmlaag(o, k, r){
 }
 // zet de o op zijn plek langs het touw; geeft terug hoe ver het nog is
 function kabelPlek(o){
-  const k = o.aanKabel, L = kabelLijn(k), r = KABEL_REEKS[o.type], sc = fhVan(o)/CELL_H;
+  const k = o.aanKabel, L = kabelLijn(k), r = KABEL_REEKS[o.type] || KABEL_REEKS.blauwdruk, sc = fhVan(o)/CELL_H;
   const lx = L.hx - L.ax, ly = L.hy - L.ay, len = Math.hypot(lx, ly) || 1, s = Math.min(o.kabelS, len);
   o.kx = L.ax + lx*s/len; o.ky = L.ay + ly*s/len;
   o.x = o.kx; o.y = o.ky + KABEL_HANG + (r.celH - r.ankerY)*sc;          // o.y = zijn voeten
   if(o.sprongDy || o.sprongDx){                                           // (v1.36) nog even in de sprong naar het touw
-    const k2 = Math.min(1, (o.sprongT || 0)/KABEL_SPRONG), e = (1 - k2)*(1 - k2);
+    const k2 = Math.min(1, (o.sprongT || 0)/(k.sprong || KABEL_SPRONG)), e = (1 - k2)*(1 - k2);
     o.ky += (o.sprongDy || 0)*e; o.y += (o.sprongDy || 0)*e;
     o.kx += (o.sprongDx || 0)*e; o.x += (o.sprongDx || 0)*e;
     if(k2 >= 1){ o.sprongDy = 0; o.sprongDx = 0; }
   }
   return len - s;
+}
+// (v3.79) Arjen: bij de lijn omhoog van een betoverde Hooky botsten de o's met hun lijf tegen een rand waar het touw
+// zelf nog vrij overheen hing, en vielen ze terug. Vergevender: is er open ruimte tussen het touw en de grond, dan
+// zweven ze door (hun benen zwaaien naar achteren). Ligt het touw zelf ergens tegenaan, of is er bij de haak
+// geen plek om te landen, dan laten ze los zoals eerst.
+function kabelLijfVast(o){   // raakt zijn lijf (onder het touw) of zijn voeten iets vasts?
+  const kx = Math.floor(o.x/BLOK);
+  for(let r = Math.floor(o.y/BLOK); r >= Math.floor((o.ky + KABEL_HANG + 2)/BLOK); r--) if(vast(kx, r)) return true;
+  return false;
+}
+// de plek waar hij kan staan of vallen als hij op (x, voeten y) loslaat, met het touw op hoogte ky; null = geen plek
+function kabelLosPlek(o, x, y, ky){
+  const cx = Math.floor(x/BLOK), hoog = ky - BLOK;
+  while(y > hoog && vast(cx, Math.floor((y - 0.5)/BLOK))) y = Math.floor((y - 0.5)/BLOK)*BLOK;
+  for(let r = Math.floor((y - 1)/BLOK); r >= Math.floor((y - fhVan(o) + 2)/BLOK); r--) if(vast(cx, r)) return null;
+  return { x, y };
+}
+function kabelErlangs(o){
+  const L = kabelLijn(o.aanKabel), lx = L.hx - L.ax, ly = L.hy - L.ay, len = Math.hypot(lx, ly) || 1, eind = len - KABEL_OMLAAG_EIND*BLOK;
+  for(let s = o.kabelS; s < eind; s += BLOK/2) if(vast(Math.floor((L.ax + lx*s/len)/BLOK), Math.floor((L.ay + ly*s/len)/BLOK))) return false;
+  const ex = L.ax + lx*eind/len, ey = L.ay + ly*eind/len;
+  return !!kabelLosPlek(o, ex, ey + (o.y - o.ky), ey);
 }
 function kabelStap(o, dt){
   const k = o.aanKabel;
@@ -6978,6 +7003,11 @@ function kabelStap(o, dt){
   const rest = kabelPlek(o);
   if(k.omlaag){   // (v1.36) vlak voor de haak loslaten, of eerder als zijn voeten iets raken
     const inSprong = o.sprongDy || o.sprongDx;   // (v1.37) tijdens het sprongetje telt de grond waar hij vandaan komt niet
+    if(k.omhoog && rest > KABEL_OMLAAG_EIND*BLOK){   // (v3.79) langs een rand: doorglijden zolang het touw zelf vrij hangt
+      const langs = !inSprong && kabelLijfVast(o) && kabelErlangs(o);
+      o.kabelSchuin = Math.max(0, Math.min(1, (o.kabelSchuin || 0) + (langs ? 6 : -4)*dt));
+      if(langs) return;
+    }
     if(rest <= KABEL_OMLAAG_EIND*BLOK || (!inSprong && vast(Math.floor(o.x/BLOK), Math.floor(o.y/BLOK)))) kabelLos(o, true);
     else if(k.omhoog && !inSprong){   // (v3.72) omhoog: botst zijn lijf ergens tegen, dan laat hij ook los
       const kx = Math.floor(o.x/BLOK);
@@ -6993,6 +7023,10 @@ function kabelLos(o, beneden){
   const k = o.aanKabel;
   o.aanKabel = null; o.sprongDy = 0; o.sprongDx = 0; if(k && k.omlaag) o.losVan = k;
   if(beneden && k && !k.omlaag) o.y = Math.min(o.y, k.o.y);
+  if(k && k.omhoog && kabelLijfVast(o)){   // (v3.79) laat hij los terwijl hij langs een rand zweeft: op de rand zetten, of anders net ervoor
+    for(let d = 0; d <= 6; d++){ const p = kabelLosPlek(o, o.x - k.kant*d*BLOK, o.y, o.ky); if(p){ o.x = p.x; o.y = p.y; break; } }
+  }
+  o.kabelSchuin = 0;
   // niet met de voeten in de grond beginnen
   const cx = Math.floor(o.x/BLOK);
   for(let i = 0; i < 4 && vast(cx, Math.floor((o.y - 0.5)/BLOK)); i++) o.y = Math.floor((o.y - 0.5)/BLOK)*BLOK;
@@ -7006,6 +7040,50 @@ function kabelLos(o, beneden){
   if(o.y % BLOK === 0 && vast(cx, o.y/BLOK)){ begin(o, 'lopen'); return; }
   begin(o, 'vallen');
 }
+// (v3.80) FAIRY ZWEEFT MEE OMHOOG (Arjen, 24-12). Bij de lijn omhoog van een betoverde Hooky hangt Fairy niet aan het touw:
+// ze stijgt op waar een gewone o het touw zou pakken, en fladdert er vlak onder omhoog, even snel, met sterretjes achter zich aan.
+// Ze volgt een eigen kopie van de lijn, zodat ze verder kan als het touw weg is: is ze dan al halverwege (of verder),
+// dan zweeft ze gewoon door naar boven; is ze nog niet zo ver, dan zweeft ze rustig terug naar beneden.
+// Voor randen gelden dezelfde regels als voor de anderen (kabelErlangs).
+const OPZWEEF_VERDER = 0.5;        // vanaf dit deel van de lijn zweeft ze door als het touw stopt
+const OPZWEEF_SPRONG = 0.35;       // zo rustig stijgt ze op naar de lijn (seconden)
+const OPZWEEF_ERLANGS = 46;        // zo ver (spelpixels) tilt ze zich op als ze langs een rand moet
+const OPZWEEF_DAAL = 0.35;         // zo lang doet ze erover om daarna weer op haar voetpunt uit te komen
+function startOpzweven(o, k){
+  const L = { ...kabelLijn(k) }, n = k.o.haak.naar; if(n){ L.hx = n.x; L.hy = n.y; }   // schuift de haak nog? Dan meteen naar zijn eindplek
+  o.aanKabel = { lijn: L, echt: k, o: k.o, omlaag: true, omhoog: true, kant: k.kant, sprong: OPZWEEF_SPRONG };
+  o.pirouette = null; begin(o, 'opzweven');
+}
+function opzweefLift(o){
+  const e = o.kabelSchuin || 0;
+  return 4*Math.sin((staat.tijd - o.faseStart)*5) + OPZWEEF_ERLANGS*e*e*(3 - 2*e);
+}
+function opzweefStap(o, dt){
+  const k = o.aanKabel;
+  if(!k){ begin(o, 'vallen'); o.vx = 0; o.vy = 0; o.valStart = o.y; return; }
+  if(!k.verder && !staat.kabels.includes(k.echt)){   // het touw is weg
+    const L = kabelLijn(k);
+    if(o.kabelS >= OPZWEEF_VERDER*Math.hypot(L.hx - L.ax, L.hy - L.ay)) k.verder = true;
+    else { opzweefLos(o, false); return; }
+  }
+  o.kabelV = Math.min(KABEL_MAX, o.kabelV + KABEL_VERSNEL*dt);
+  o.kabelS += o.kabelV*dt;
+  if(o.sprongDy || o.sprongDx) o.sprongT = (o.sprongT || 0) + dt;
+  const rest = kabelPlek(o), inSprong = o.sprongDy || o.sprongDx;
+  if(Math.random() < dt*30) deeltjes(o.x - o.richting*8 + (Math.random() - 0.5)*18, o.y - opzweefLift(o) - Math.random()*FIGUUR_HOOGTE*0.7, 1, { hoek: Math.PI/2, spreiding: 1.4, vMin: 6, vMax: 24, leven: 0.8, r: 1.1, fonkel: 1, kleur: BETOVERD_KLEUR, gloed: false });
+  if(rest <= KABEL_OMLAAG_EIND*BLOK){ opzweefLos(o, true); return; }
+  const raakt = !inSprong && kabelLijfVast(o), langs = raakt && kabelErlangs(o);
+  o.kabelSchuin = Math.max(0, Math.min(1, (o.kabelSchuin || 0) + (langs ? 6 : -4)*dt));
+  if(raakt && !langs) opzweefLos(o, false);
+}
+function opzweefLos(o, boven){
+  const k = o.aanKabel;
+  o.opLift = opzweefLift(o); o.opLiftT = staat.tijd;   // niet verspringen: rustig zakken naar haar voetpunt
+  kabelLos(o, true); o.losVan = k.echt;
+  o.sierlijk = boven;                                  // boven aangekomen: altijd haar echte landing
+  if(boven && o.fase === 'lopen') fairyLandt(o, fairyOpWater(o));
+}
+
 // het koperen katrolletje boven de handen (Hooky heeft zijn eigen haak)
 function tekenKatrol(c, x, y, draai){
   c.save(); c.translate(x, y);
@@ -7025,7 +7103,12 @@ function tekenKabelHangers(){
     let alpha = 1;
     if(o.gegumd) alpha = 1 - Math.min(1, (t - o.gegumd)/GUM_WRIJF);
     ctx.save(); ctx.globalAlpha = Math.max(0, alpha);
-    ctx.translate(o.kx, o.ky + KABEL_HANG); ctx.scale(o.richting*sc, sc);
+    ctx.translate(o.kx, o.ky + KABEL_HANG);
+    if(o.kabelSchuin > 0 && o.aanKabel){   // (v3.79) langs een rand: zijn benen zwaaien naar achteren, bijna evenwijdig aan het touw
+      const L = kabelLijn(o.aanKabel), e = o.kabelSchuin*o.kabelSchuin*(3 - 2*o.kabelSchuin);
+      ctx.rotate(o.aanKabel.kant*0.9*e*Math.atan2(Math.abs(L.hx - L.ax), Math.abs(L.hy - L.ay)));
+    }
+    ctx.scale(o.richting*sc, sc);
     ctx.drawImage(r.img, (o.frame % 8)*r.cel, 0, r.cel, r.celH, -r.ankerX, -r.ankerY, r.cel, r.celH);
     ctx.restore();
     if(o.type !== 'hooky'){ ctx.save(); ctx.globalAlpha = Math.max(0, alpha); tekenKatrol(ctx, o.kx, o.ky, o.kabelS/2.6*o.richting); ctx.restore(); }
@@ -7788,9 +7871,9 @@ function fairyPirouette(o){
 }
 // neergekomen: bij een flinke val een echte landing (beeldje 2 = tenen op de grond), anders gewoon verder
 function fairyLandt(o, opWater){
-  const h = o.y - o.valStart;
+  const h = o.y - o.valStart, sierlijk = o.sierlijk; o.sierlijk = false;   // (v3.80) boven aan de lijn: altijd een echte landing
   o.vx = 0; o.vy = 0; o.pirouette = null;
-  if(!opWater && h > FAIRY_LAND_VANAF){ begin(o, 'fairyLandt'); o.frame = 2; o.frameTijd = 0; }
+  if(!opWater && (sierlijk || h > FAIRY_LAND_VANAF)){ begin(o, 'fairyLandt'); o.frame = 2; o.frameTijd = 0; }
   else { begin(o, 'lopen'); o.frame = 0; o.frameTijd = 0; }
 }
 function fairyLandStap(o, dt){
@@ -7841,6 +7924,7 @@ function fairyReeksVan(o){
   if(o.fase === 'vallen') return FAIRY.zweeft;
   if(o.fase === 'fairyLandt') return FAIRY.landt;
   if(o.fase === 'tikken') return FAIRY.tikt;
+  if(o.fase === 'opzweven') return FAIRY.fladdert;   // (v3.80)
   if(o.fase === 'lopen' && fairyOpWater(o)) return FAIRY.fladdert;
   if(o.fase === 'lopen' && o.pirouette != null) return FAIRY.pirouette;
   return FAIRY.huppelt;
@@ -7856,6 +7940,12 @@ function fairyBeeld(o){
 }
 // hoe ver tekenen we haar boven haar voetpunt (het hupje, het fladderen)
 function fairyLift(o){
+  if(o.fase === 'opzweven') return opzweefLift(o);   // (v3.80)
+  let na = 0;
+  if(o.opLiftT != null){ const v = 1 - (staat.tijd - o.opLiftT)/OPZWEEF_DAAL; if(v > 0) na = o.opLift*v*v; else o.opLiftT = null; }
+  return na + fairyLiftGewoon(o);
+}
+function fairyLiftGewoon(o){
   const r = fairyReeksVan(o), t = staat.tijd;
   if(r === FAIRY.fladdert) return FAIRY_FLADDER_HOOG + 1.5*Math.sin(t*5 + (o.geboren || 0)*3);
   if(r === FAIRY.tikt) return fairyTikLift(o);
@@ -8421,7 +8511,7 @@ function werkBij(dt){
     // (v1.59) links of rechts helemaal van de bladzijde af gelopen (of gevallen, gegleden...): weg, telt als verloren.
     // Balloony heeft daar zijn eigen regel voor (in ballonStap).
     if(!RAND_UITGEZONDERD.includes(o.fase) && (o.x < -RAND_WEG || o.x > level.B + RAND_WEG)){
-      if(o.fase === 'kabel') o.aanKabel = null;
+      if(o.fase === 'kabel' || o.fase === 'opzweven') o.aanKabel = null;
       begin(o, 'weg'); staat.af++; continue;
     }
     if(o.type === 'hooky' && (o.haak || (staat.richten && staat.richten.o === o)) && !HOOKY_FASEN.includes(o.fase)) hookyKwijt(o);   // (v1.32)
@@ -8433,8 +8523,9 @@ function werkBij(dt){
     if(!o.bevroren && VLAM_FASEN.includes(o.fase) && lijfInVlam(o)){ gaatDood(o, 'roet'); continue; }   // in de vlam
     if(!o.bevroren && VLAM_FASEN.includes(o.fase) && opHeetDing(o)){ gaatDood(o, 'roet'); continue; }   // (v3.70) op een gloeiend hete metalen kist of theepot
     // wie de wolk raakt (vallend, weggekaatst, glijdend of lopend), wordt opgezogen
-    if((o.fase === 'vallen' || o.fase === 'glijden' || o.fase === 'lopen' || o.fase === 'kabel' || o.fase === 'geworpen') && staat.vliegStart === null && raaktWolk(o, wolk(t))){ if(o.fase === 'kabel') o.aanKabel = null; startOpzuigen(o, wolk(t)); continue; }
+    if((o.fase === 'vallen' || o.fase === 'glijden' || o.fase === 'lopen' || o.fase === 'kabel' || o.fase === 'opzweven' || o.fase === 'geworpen') && staat.vliegStart === null && raaktWolk(o, wolk(t))){ if(o.fase === 'kabel' || o.fase === 'opzweven') o.aanKabel = null; startOpzuigen(o, wolk(t)); continue; }
     if(o.fase === 'geworpen'){ geworpenStap(o, dt); continue; }    // (v1.94) door Birdy weggezwierd
+    if(o.fase === 'opzweven'){ opzweefStap(o, dt); continue; }                                    // (v3.80) Fairy zweeft langs de lijn omhoog
     if(o.fase === 'kabel'){ kabelStap(o, dt); continue; }                                         // (v1.33) glijden langs de kabelbaan
     if((o.fase === 'lopen' || o.fase === 'vallen') && staat.kabels.length && kabelPak(o)) continue;   // (v1.33) over de haak lopen: touw pakken
     if(o.fase === 'vallen'){ pakParachute(o); valStap(o, dt);

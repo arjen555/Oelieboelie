@@ -77,7 +77,7 @@ Object.assign(OBJ_BRON, {"kist_buitenaards": "plaatjes/kist_buitenaards.webp", "
 const VARIANT_BOVEN = { zeemanskist_buitenaards: 0.18 };
 const variantSleutel = o => (o.maat && OBJ_BRON[o.soort + '_' + o.maat]) ? o.soort + '_' + o.maat : null;
 Object.assign(OBJ_BRON, {"boeken": "plaatjes/boeken.webp", "blokken": "plaatjes/blokken.webp", "stronk": "plaatjes/stronk.webp", "ton": "plaatjes/ton.webp", "cadeau": "plaatjes/cadeau.webp", "theepot": "plaatjes/theepot.webp"});
-Object.assign(OBJ_BRON, {"boom_spar": "plaatjes/boom_spar.webp", "boom_appel": "plaatjes/boom_appel.webp", "boom_berk": "plaatjes/boom_berk.webp", "vogelverschrikker": "plaatjes/vogelverschrikker.webp", "wegwijzer": "plaatjes/wegwijzer.webp", "brievenbus": "plaatjes/brievenbus.webp", "vogelhuisje": "plaatjes/vogelhuisje.webp", "kruiwagen": "plaatjes/kruiwagen.webp"});
+Object.assign(OBJ_BRON, {"boom_spar": "plaatjes/boom_spar.webp", "boom_appel": "plaatjes/boom_appel.webp", "boom_berk": "plaatjes/boom_berk.webp", "boom_kwal": "plaatjes/boom_kwal.webp", "boom_krul": "plaatjes/boom_krul.webp", "vogelverschrikker": "plaatjes/vogelverschrikker.webp", "wegwijzer": "plaatjes/wegwijzer.webp", "brievenbus": "plaatjes/brievenbus.webp", "vogelhuisje": "plaatjes/vogelhuisje.webp", "kruiwagen": "plaatjes/kruiwagen.webp"});
 Object.assign(OBJ_BRON, {"ufo": "plaatjes/ufo.webp", "struisvogel_staan": "plaatjes/struisvogel_staan.webp", "struisvogel_pik": "plaatjes/struisvogel_pik.webp", "struisvogel_kijk": "plaatjes/struisvogel_kijk.webp", "glijbaan": "plaatjes/glijbaan.webp", "molentje_stok": "plaatjes/molentje_stok.webp", "molentje_wiel": "plaatjes/molentje_wiel.webp", "banaan": "plaatjes/banaan.webp"});
 Object.assign(OBJ_BRON, {"f1": "plaatjes/f1.webp", "racefiets": "plaatjes/racefiets.webp", "voetbal": "plaatjes/voetbal.webp", "tablet": "plaatjes/tablet.webp", "stoommachine": "plaatjes/stoommachine.webp", "vliegwiel": "plaatjes/vliegwiel.webp"});   // items2.png (v0.99)
 Object.assign(OBJ_BRON, {"ridder": "plaatjes/ridder.webp", "koe": "plaatjes/koe.webp", "hart": "plaatjes/hart.webp", "vlag1": "plaatjes/vlag1.webp", "vlag2": "plaatjes/vlag2.webp", "vlag3": "plaatjes/vlag3.webp"});   // items3.png (v1.3)
@@ -180,7 +180,9 @@ function kistenOpVolgorde(lijst){
 }
 // drie extra bomen (v0.74): werken precies als de gewone boom. zone = het stuk stam waar de o's tegenaan lopen (links, rechts, bovenkant)
 const BOMEN = { spar: { b:15, h:26, img:'boom_spar', zone:[0.37, 0.64, 0.45] }, appel: { b:22, h:22, img:'boom_appel', zone:[0.37, 0.64, 0.45] },
-                berk: { b:19, h:25, img:'boom_berk', zone:[0.40, 0.62, 0.45] } };
+                berk: { b:19, h:25, img:'boom_berk', zone:[0.40, 0.62, 0.45] },
+                // (v3.78) twee buitenaardse bomen (boomb1.png en boomb2.png)
+                kwal: { b:20, h:24, img:'boom_kwal', zone:[0.38, 0.62, 0.45] }, krul: { b:17, h:26, img:'boom_krul', zone:[0.38, 0.61, 0.45] } };
 const STRUISVOGELS = { staan: { b:6, h:12, img:'struisvogel_staan' }, pik: { b:7, h:9, img:'struisvogel_pik' },
                       kijk: { b:7, h:12, img:'struisvogel_kijk' } };   // drie houdingen (v0.81)
 const STRUIKEN = { rond: { b:6, h:5, img:'struik1' }, bloei: { b:7, h:4, img:'struik2' }, bloemen: { b:5, h:4, img:'struik3' } };

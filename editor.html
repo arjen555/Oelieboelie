@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v3.18</title>
+<title>Oelieboelie Editor v3.19</title>
 <style>
   @font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(plaatjes/atkinson-400.woff2) format('woff2');}@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(plaatjes/atkinson-700.woff2) format('woff2');}   /* (lettertype-ombouw) leesletter voor slechtziende spelers, gratis (SIL Open Font License, zie licenties/) */
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
@@ -242,7 +242,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v3.18</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v3.19</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -1597,7 +1597,8 @@ const OBJ_MENU = [
   ]},
   { groep: "Spullen waar de o's op reageren", rijen: [
     { naam: 'Bomen', uitleg: "De o's lopen tegen de stam en draaien om. Door de kruin val je heen.", opties: [ { soort:'boom', label:'boom' },
-      { soort:'boom', maat:'spar', label:'spar' }, { soort:'boom', maat:'appel', label:'appelboom' }, { soort:'boom', maat:'berk', label:'berk' } ] },
+      { soort:'boom', maat:'spar', label:'spar' }, { soort:'boom', maat:'appel', label:'appelboom' }, { soort:'boom', maat:'berk', label:'berk' },
+      { soort:'boom', maat:'kwal', label:'buitenaardse kwallenboom' }, { soort:'boom', maat:'krul', label:'buitenaardse krullenboom' } ] },
     { naam: 'Waterput', uitleg: "De o's lopen ertegenaan en draaien om.", opties: [ { soort:'put', label:'put' } ] },
     { naam: 'Houten kist', uitleg: "Een opstapje: de o's stappen erop en eroverheen. Je kunt kisten stapelen: als trapje klimmen de o's erop, twee hoog zonder trapje is een muurtje.", opties: [ { soort:'kist', label:'kist' }, { soort:'kist', maat:'buitenaards', label:'buitenaardse kist' } ] },   // (v1.94)
     { naam: 'Hond', uitleg: "Slaapt, schrikt wakker als er een o aankomt en blaft hem terug.", opties: [ { soort:'hond', label:'hond' } ] },
@@ -1686,7 +1687,7 @@ function labelVanNl(o){   // (v2.21) Nederlandse naam; labelVan() geeft hem in d
                  f1:'Raceauto', racefiets:'Racefiets', voetbal:'Voetbal', tablet:'Tablet', stoommachine:'Stoommachine', ridder:'Ridder', vlag:'Vlag', koe:'Koe', hart:'Hart', betonmolen:'Betonmolen', bouwvakker:'Bouwvakker', kraan:'Bouwkraan', hangmat:'Hangmat', ruimtemannetje:'Ruimtemannetje', planeetplant:'Planeetplant', raketje:'Raketje', kristal:'Kristallen', zweefmolen:'Zweefmolen', borstbeeld:'Borstbeeld', athene:'Griekse godin', kariatide:'Kariatide', vaas:'Griekse vaas', duiveltje:'Duiveltje', beestje:'Schattig beestje', fossiel:'Dinosaurus', schatkist:'Schatkist', romeinshuis:'Romeins huisje', kroon:'Kroon', kabouterhol:'Kabouterhol', haai:'Haai', tropvis:'Tropische vis', kwal:'Kwal', duiker:'Duiker', dolfijn:'Dolfijn', schildpad:'Schildpad', zeewier:'Zeewier', spelcomputer:'Spelcomputer', computer:'Computer', robot:'Robot', bliksem:'Bliksem', rook:'Rookpluim',
                  boeken:'Stapel boeken', blokken:'Speelgoedblokken', stronk:'Boomstronk', ton:'Regenton', cadeau:'Cadeaupakket', theepot:'Theepot',
                  slee:'Slee', metaalkist:'Metalen kist', zeemanskist:'Zeemanskist' }[o.soort];   // (v2.7)
-  if(o.soort === 'boom') return { spar:'Spar', appel:'Appelboom', berk:'Berk' }[o.maat] || naam;
+  if(o.soort === 'boom') return { spar:'Spar', appel:'Appelboom', berk:'Berk', kwal:'Buitenaardse kwallenboom', krul:'Buitenaardse krullenboom' }[o.maat] || naam;
   if(o.maat === 'buitenaards') return { kist:'Buitenaardse kist', zeemanskist:'Buitenaardse lange kist' }[o.soort] || naam;   // (v1.94)
   if(o.soort === 'struisvogel') return { staan:'Struisvogel (rechtop)', pik:'Struisvogel (pikt)', kijk:'Struisvogel (kijkt)' }[o.maat] || naam;
   if(o.soort === 'rook') return { klein:'Rookpluim (klein)', middel:'Rookpluim (middel)', groot:'Rookpluim (groot)' }[o.maat] || naam;
