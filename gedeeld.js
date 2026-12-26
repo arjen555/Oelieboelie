@@ -107,6 +107,7 @@ Object.assign(OBJ_BRON, {"spelcomputer": "plaatjes/spelcomputer.webp", "computer
 Object.assign(OBJ_BRON, {"fossiel": "plaatjes/fossiel.webp", "schatkist": "plaatjes/schatkist.webp", "romeinshuis": "plaatjes/romeinshuis.webp", "kroon": "plaatjes/kroon.webp", "kabouterhol": "plaatjes/kabouterhol.webp"});   // (v1.88) onder de grond (itemsondergrond.png)
 // (v1.88) ONDERGROND: decor dat vóór de zachte grond getekend wordt, alsof het in de aarde verstopt zit.
 // Verder gewoon decor: niet interactief, valt niet, en graven of opblazen verandert er niets aan. De o's lopen er vóór langs.
+Object.assign(OBJ_BRON, {"schilderij1": "plaatjes/schilderij1.webp", "schilderij2": "plaatjes/schilderij2.webp", "legelijst": "plaatjes/legelijst.webp", "sfinx": "plaatjes/sfinx.webp", "vitrine": "plaatjes/vitrine.webp", "vitrinestuk": "plaatjes/vitrinestuk.webp", "scooter": "plaatjes/scooter.webp", "kroonstuk": "plaatjes/kroonstuk.webp", "buit": "plaatjes/buit.webp", "bewaker": "plaatjes/bewaker.webp", "camera": "plaatjes/camera.webp", "afzetlint": "plaatjes/afzetlint.webp", "ladderwagen": "plaatjes/ladderwagen.webp"});   // (v3.83) museum en kunstroof (louvre1.png, louvre2.png)
 Object.assign(OBJ_BRON, {"athene": "plaatjes/athene.webp", "kariatide": "plaatjes/kariatide.webp", "vaas": "plaatjes/vaas.webp"});   // (v2.55) Grieks decor (grieks.png)
 const ONDERGROND = ['fossiel', 'schatkist', 'romeinshuis', 'kroon', 'kabouterhol'];
 // (onderwater, items9.png) haai, tropische vis, kwal en duiker. Achtergrond-objecten die over het water heen getekend
@@ -133,6 +134,7 @@ const DECOR = ['molen', 'huis', 'struik', 'lantaarn', 'bank', 'vogelverschrikker
                'duiveltje', 'zweefmolen', 'borstbeeld', 'beestje',        // v1.74 (items6.png)
                'spelcomputer', 'robot', 'bliksem',                        // v1.75 (items7.png); de computer is sinds v1.76 een stevig ding
                'athene', 'kariatide', 'vaas',                             // v2.55 (grieks.png)
+               'schilderij1', 'schilderij2', 'legelijst', 'sfinx', 'vitrine', 'vitrinestuk', 'scooter', 'kroonstuk', 'buit', 'bewaker', 'camera', 'afzetlint', 'ladderwagen',   // v3.83 (louvre1.png, louvre2.png)
                ...ONDERGROND,                                             // v1.88 (itemsondergrond.png)
                ...ONDERWATER,                                             // onder water (items9.png)
                'rook'];   // v1.29: rookpluim (geen plaatje, alleen rook)   // v1.13 (items4.png)
@@ -232,6 +234,20 @@ function spulMaat(o){   // breedte en hoogte in blokjes (een o is 6 blokjes hoog
     case 'borstbeeld': return { b:12, h:17 };   // het borstbeeld daarna,
     case 'duiveltje':  return { b:10, h:10 };   // duiveltje en beestje even groot
     case 'beestje':    return { b:10, h:10 };
+    // (v3.83) museum en kunstroof
+    case 'schilderij1': return { b:8, h:7 };
+    case 'schilderij2': return { b:7, h:9 };
+    case 'legelijst': return { b:9, h:9 };
+    case 'sfinx': return { b:10, h:8 };
+    case 'vitrine': return { b:8, h:9 };
+    case 'vitrinestuk': return { b:8, h:9 };
+    case 'scooter': return { b:9, h:7 };
+    case 'kroonstuk': return { b:5, h:4 };
+    case 'buit': return { b:8, h:5 };
+    case 'bewaker': return { b:7, h:9 };
+    case 'camera': return { b:4, h:4 };
+    case 'afzetlint': return { b:8, h:6 };
+    case 'ladderwagen': return { b:16, h:17 };   // (v3.84) het platform komt uit bij een balkon van 15 blokjes hoog
     case 'athene':     return { b:12, h:20 };   // (v2.55) Grieks decor: de godin met speer en schild,
     case 'kariatide':  return { b:7,  h:20 };   // de zuil-vrouw even hoog (mooi in een rijtje),
     case 'vaas':       return { b:6,  h:8 };    // en de vaas
@@ -1130,6 +1146,83 @@ function tekenSchuinRaam(c, r, ramen, W, H, BL, staalOp, kl){
   tekenRuit(c, kl, vorm, randen, xl, xr, yb, yo, r.x0, r.y0, BL);
   c.save(); c.lineCap = 'round'; c.strokeStyle = 'rgba(52,60,72,.95)'; c.lineWidth = 2; c.stroke(lijst);   // een dunne stalen lijst langs de schuine kant
   c.strokeStyle = 'rgba(214,226,238,.8)'; c.lineWidth = 0.7; c.stroke(lijst); c.restore();
+}
+// =====================================================================
+// (spel v3.87, editor v3.23) STEKELMUUR (Arjen): een muur waar je maar van één kant doorheen kunt. Eén gegroeid geheel,
+// getekend door ChatGPT (Images\stekelmuur.png). De schubben en stekels wijzen de kant op waarin je erdoorheen kunt:
+// je graaft, boort of blaast vanaf de gladde kant. Aan de stekelkant komt niemand erin, ook niet wie betoverd is.
+// Richting: 1 = naar rechts (>), 2 = naar links (<), 3 = omhoog (^), 4 = omlaag (v). Eén tekening; de code spiegelt en draait.
+// stekelOp(x, y) = richting of 0. vol(x, y) = zit daar iets vasts (dan geen stekels en geen golvende rand).
+const STEKEL_DX = [0, 1, -1, 0, 0], STEKEL_DY = [0, 0, 0, -1, 1];
+const STEKEL_IN = 20, STEKEL_UIT = 16, STEKEL_BREED = 24;   // spelpixels: deel van de stekeltekening in de muur, erbuiten, en de afstand tussen twee stekels
+const stekelVul = new Image(), stekelPunt = new Image();
+stekelVul.src = 'plaatjes/stekel_vul.webp'; stekelPunt.src = 'plaatjes/stekel_punt.webp';
+function naStekelPlaatjes(fn){ for(const i of [stekelVul, stekelPunt]) if(!i.complete) i.addEventListener('load', fn); }
+// van gedraaide (u, v) naar gewone blokjes en terug; u loopt met de stekels mee
+const stekelXY = (d, u, v) => d === 1 ? [u, v] : d === 2 ? [-u - 1, v] : d === 3 ? [v, -u - 1] : [v, u];
+const stekelUV = (d, x, y) => d === 1 ? [x, y] : d === 2 ? [-x - 1, y] : d === 3 ? [-y - 1, x] : [y, x];
+const STEKEL_DRAAI = [null, [1, 0, 0, 1], [-1, 0, 0, 1], [0, -1, 1, 0], [0, 1, 1, 0]];
+// de aaneengesloten rijtjes stekels: sleutel 'x,y' -> [eerste v, aantal]. Zo krijgt elke muur hele stekels, netjes verdeeld.
+function maakStekelRijen(W, H, stekelOp, vol){
+  const rijen = new Map();
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const d = stekelOp(x, y); if(!d || rijen.has(x + ',' + y)) continue;
+    const [u, v] = stekelUV(d, x, y), voor = w => { const [a, b] = stekelXY(d, u, w), [p, q] = stekelXY(d, u + 1, w); return stekelOp(a, b) === d && !vol(p, q); };
+    if(!voor(v)) continue;
+    let a = v, b = v; while(voor(a - 1)) a--; while(voor(b + 1)) b++;
+    for(let w = a; w <= b; w++){ const [p, q] = stekelXY(d, u, w); rijen.set(p + ',' + q, [a, b - a + 1]); }
+  }
+  return rijen;
+}
+function tekenStekels(c, W, H, BL, stekelOp, vol, rijen, vak){
+  const x0 = vak ? Math.max(0, vak.k0) : 0, x1 = vak ? Math.min(W - 1, vak.k1) : W - 1, y0 = vak ? Math.max(0, vak.r0) : 0, y1 = vak ? Math.min(H - 1, vak.r1) : H - 1;
+  const per = [null, [], [], [], []]; let iets = false;
+  for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++){ const d = stekelOp(x, y); if(d){ per[d].push([x, y]); iets = true; } }
+  if(!iets) return;
+  const golf = t => 0.9 + 0.9*Math.sin(t*Math.PI/12) ;                 // de gladde kant golft zacht
+  for(let d = 1; d <= 4; d++){
+    if(!per[d].length) continue;
+    const op = (u, v) => { const [x, y] = stekelXY(d, u, v); return stekelOp(x, y) === d; }, dicht = (u, v) => { const [x, y] = stekelXY(d, u, v); return vol(x, y); };
+    c.save(); c.transform(...STEKEL_DRAAI[d], 0, 0);
+    const vorm = new Path2D(), rand = new Path2D(), punten = [];
+    for(const [x, y] of per[d]){
+      const [u, v] = stekelUV(d, x, y), U = u*BL, V = v*BL;
+      if(!dicht(u + 1, v)){ punten.push([u, v, x + ',' + y]); if(op(u - 1, v)) continue; }   // voorkant: alleen de stekeltekening (bij 1 blokje dik ook een vulling)
+      const li = !dicht(u - 1, v), bo = !dicht(u, v - 1), on = !dicht(u, v + 1), p = [];
+      const b0 = bo ? golf(U)*0.7 : 0, b1 = bo ? golf(U + BL)*0.7 : 0, o0 = on ? golf(U + 7)*0.7 : 0, o1 = on ? golf(U + BL + 7)*0.7 : 0;
+      p.push([U + (li ? golf(V) : 0), V + b0], [U + BL, V + b1], [U + BL, V + BL - o1], [U + (li ? golf(V + BL) : 0), V + BL - o0]);
+      if(li) p.push([U + golf(V + BL/2), V + BL/2]);
+      p.forEach(([a, b], i) => i ? vorm.lineTo(a, b) : vorm.moveTo(a, b)); vorm.closePath();
+      if(li){ rand.moveTo(...p[3]); rand.lineTo(...p[4]); rand.lineTo(...p[0]); }
+      if(bo){ rand.moveTo(...p[0]); rand.lineTo(...p[1]); }
+      if(on){ rand.moveTo(...p[2]); rand.lineTo(...p[3]); }
+    }
+    if(stekelVul.complete && stekelVul.naturalWidth){ const pt = c.createPattern(stekelVul, 'repeat'); pt.setTransform(new DOMMatrix().scale(64/stekelVul.naturalWidth)); c.fillStyle = pt; }
+    else c.fillStyle = '#1f7a78';
+    c.fill(vorm);
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(6,40,46,.7)'; c.lineWidth = 1.4; c.stroke(rand);
+    if(stekelPunt.complete && stekelPunt.naturalWidth){
+      const NW = stekelPunt.naturalWidth, NH = stekelPunt.naturalHeight/2, kort = d === 3 ? 0.6 : 1;   // omhoog wijzende stekels iets korter: daar lopen ze overheen
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      for(const [u, v, k] of punten){
+        const rij = rijen.get(k), a = rij ? rij[0] : Math.floor(v/3)*3, n = rij ? rij[1] : 3, aantal = Math.max(1, Math.round(n*BL/STEKEL_BREED)), h = n*BL/aantal;
+        let diep = 1; while(diep < 3 && op(u - diep, v)) diep++;
+        const face = (u + 1)*BL, V = v*BL;
+        c.save(); c.beginPath(); c.rect(face - diep*BL, V, diep*BL + STEKEL_UIT + 1, BL); c.clip();
+        for(let i = Math.floor((v - a)*BL/h); i <= Math.floor(((v - a + 1)*BL - 0.01)/h) && i < aantal; i++)
+          c.drawImage(stekelPunt, 0, ((i % 2) + 2) % 2*NH, NW, NH, face - STEKEL_IN*kort, a*BL + i*h, (STEKEL_IN + STEKEL_UIT)*kort, h);
+        c.restore();
+      }
+    }
+    c.restore();
+  }
+}
+// Komt een knal bij (px, rv) (rv = de rij van de vloer waarop de bom ligt) vanaf de gladde kant bij dit blokje? Van het
+// blokje terug tegen de stekels in tot waar de muur begint: die gladde kant moet naar de knal toe liggen.
+function stekelKnal(x, y, px, rv, stekelOp){
+  const d = stekelOp(x, y); let a = x, b = y;
+  while(stekelOp(a - STEKEL_DX[d], b - STEKEL_DY[d]) === d){ a -= STEKEL_DX[d]; b -= STEKEL_DY[d]; }
+  return d === 1 ? a >= px - 0.5 && y < rv : d === 2 ? a + 1 <= px + 0.5 && y < rv : d === 3 ? b <= rv - 3 : b >= rv;
 }
 // één blokje staal: donker metaal met een lichte bovenrand en klinknageltjes
 function tekenStaalBlok(c, x, y, BL, staalOp){

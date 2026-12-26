@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v3.20</title>
+<title>Oelieboelie Editor v3.23</title>
 <style>
   @font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(plaatjes/atkinson-400.woff2) format('woff2');}@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(plaatjes/atkinson-700.woff2) format('woff2');}   /* (lettertype-ombouw) leesletter voor slechtziende spelers, gratis (SIL Open Font License, zie licenties/) */
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
@@ -242,7 +242,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v3.20</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v3.23</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -418,10 +418,17 @@ const SOORTEN = [
   { id:11, teken:'T', naam:'Staal',       uitleg:'gaat nooit kapot, door niets', kleur:'#4a525e', toets:'k' },   // (v2.71) sneltoets K
   { id:12, teken:'L', naam:'Blauw glas',  uitleg:'breekt per raam',     kleur:'#5b9fd6' },
   { id:13, teken:'N', naam:'Groen glas',  uitleg:'breekt per raam',     kleur:'#5fb39c' },
-  { id:14, teken:'U', naam:'Goud glas',   uitleg:'breekt per raam',     kleur:'#d9ad5c' }
+  { id:14, teken:'U', naam:'Goud glas',   uitleg:'breekt per raam',     kleur:'#d9ad5c' },
+  // (v3.23) stekelmuur (Arjen): maar van één kant door te komen; de stekels wijzen de kant op waarin je erdoorheen kunt
+  { id:15, teken:'>', naam:'Stekelmuur naar rechts', uitleg:'open vanaf links',  kleur:'#1f7a78' },
+  { id:16, teken:'<', naam:'Stekelmuur naar links',  uitleg:'open vanaf rechts', kleur:'#1f7a78' },
+  { id:17, teken:'^', naam:'Stekelmuur omhoog',      uitleg:'open vanaf onder',  kleur:'#1f7a78' },
+  { id:18, teken:'v', naam:'Stekelmuur omlaag',      uitleg:'open vanaf boven',  kleur:'#1f7a78' }
 ];
 const STAAL_ID = 11, GLAS_ID = 12;   // glas: 12 blauw, 13 groen, 14 goud (kleur 1-3 in gedeeld.js)
 const isGlasId = s => s >= 12 && s <= 14;
+const STEKEL_ID = 15, isStekelId = s => s >= 15 && s <= 18;   // (v3.23) richting = id - 14 (rechts, links, omhoog, omlaag)
+let stekelKeuze = 1;
 const GUM = 0;
 // Kleurvlakken (v0.88): een eigen laagje tussen de achtergrond en het terrein. Alleen voor het uiterlijk.
 // In de keuze tellen ze vanaf KLEUR_BASIS: 101 = de eerste kleur, ... ; KLEURGUM (100) haalt kleur weg.
@@ -783,6 +790,7 @@ function vernieuwVast(){
     else if(s === STAAL_ID) tekenStaalBlok(vctx, x, y, BLOK, edStaalOp);   // (v2.63)
   }
   tekenZacht(vctx, 0, 0, level.breed - 1, HOOGTE - 1, HOOGTE);
+  tekenEdStekels(vctx);   // (v3.23)
   edRamen = maakRamen(level.breed, HOOGTE, edGlasOp, scheidingVoorBreedte(), editorNaden());   // (v2.63) de ramen, net als in het spel; (v2.73) met schijnnaden
   tekenRamen(vctx, edRamen, level.breed, HOOGTE, BLOK, edGlasOp, edStaalOp);
   maakVuurVlakken();
@@ -825,6 +833,7 @@ kolenImg.addEventListener('load', () => { if(level) vernieuwVast(); });
 // (v0.90) tijdens het penselen alleen het stukje rond het penseel opnieuw tekenen: dat scheelt veel bij brede levels
 function vernieuwGebied(x0, y0, x1, y1){
   schuinOpruimen();   // (v3.20)
+  if(level.raster.some(isStekelId)){ x0 = 0; y0 = 0; x1 = level.breed - 1; y1 = HOOGTE - 1; }   // (v3.23) de stekels van een hele rij verschuiven mee
   const c = vctx;
   c.save(); c.beginPath(); c.rect((x0 - 2)*BLOK, (y0 - 2)*BLOK, (x1 - x0 + 5)*BLOK, (y1 - y0 + 5)*BLOK); c.clip();
   c.clearRect((x0 - 2)*BLOK, (y0 - 2)*BLOK, (x1 - x0 + 5)*BLOK, (y1 - y0 + 5)*BLOK);
@@ -834,6 +843,7 @@ function vernieuwGebied(x0, y0, x1, y1){
     else if(s === STAAL_ID) tekenStaalBlok(c, x, y, BLOK, edStaalOp);   // (v2.63)
   }
   tekenZacht(c, x0 - 3, y0 - 3, x1 + 3, y1 + 3, HOOGTE);
+  tekenEdStekels(c);   // (v3.23)
   edRamen = maakRamen(level.breed, HOOGTE, edGlasOp, scheidingVoorBreedte(), editorNaden());   // (v2.63) (v2.73)
   tekenRamen(c, edRamen, level.breed, HOOGTE, BLOK, edGlasOp, edStaalOp, { k0: x0 - 3, r0: y0 - 3, k1: x1 + 3, r1: y1 + 3 });
   c.restore(); vernieuwKleur(); maakVuurVlakken();
@@ -847,6 +857,10 @@ const SK = (x, y) => y*4096 + x, skX = k => k % 4096, skY = k => Math.floor(k/40
 let edRamen = null, glasKeuze = 1;
 const edGlasOp = (x, y) => { const s = blok(x, y); return isGlasId(s) ? s - 11 : 0; };
 const edStaalOp = (x, y) => blok(x, y) === STAAL_ID;
+const edStekelOp = (x, y) => { const s = blok(x, y); return isStekelId(s) ? s - 14 : 0; };   // (v3.23)
+const edStekelVol = (x, y) => { if(x < 0 || y < 0 || x >= level.breed || y >= HOOGTE) return true; const s = blok(x, y); return s !== 0 && s !== 4 && s !== 5; };
+function tekenEdStekels(c, vak){ if(level.raster.some(isStekelId)) tekenStekels(c, level.breed, HOOGTE, BLOK, edStekelOp, edStekelVol, maakStekelRijen(level.breed, HOOGTE, edStekelOp, edStekelVol), vak); }
+naStekelPlaatjes(() => { if(level) vernieuwVast(); });
 const edLeeg = (x, y) => x >= 0 && y >= 0 && x < level.breed && y < HOOGTE && blok(x, y) === 0;
 inboedelGebouw = (x, y) => !schuinOp(x, y) && (edStaalOp(x, y) || !!edGlasOp(x, y)) || isBinnen(x, y, edLeeg, edStaalOp);   // (v2.67) ook een holle kamer   // (v2.64) de inboedel alleen binnen het gebouw (de rest doorzichtig)
 // (v3.20) SCHUIN GLAS (Arjen, het Louvre; zie gedeeld.js): SK(x, y) -> soort 1-4. Telt alleen op glas en staal dat aan
@@ -1574,7 +1588,8 @@ let stempel = null, meetAan = false, meting = null;   // binnen zoveel milliseco
 function bouwKeuzes(){
   const bk = $('blokkeuzes');
   for(const s of SOORTEN.slice(1)){
-    if(isGlasId(s.id)){ if(s.id === GLAS_ID) bouwGlasRij(bk); continue; }   // (v2.68) de drie glaskleuren: één regel 'Glas'
+    if(isGlasId(s.id)){ if(s.id === GLAS_ID) bouwGlasRij(bk); continue; }
+    if(isStekelId(s.id)){ if(s.id === STEKEL_ID) bouwStekelRij(bk); continue; }   // (v3.23) vier richtingen: één regel   // (v2.68) de drie glaskleuren: één regel 'Glas'
     const b = document.createElement('button'); b.className = 'keuze'; b.dataset.soort = s.id;
     b.innerHTML = `<span class="staal" style="background:${s.kleur}"></span><span>${T(s.naam)}<br><small style="color:var(--muted)">${T(s.uitleg)}</small></span>${s.toets ? `<kbd>${s.toets.toUpperCase()}</kbd>` : ''}`;
     b.onclick = () => kiesSoort(s.id); bk.appendChild(b);
@@ -1609,12 +1624,29 @@ function markeer(){
     $('glasKnop').classList.toggle('aan', glas); $('glasRij').classList.toggle('gekozen', glas || gereedschap === 'raampartij' || gereedschap === 'schuinglas');
     if(!glas) $('glasRij').classList.remove('open');
     $('glasStaal').style.background = `linear-gradient(160deg, rgb(${k.boven}) 0%, rgb(${k.onder}) 100%)`;
-    document.querySelectorAll('.glasKleuren button').forEach(b => b.classList.toggle('huidig', +b.dataset.glas === glasKeuze)); }
+    document.querySelectorAll('.glasKleuren button[data-glas]').forEach(b => b.classList.toggle('huidig', +b.dataset.glas === glasKeuze)); }
+  { const st = soortKeuze !== null && isStekelId(soortKeuze);   // (v3.23)
+    $('stekelKnop').classList.toggle('aan', st); $('stekelRij').classList.toggle('gekozen', st); if(!st) $('stekelRij').classList.remove('open');
+    document.querySelectorAll('[data-stekel]').forEach(b => b.classList.toggle('huidig', +b.dataset.stekel === stekelKeuze)); }
   document.querySelectorAll('#groottes button').forEach(b => b.classList.toggle('aan', +b.dataset.s === penseel));
   $('rasterKnop').classList.toggle('aan', rasterAan);
   document.querySelectorAll('.objoptie').forEach(b => b.classList.toggle('aan', !!objectKeuze && b.dataset.sleutel === objSleutel(objectKeuze)));
   $('objKnop').classList.toggle('aan', !!objectKeuze);
   $('objKnop').textContent = objectKeuze ? T('Objecten: {label} ▾', { label: objectKeuze.label }) : T('Objecten ▾');
+}
+// (v3.23) Stekelmuur: één regel met daaronder vier richtingen
+function bouwStekelRij(bk){
+  const rij = document.createElement('div'); rij.className = 'glasRij'; rij.id = 'stekelRij';
+  const b = document.createElement('button'); b.className = 'keuze'; b.id = 'stekelKnop';
+  b.innerHTML = `<span class="staal" style="background:linear-gradient(90deg,#1f7a78 0 65%,#f0e0b8)"></span><span>${T('Stekelmuur')}<br><small style="color:var(--muted)">${T('van één kant open')}</small></span>`;
+  b.onclick = () => { rij.classList.toggle('open'); kiesSoort(STEKEL_ID + stekelKeuze - 1); };
+  const kl = document.createElement('div'); kl.className = 'glasKleuren stekelKant';
+  [['→','Open vanaf links: stekels rechts'],['←','Open vanaf rechts: stekels links'],['↑','Open vanaf onder: stekels boven'],['↓','Open vanaf boven: stekels onder']].forEach(([p, uitleg], i) => {
+    const s = document.createElement('button'); s.dataset.stekel = i + 1; s.textContent = p; s.title = T(uitleg); s.setAttribute('aria-label', T(uitleg));
+    s.style.cssText = 'background:#1f7a78;color:#fff;font-weight:700;line-height:1;width:34px';
+    s.onclick = e => { e.stopPropagation(); kiesSoort(STEKEL_ID + i); }; kl.appendChild(s);
+  });
+  rij.appendChild(b); rij.appendChild(kl); bk.appendChild(rij);
 }
 // (v2.68) Glas: één knop bij de blokjes, met daaronder de drie kleuren (blauw, groen, goud). Die kleur geldt ook voor de Raampartij.
 function bouwGlasRij(bk){
@@ -1632,7 +1664,7 @@ function bouwGlasRij(bk){
   }
   rij.appendChild(b); rij.appendChild(kl); bk.appendChild(rij);
 }
-function kiesSoort(id){ if(isGlasId(id)) glasKeuze = id - 11;   // (v2.68)
+function kiesSoort(id){ if(isStekelId(id)) stekelKeuze = id - 14; if(isGlasId(id)) glasKeuze = id - 11;   // (v2.68)
   if(gereedschap === 'stempel' || isRaamGereedschap()) gereedschap = 'penseel'; soortKeuze = id; plekKeuze = null; objectKeuze = null; markeer(); }
 function kiesPlek(id){ if(gereedschap === 'stempel' || isRaamGereedschap()) gereedschap = 'penseel'; plekKeuze = id; soortKeuze = null; objectKeuze = null; markeer(); }
 document.querySelectorAll('#gereedschap button, #raamgereedschap button').forEach(b => b.onclick = () => kiesGereedschap(b.dataset.g));
@@ -1719,6 +1751,19 @@ const OBJ_MENU = [
     { naam: 'Griekse godin', uitleg: 'Een beeld van een Griekse godin met speer, schild en helm.', opties: [ { soort:'athene', label:'Griekse godin' } ] },
     { naam: 'Kariatide', uitleg: 'Een Griekse zuil in de vorm van een vrouw. Zet er een paar naast elkaar voor een tempel.', opties: [ { soort:'kariatide', label:'kariatide' } ] },
     { naam: 'Griekse vaas', uitleg: 'Een oude Griekse vaas met een krijger en een griffioen.', opties: [ { soort:'vaas', label:'Griekse vaas' } ] },
+    { naam: 'Schilderij landschap', uitleg: 'Een landschap in een gouden lijst.', opties: [ { soort:'schilderij1', label:'Schilderij landschap' } ] },
+    { naam: 'Schilderij dame', uitleg: 'Een deftige dame met een ondeugend lachje.', opties: [ { soort:'schilderij2', label:'Schilderij dame' } ] },
+    { naam: 'Lege lijst', uitleg: 'Hier hing een schilderij. Het is weg!', opties: [ { soort:'legelijst', label:'Lege lijst' } ] },
+    { naam: 'Sfinx', uitleg: 'Een Egyptische sfinx van steen op een sokkel.', opties: [ { soort:'sfinx', label:'Sfinx' } ] },
+    { naam: 'Vitrine met kroon', uitleg: 'Een glazen vitrine met een fonkelende kroon.', opties: [ { soort:'vitrine', label:'Vitrine met kroon' } ] },
+    { naam: 'Gebroken vitrine', uitleg: 'Het glas is kapot en de kroon is weg.', opties: [ { soort:'vitrinestuk', label:'Gebroken vitrine' } ] },
+    { naam: 'Gevallen kroon', uitleg: 'Een beschadigde kroon met losse edelstenen.', opties: [ { soort:'kroonstuk', label:'Gevallen kroon' } ] },
+    { naam: 'Tas met buit', uitleg: 'Een sporttas vol juwelen.', opties: [ { soort:'buit', label:'Tas met buit' } ] },
+    { naam: 'Slapende bewaker', uitleg: 'Hij heeft niets gemerkt.', opties: [ { soort:'bewaker', label:'Slapende bewaker' } ] },
+    { naam: 'Camera', uitleg: 'Hangt aan de muur en kijkt naar rechts.', opties: [ { soort:'camera', label:'Camera' } ] },
+    { naam: 'Afzetlint', uitleg: 'Twee paaltjes met rood-wit lint ertussen.', opties: [ { soort:'afzetlint', label:'Afzetlint' } ] },
+    { naam: 'Ladderwagen', uitleg: 'Een verhuiswagentje met een ladder. Het platform komt 15 blokjes hoog.', opties: [ { soort:'ladderwagen', label:'Ladderwagen' } ] },
+    { naam: 'Scooter', uitleg: 'Een rode scooter met een helm aan het stuur.', opties: [ { soort:'scooter', label:'Scooter' } ] },
     { naam: 'Duiveltje', uitleg: 'Een vrolijk vilten duiveltje met een drietand.', opties: [ { soort:'duiveltje', label:'duiveltje' } ] },
     { naam: 'Schattig beestje', uitleg: 'Een pluizig beestje met grote ogen en een paarse kuif.', opties: [ { soort:'beestje', label:'beestje' } ] },
     { naam: 'Spelcomputer', uitleg: 'Een vilten spelcomputer-bediening met gekleurde knoppen.', opties: [ { soort:'spelcomputer', label:'spelcomputer' } ] },
@@ -1750,7 +1795,7 @@ function labelVanNl(o){   // (v2.21) Nederlandse naam; labelVan() geeft hem in d
                  struik:'Struik', lantaarn:'Lantaarnpaal', bank:'Bankje', vogelverschrikker:'Vogelverschrikker', wegwijzer:'Wegwijzer',
                  brievenbus:'Brievenbus', vogelhuisje:'Vogelhuisje', kruiwagen:'Kruiwagen',
                  ufo:'Neergestorte ufo', struisvogel:'Struisvogel', glijbaan:'Glijbaan', molentje:'Windmolentje', banaan:'Banaan',
-                 f1:'Raceauto', racefiets:'Racefiets', voetbal:'Voetbal', tablet:'Tablet', stoommachine:'Stoommachine', ridder:'Ridder', vlag:'Vlag', koe:'Koe', hart:'Hart', betonmolen:'Betonmolen', bouwvakker:'Bouwvakker', kraan:'Bouwkraan', hangmat:'Hangmat', ruimtemannetje:'Ruimtemannetje', planeetplant:'Planeetplant', raketje:'Raketje', kristal:'Kristallen', zweefmolen:'Zweefmolen', borstbeeld:'Borstbeeld', athene:'Griekse godin', kariatide:'Kariatide', vaas:'Griekse vaas', duiveltje:'Duiveltje', beestje:'Schattig beestje', fossiel:'Dinosaurus', schatkist:'Schatkist', romeinshuis:'Romeins huisje', kroon:'Kroon', kabouterhol:'Kabouterhol', haai:'Haai', tropvis:'Tropische vis', kwal:'Kwal', duiker:'Duiker', dolfijn:'Dolfijn', schildpad:'Schildpad', zeewier:'Zeewier', spelcomputer:'Spelcomputer', computer:'Computer', robot:'Robot', bliksem:'Bliksem', rook:'Rookpluim',
+                 f1:'Raceauto', racefiets:'Racefiets', voetbal:'Voetbal', tablet:'Tablet', stoommachine:'Stoommachine', ridder:'Ridder', vlag:'Vlag', koe:'Koe', hart:'Hart', betonmolen:'Betonmolen', bouwvakker:'Bouwvakker', kraan:'Bouwkraan', hangmat:'Hangmat', ruimtemannetje:'Ruimtemannetje', planeetplant:'Planeetplant', raketje:'Raketje', kristal:'Kristallen', zweefmolen:'Zweefmolen', borstbeeld:'Borstbeeld', athene:'Griekse godin', kariatide:'Kariatide', vaas:'Griekse vaas', schilderij1:'Schilderij landschap', schilderij2:'Schilderij dame', legelijst:'Lege lijst', sfinx:'Sfinx', vitrine:'Vitrine met kroon', vitrinestuk:'Gebroken vitrine', kroonstuk:'Gevallen kroon', buit:'Tas met buit', bewaker:'Slapende bewaker', camera:'Camera', afzetlint:'Afzetlint', scooter:'Scooter', ladderwagen:'Ladderwagen', duiveltje:'Duiveltje', beestje:'Schattig beestje', fossiel:'Dinosaurus', schatkist:'Schatkist', romeinshuis:'Romeins huisje', kroon:'Kroon', kabouterhol:'Kabouterhol', haai:'Haai', tropvis:'Tropische vis', kwal:'Kwal', duiker:'Duiker', dolfijn:'Dolfijn', schildpad:'Schildpad', zeewier:'Zeewier', spelcomputer:'Spelcomputer', computer:'Computer', robot:'Robot', bliksem:'Bliksem', rook:'Rookpluim',
                  boeken:'Stapel boeken', blokken:'Speelgoedblokken', stronk:'Boomstronk', ton:'Regenton', cadeau:'Cadeaupakket', theepot:'Theepot',
                  slee:'Slee', metaalkist:'Metalen kist', zeemanskist:'Zeemanskist' }[o.soort];   // (v2.7)
   if(o.soort === 'boom') return { spar:'Spar', appel:'Appelboom', berk:'Berk', kwal:'Buitenaardse kwallenboom', krul:'Buitenaardse krullenboom' }[o.maat] || naam;
@@ -1768,6 +1813,7 @@ const DECOR_CAT = [
   ['Kermis, speelgoed en sport', ['zweefmolen','glijbaan','molentje','hangmat','banaan','voetbal','racefiets','f1','tablet','hart']],
   ['Figuren en kasteel', ['ridder','vlag','struisvogel','borstbeeld','duiveltje','beestje']],
   ['Griekenland', ['athene','kariatide','vaas']],   // (v2.23)
+  ['Museum en kunstroof', ['schilderij1','schilderij2','legelijst','sfinx','vitrine','vitrinestuk','kroonstuk','buit','bewaker','camera','afzetlint','scooter','ladderwagen']],   // (v3.21) louvre1.png, louvre2.png
   ['Bouwplaats en techniek', ['kraan','betonmolen','bouwvakker','stoommachine','rook']],
   ['Stad: kamers achter de ramen', ['inboedel']],   // (v2.64)
   ['Ruimte', ['ufo','ruimtemannetje','raketje','planeetplant','kristal']],
