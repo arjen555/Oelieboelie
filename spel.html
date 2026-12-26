@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v3.87</title>
+<title>Oelieboelie v3.89</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -305,7 +305,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v3.87 · stekelmuur',
+  versie: 'v3.89 · dubbel zoveel stekels',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -2898,6 +2898,36 @@ function vloerStoptOnderTrap(kol, voetRij, d, trap){
   }
   return false;
 }
+// (v3.88) Arjen: de o's liepen veel te ver de stekelmuur in voordat ze omkeerden. De stekels steken 2 blokjes uit de muur;
+// wie ertegenaan loopt, keert nu om zodra zijn voorkant de punten raakt. Alleen als de muur hem ook echt tegenhoudt: over
+// een laag randje of via een trap loopt hij gewoon door. 'voor' = afstand van zijn midden tot zijn voorkant.
+// Net als bij een boom telt alleen het moment waarop hij de punten raakt (zo blijft niemand trillen tussen twee stekelmuren).
+function raaktStekels(o, stap, voor, isVloer = vast){
+  if(!stekelRijen()) return false;
+  const r = o.richting, tegen = r > 0 ? 2 : 1, ver = voor + STEKEL_UIT;
+  const cx = Math.floor(o.x/BLOK), eind = Math.floor((o.x + stap + r*ver)/BLOK) + r;
+  const extra = o.type === 'birdy' ? 2 : hoofdExtra(o);   // Birdy kan nog bukken
+  let rij = Math.round(o.y/BLOK);
+  for(let c = cx + r; r > 0 ? c <= eind : c >= eind; c += r){
+    let h = 0; while(h <= KIST_STAP && isVloer(c, rij - 1 - h)) h++;
+    const kop = rij - Math.min(h, KIST_STAP) - 6 - extra;
+    let dicht = h > MAX_STAP, stekel = false;
+    // begint hier een trap van Buildy de andere kant op, dan moet hij tot de muur kunnen lopen om die te halen
+    for(let q = rij - 1; q > kop; q--) if(blokOp(c, q) === BAKSTEEN && level.trapKant.get(level.trapVan.get(q*level.breed + c)) !== r) return false;
+    for(let q = rij - 1; q > kop; q--) if(muur(c, q)){ if(q < rij - h) dicht = true; if(stekelOp(c, q) === tegen) stekel = true; }
+    if(dicht){
+      if(!stekel) return false;                                     // iets anders houdt hem tegen: dat regelt het gewone lopen
+      const rand = r > 0 ? c*BLOK : (c + 1)*BLOK, afstand = (rand - o.x)*r;
+      if(!(afstand > ver && afstand - Math.abs(stap) <= ver)) return false;
+      // staat er vlak achter hem ook een muur (een smalle gang), dan loopt hij door tot de muur: anders dribbelt hij op de plaats
+      for(let k = 1; k <= 7; k++) if(muur(cx - r*k, Math.round(o.y/BLOK) - 3)) return false;
+      return true;
+    }
+    rij -= h;
+    if(!h && !isVloer(c, rij)){ if(isVloer(c, rij + 1)) rij++; else if(isVloer(c, rij + 2)) rij += 2; else return false; }
+  }
+  return false;
+}
 function loopStap(o, dt, snelheid){
   // tegen een boom, put of hond: omdraaien. In een cactus: au!
   const voor = o.richting*FIGUUR_HOOGTE*0.22, stap = o.richting*snelheid*dt, zn = zoneOp(o.x + stap + voor, o.y);
@@ -2905,6 +2935,7 @@ function loopStap(o, dt, snelheid){
     if(zn.o.soort === 'cactus'){ o.x += stap; gaatDood(o, 'leeglopen'); } else draaiOm(o);
     return;
   }
+  if(raaktStekels(o, stap, voor*o.richting)){ draaiOm(o); return; }   // (v3.88)
   const cx = Math.floor(o.x/BLOK), voetRij = Math.round(o.y/BLOK);
   const nx = o.x + o.richting*snelheid*dt, ncx = Math.floor(nx/BLOK);
   if(ncx !== cx){
@@ -3834,6 +3865,7 @@ function rockyKijkt(o, dt, snelheid){
   const voetRij = Math.round(o.y/BLOK), bx = Math.floor((o.x + o.richting*(ROCKY_VOOR + snelheid*dt))/BLOK);
   rockyKant = o.richting;
   if(schuinVoor(bx, voetRij, o.richting)) return false;   // (v3.81) Arjen: op schuin glas doet Rocky wat iedereen doet (omdraaien) en houdt hij zijn beurt; (v3.82) ook als hij betoverd is: op zijn hoogte zit daar geen glas
+  if(raaktStekels(o, o.richting*snelheid*dt, ROCKY_VOOR)){ startKrak(o, false); o.au = true; return true; }   // (v3.88) AU! al bij de punten van de stekels
   const wat = rockyKolom(bx, voetRij);
   if(wat === 'stekel'){ startKrak(o, false); o.au = true; return true; }   // (v3.87)
   if(wat === 'steen' || wat === 'schok'){ startKrak(o, wat === 'schok'); return true; }
@@ -4050,6 +4082,7 @@ function startRoby(o){
 function robyVliegStap(o, dt, snelheid){
   const voor = o.richting*FIGUUR_HOOGTE*0.22, stap = o.richting*snelheid*dt, zn = zoneOp(o.x + stap + voor, o.y);
   if(zn && zn.o.soort !== 'cactus' && !zoneOp(o.x + voor, o.y)){ draaiOm(o); return; }   // boom, put, hondje: omdraaien
+  if(raaktStekels(o, stap, voor*o.richting, robyVloer)){ draaiOm(o); return; }   // (v3.88) bij de punten van de stekels
   const cx = Math.floor(o.x/BLOK), voetRij = Math.round(o.y/BLOK);
   if(!robyVloer(cx, voetRij) && !robyVloer(cx, voetRij + 1)){ begin(o, 'zakken'); return; }   // de grond is onder hem weggehaald
   const nx = o.x + stap, ncx = Math.floor(nx/BLOK);

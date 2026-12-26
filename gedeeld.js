@@ -1154,7 +1154,7 @@ function tekenSchuinRaam(c, r, ramen, W, H, BL, staalOp, kl){
 // Richting: 1 = naar rechts (>), 2 = naar links (<), 3 = omhoog (^), 4 = omlaag (v). Eén tekening; de code spiegelt en draait.
 // stekelOp(x, y) = richting of 0. vol(x, y) = zit daar iets vasts (dan geen stekels en geen golvende rand).
 const STEKEL_DX = [0, 1, -1, 0, 0], STEKEL_DY = [0, 0, 0, -1, 1];
-const STEKEL_IN = 20, STEKEL_UIT = 16, STEKEL_BREED = 24;   // spelpixels: deel van de stekeltekening in de muur, erbuiten, en de afstand tussen twee stekels
+const STEKEL_IN = 20, STEKEL_UIT = 16, STEKEL_BREED = 24;   // spelpixels: deel van de stekeltekening in de muur, erbuiten, en de ruimte voor twee stekels ((v3.89) Arjen: dubbel zoveel stekels, 10 blokjes = 6)
 const stekelVul = new Image(), stekelPunt = new Image();
 stekelVul.src = 'plaatjes/stekel_vul.webp'; stekelPunt.src = 'plaatjes/stekel_punt.webp';
 function naStekelPlaatjes(fn){ for(const i of [stekelVul, stekelPunt]) if(!i.complete) i.addEventListener('load', fn); }
@@ -1205,7 +1205,7 @@ function tekenStekels(c, W, H, BL, stekelOp, vol, rijen, vak){
       const NW = stekelPunt.naturalWidth, NH = stekelPunt.naturalHeight/2, kort = d === 3 ? 0.6 : 1;   // omhoog wijzende stekels iets korter: daar lopen ze overheen
       c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
       for(const [u, v, k] of punten){
-        const rij = rijen.get(k), a = rij ? rij[0] : Math.floor(v/3)*3, n = rij ? rij[1] : 3, aantal = Math.max(1, Math.round(n*BL/STEKEL_BREED)), h = n*BL/aantal;
+        const rij = rijen.get(k), a = rij ? rij[0] : Math.floor(v/3)*3, n = rij ? rij[1] : 3, aantal = 2*Math.max(1, Math.round(n*BL/STEKEL_BREED)), h = n*BL/aantal;
         let diep = 1; while(diep < 3 && op(u - diep, v)) diep++;
         const face = (u + 1)*BL, V = v*BL;
         c.save(); c.beginPath(); c.rect(face - diep*BL, V, diep*BL + STEKEL_UIT + 1, BL); c.clip();
