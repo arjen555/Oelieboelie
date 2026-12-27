@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v3.89</title>
+<title>Oelieboelie v3.90</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -305,7 +305,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v3.89 · dubbel zoveel stekels',
+  versie: 'v3.90 · tweede klik op Balloony',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -3627,6 +3627,7 @@ function startBallon(o){
   o.hangt = false; o.vx = 0;
   o.ruimte = ballonRuimte(o) + 1;
   o.y -= 1;   // net los van de grond
+  o.ballonSinds = performance.now(); o.ballonVanaf = o.y;   // (v3.90) zie teVroegeKlik
   deeltjes(o.x, o.y - 40, 18, { vMin:30, vMax:110, leven:0.5, r:1.2, fonkel:0.6, kleur:() => `hsl(${Math.floor(Math.random()*360)},90%,75%)` });
 }
 const ballonMaat = o => o.fase === 'opblazen' ? ballonOpblaas(Math.min(1, (staat.tijd - o.faseStart)/BALLON_OPBLAAS)) : 1;
@@ -3652,8 +3653,20 @@ function ballonStap(o, dt){
     if((k > 0 && bx - HUID_HALF - 10 > level.B) || (k < 0 && bx + HUID_HALF + 10 < 0)){ o.fase = 'weg'; staat.af++; }   // het beeld uit: verloren
   }
 }
+// (v3.90) Arjen: twee keer vrij snel klikken op een o in een smalle schacht (level 14) liet Balloony meteen tegen de wand
+// stilhangen. Kort na het veranderen, en zolang hij nog laag hangt, telt een klik niet als hij daardoor (bijna) meteen
+// tegen een muur komt. Met vrije ruimte naast zich, of later, werkt de klik zoals altijd.
+const BALLON_KLIK_RUST = 1200;       // zo lang na het veranderen (ms, echte tijd)
+const BALLON_KLIK_VRIJ = 4*BLOK;     // zoveel ruimte opzij is dan nodig
+function teVroegeKlik(o){
+  if(performance.now() - (o.ballonSinds || 0) >= BALLON_KLIK_RUST || o.ballonVanaf - o.y >= BALLON_HOOGTE) return false;
+  const k = ballonKant(o);
+  for(let d = 1; d <= BALLON_KLIK_VRIJ; d += BLOK/2) if(ballonRaaktRechts(o.x + d*k, o.y, k)) return true;
+  return false;
+}
 // de speler klikt op de ballon
 function ballonKlik(o){
+  if(o.fase === 'stijgen' && teVroegeKlik(o)) return;   // (v3.90)
   if(o.fase === 'stijgen'){ begin(o,'zweven'); o.hangt = false; (o.komtGeluid || []).forEach(b => zwijg(b)); o.komtGeluid = null; speel('balloonyrichting', { variatie: 0.03 }); return; }   // (v2.23) Arjen: het opstijggeluid breekt af, 'oké' klinkt meteen   // (v1.81) andere kant op
   if(o.fase === 'zweven' && o.kussen){ laatKussenVallen(o); return; }
   if(o.fase === 'zweven') knap(o);
