@@ -1155,9 +1155,15 @@ function tekenSchuinRaam(c, r, ramen, W, H, BL, staalOp, kl){
 // stekelOp(x, y) = richting of 0. vol(x, y) = zit daar iets vasts (dan geen stekels en geen golvende rand).
 const STEKEL_DX = [0, 1, -1, 0, 0], STEKEL_DY = [0, 0, 0, -1, 1];
 const STEKEL_IN = 20, STEKEL_UIT = 16, STEKEL_BREED = 24;   // spelpixels: deel van de stekeltekening in de muur, erbuiten, en de ruimte voor twee stekels ((v3.89) Arjen: dubbel zoveel stekels, 10 blokjes = 6)
+// (spel v3.93, editor v3.25) TECHMUUR (Arjen): dezelfde spelregels, maar met pantserplaten en metalen pinnen (Images\techmuur.png).
+// De stekelmuur is soort 1 t/m 4 (rechts, links, omhoog, omlaag), de techmuur soort 5 t/m 8 in dezelfde volgorde.
+const isTechSoort = s => s > 4, stekelRichting = s => s > 4 ? s - 4 : s;
+const TECH_B = 5, TECH_H = 3, TECH_PIN_IN = 2.1;   // een plaat is 5 blokjes breed en ongeveer 3 hoog (met twee pinnen); de kraag van een pin zit 2,1 spelpixel in de muur
+const techVul = new Image(), techPunt = new Image();
+techVul.src = 'plaatjes/tech_vul.webp'; techPunt.src = 'plaatjes/tech_punt.webp';
 const stekelVul = new Image(), stekelPunt = new Image();
 stekelVul.src = 'plaatjes/stekel_vul.webp'; stekelPunt.src = 'plaatjes/stekel_punt.webp';
-function naStekelPlaatjes(fn){ for(const i of [stekelVul, stekelPunt]) if(!i.complete) i.addEventListener('load', fn); }
+function naStekelPlaatjes(fn){ for(const i of [stekelVul, stekelPunt, techVul, techPunt]) if(!i.complete) i.addEventListener('load', fn); }
 // van gedraaide (u, v) naar gewone blokjes en terug; u loopt met de stekels mee
 const stekelXY = (d, u, v) => d === 1 ? [u, v] : d === 2 ? [-u - 1, v] : d === 3 ? [v, -u - 1] : [v, u];
 const stekelUV = (d, x, y) => d === 1 ? [x, y] : d === 2 ? [-x - 1, y] : d === 3 ? [-y - 1, x] : [y, x];
@@ -1166,28 +1172,39 @@ const STEKEL_DRAAI = [null, [1, 0, 0, 1], [-1, 0, 0, 1], [0, -1, 1, 0], [0, 1, 1
 function maakStekelRijen(W, H, stekelOp, vol){
   const rijen = new Map();
   for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
-    const d = stekelOp(x, y); if(!d || rijen.has(x + ',' + y)) continue;
-    const [u, v] = stekelUV(d, x, y), voor = w => { const [a, b] = stekelXY(d, u, w), [p, q] = stekelXY(d, u + 1, w); return stekelOp(a, b) === d && !vol(p, q); };
+    const s = stekelOp(x, y), d = stekelRichting(s); if(!s || rijen.has(x + ',' + y)) continue;
+    const [u, v] = stekelUV(d, x, y), voor = w => { const [a, b] = stekelXY(d, u, w), [p, q] = stekelXY(d, u + 1, w); return stekelOp(a, b) === s && !vol(p, q); };
     if(!voor(v)) continue;
     let a = v, b = v; while(voor(a - 1)) a--; while(voor(b + 1)) b++;
     for(let w = a; w <= b; w++){ const [p, q] = stekelXY(d, u, w); rijen.set(p + ',' + q, [a, b - a + 1]); }
+  }
+  // (v3.93) techmuur: waar de platen liggen. Per blokje: de voorkant (u), de bovenste rij en de hoogte van de muur daar.
+  // Eén keer bepaald, zodat de platen niet verspringen als er later een gat in de muur komt.
+  rijen.platen = new Map();
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const s = stekelOp(x, y); if(!isTechSoort(s)) continue;
+    const d = stekelRichting(s), op = (u, v) => stekelOp(...stekelXY(d, u, v)) === s, [u, v] = stekelUV(d, x, y);
+    let f = u, a = v, b = v; while(op(f + 1, v)) f++;
+    while(op(f, a - 1)) a--; while(op(f, b + 1)) b++;
+    rijen.platen.set(x + ',' + y, [f, a, b - a + 1]);
   }
   return rijen;
 }
 function tekenStekels(c, W, H, BL, stekelOp, vol, rijen, vak){
   const x0 = vak ? Math.max(0, vak.k0) : 0, x1 = vak ? Math.min(W - 1, vak.k1) : W - 1, y0 = vak ? Math.max(0, vak.r0) : 0, y1 = vak ? Math.min(H - 1, vak.r1) : H - 1;
-  const per = [null, [], [], [], []]; let iets = false;
+  const per = [null, [], [], [], [], [], [], [], []]; let iets = false;
   for(let y = y0; y <= y1; y++) for(let x = x0; x <= x1; x++){ const d = stekelOp(x, y); if(d){ per[d].push([x, y]); iets = true; } }
   if(!iets) return;
-  const golf = t => 0.9 + 0.9*Math.sin(t*Math.PI/12) ;                 // de gladde kant golft zacht
-  for(let d = 1; d <= 4; d++){
-    if(!per[d].length) continue;
-    const op = (u, v) => { const [x, y] = stekelXY(d, u, v); return stekelOp(x, y) === d; }, dicht = (u, v) => { const [x, y] = stekelXY(d, u, v); return vol(x, y); };
+  for(let s = 1; s <= 8; s++){
+    if(!per[s].length) continue;
+    const d = stekelRichting(s), tech = isTechSoort(s);
+    const golf = tech ? () => 0.6 : t => 0.9 + 0.9*Math.sin(t*Math.PI/12);   // de gladde kant golft zacht; bij de techmuur is hij recht
+    const op = (u, v) => { const [x, y] = stekelXY(d, u, v); return stekelOp(x, y) === s; }, dicht = (u, v) => { const [x, y] = stekelXY(d, u, v); return vol(x, y); };
     c.save(); c.transform(...STEKEL_DRAAI[d], 0, 0);
     const vorm = new Path2D(), rand = new Path2D(), punten = [];
-    for(const [x, y] of per[d]){
+    for(const [x, y] of per[s]){
       const [u, v] = stekelUV(d, x, y), U = u*BL, V = v*BL;
-      if(!dicht(u + 1, v)){ punten.push([u, v, x + ',' + y]); if(op(u - 1, v)) continue; }   // voorkant: alleen de stekeltekening (bij 1 blokje dik ook een vulling)
+      if(!dicht(u + 1, v)){ punten.push([u, v, x + ',' + y]); if(!tech && op(u - 1, v)) continue; }   // voorkant: alleen de stekeltekening (bij 1 blokje dik ook een vulling)
       const li = !dicht(u - 1, v), bo = !dicht(u, v - 1), on = !dicht(u, v + 1), p = [];
       const b0 = bo ? golf(U)*0.7 : 0, b1 = bo ? golf(U + BL)*0.7 : 0, o0 = on ? golf(U + 7)*0.7 : 0, o1 = on ? golf(U + BL + 7)*0.7 : 0;
       p.push([U + (li ? golf(V) : 0), V + b0], [U + BL, V + b1], [U + BL, V + BL - o1], [U + (li ? golf(V + BL) : 0), V + BL - o0]);
@@ -1197,12 +1214,15 @@ function tekenStekels(c, W, H, BL, stekelOp, vol, rijen, vak){
       if(bo){ rand.moveTo(...p[0]); rand.lineTo(...p[1]); }
       if(on){ rand.moveTo(...p[2]); rand.lineTo(...p[3]); }
     }
-    if(stekelVul.complete && stekelVul.naturalWidth){ const pt = c.createPattern(stekelVul, 'repeat'); pt.setTransform(new DOMMatrix().scale(64/stekelVul.naturalWidth)); c.fillStyle = pt; }
+    if(tech) c.fillStyle = '#33475d';
+    else if(stekelVul.complete && stekelVul.naturalWidth){ const pt = c.createPattern(stekelVul, 'repeat'); pt.setTransform(new DOMMatrix().scale(64/stekelVul.naturalWidth)); c.fillStyle = pt; }
     else c.fillStyle = '#1f7a78';
     c.fill(vorm);
-    c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(6,40,46,.7)'; c.lineWidth = 1.4; c.stroke(rand);
-    if(stekelPunt.complete && stekelPunt.naturalWidth){
-      const NW = stekelPunt.naturalWidth, NH = stekelPunt.naturalHeight/2, kort = d === 3 ? 0.6 : 1;   // omhoog wijzende stekels iets korter: daar lopen ze overheen
+    if(tech) tekenTechPlaten(c, per[s], d, BL, rijen);
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = tech ? 'rgba(12,20,32,.85)' : 'rgba(6,40,46,.7)'; c.lineWidth = 1.4; c.stroke(rand);
+    const punt = tech ? techPunt : stekelPunt, IN = tech ? TECH_PIN_IN : STEKEL_IN;
+    if(punt.complete && punt.naturalWidth){
+      const NW = punt.naturalWidth, NH = tech ? punt.naturalHeight : punt.naturalHeight/2, kort = d === 3 ? 0.6 : 1;   // omhoog wijzende stekels iets korter: daar lopen ze overheen
       c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
       for(const [u, v, k] of punten){
         const rij = rijen.get(k), a = rij ? rij[0] : Math.floor(v/3)*3, n = rij ? rij[1] : 3, aantal = 2*Math.max(1, Math.round(n*BL/STEKEL_BREED)), h = n*BL/aantal;
@@ -1210,10 +1230,22 @@ function tekenStekels(c, W, H, BL, stekelOp, vol, rijen, vak){
         const face = (u + 1)*BL, V = v*BL;
         c.save(); c.beginPath(); c.rect(face - diep*BL, V, diep*BL + STEKEL_UIT + 1, BL); c.clip();
         for(let i = Math.floor((v - a)*BL/h); i <= Math.floor(((v - a + 1)*BL - 0.01)/h) && i < aantal; i++)
-          c.drawImage(stekelPunt, 0, ((i % 2) + 2) % 2*NH, NW, NH, face - STEKEL_IN*kort, a*BL + i*h, (STEKEL_IN + STEKEL_UIT)*kort, h);
+          c.drawImage(punt, 0, tech ? 0 : ((i % 2) + 2) % 2*NH, NW, NH, face - IN*kort, a*BL + i*h, (IN + STEKEL_UIT)*kort, h);
         c.restore();
       }
     }
+    c.restore();
+  }
+}
+// (v3.93) de pantserplaten van de techmuur: vanaf de pinnen naar achteren, een heel aantal over de hoogte van de muur
+function tekenTechPlaten(c, vakjes, d, BL, rijen){
+  if(!techVul.complete || !techVul.naturalWidth) return;
+  const B = TECH_B*BL; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  for(const [x, y] of vakjes){
+    const [u, v] = stekelUV(d, x, y), [f, a, n] = (rijen.platen && rijen.platen.get(x + ',' + y)) || [u, Math.floor(v/TECH_H)*TECH_H, TECH_H];
+    const h = n*BL/Math.max(1, Math.round(n/TECH_H)), X = (f + 1)*BL - (Math.floor((f - u)/TECH_B) + 1)*B;
+    c.save(); c.beginPath(); c.rect(u*BL, v*BL, BL, BL); c.clip();
+    for(let i = Math.floor((v - a)*BL/h + 0.001); a*BL + i*h < (v + 1)*BL - 0.01; i++) c.drawImage(techVul, X, a*BL + i*h, B, h);
     c.restore();
   }
 }

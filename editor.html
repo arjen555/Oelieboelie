@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v3.24</title>
+<title>Oelieboelie Editor v3.29</title>
 <style>
   @font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(plaatjes/atkinson-400.woff2) format('woff2');}@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(plaatjes/atkinson-700.woff2) format('woff2');}   /* (lettertype-ombouw) leesletter voor slechtziende spelers, gratis (SIL Open Font License, zie licenties/) */
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
@@ -131,6 +131,7 @@
   body.hc button.aan,body.hc .rij button.aan,body.hc .keuze.aan,body.hc #objKnop.aan,body.hc .objoptie.aan,body.hc button.hoofd{background:#ffd400;color:#000;border-color:#ffd400}
   body.hc .keuze{border:2px solid transparent} body.hc .keuze.aan, body.hc .keuze.aan *{color:#000} body.hc .keuze.aan kbd{border-color:#000;background:#ffd400}
   body.hc .veld{font-weight:600}
+  body.hc .kantSoort.gekozen .pijl.huidig{border-color:#ffd400;box-shadow:0 0 0 2px #ffd400} body.hc .kantSoort .kantNaam{border:0;background:none}
   body.hc .veld input,body.hc .veld select{background:#000;color:#fff;border:2px solid #fff;font-weight:600}
   body.hc kbd{background:#000;color:#fff;border-color:#fff}
   body.hc .uitleg,body.hc aside h2,body.hc #strook h2,body.hc #objPaneel h3,body.hc .objrij .naam small{color:#fff}
@@ -181,6 +182,18 @@
   /* (v2.68) Glas: één regel bij de blokjes; met de muis erop (of een tik) klappen de drie kleuren uit */
   .glasKleuren{display:none;gap:5px;padding:2px 9px 6px 41px}
   .glasRij:hover .glasKleuren, .glasRij.open .glasKleuren, .glasRij.gekozen .glasKleuren{display:flex}
+  /* (v3.26) Eén richting: twee soorten muur, met de vier richtingen ernaast op dezelfde regel (zo verspringt er niets onder de muis) */
+  .kantSoorten{display:none;padding:2px 6px 6px 26px}
+  .glasRij:hover .kantSoorten, .glasRij:focus-within .kantSoorten, .glasRij.open .kantSoorten, .glasRij.gekozen .kantSoorten{display:block}
+  .kantSoorten .keuze, #strook .kantSoorten .keuze, #blokkeuzes .kantSoorten .keuze{padding:3px 7px;gap:7px;font-size:13px;min-height:28px}   /* (v3.27) Zacht: grond, snoep, planeet */
+  .kantSoorten .keuze .staal{width:16px;height:16px}
+  .kantSoort{display:flex;align-items:center;gap:3px;border-radius:7px;padding:2px 3px}
+  .kantSoort:hover, .kantSoort.gekozen{background:rgba(127,178,255,.12)}
+  .kantSoort .kantNaam{flex:1;display:flex;align-items:center;gap:6px;min-width:0;min-height:28px;padding:0 2px;background:none;border:0;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+  .kantSoort .kantNaam i{flex:none;width:16px;height:16px;border-radius:4px}
+  .kantSoort .pijl{visibility:hidden;flex:none;width:25px;height:28px;padding:0;border-radius:5px;border:2px solid rgba(255,255,255,.18);color:#fff;font-weight:700;line-height:1}
+  .kantSoort:hover .pijl, .kantSoort:focus-within .pijl, .kantSoort.gekozen .pijl{visibility:visible}
+  .kantSoort.gekozen .pijl.huidig{border-color:var(--accent);box-shadow:0 0 0 2px rgba(127,178,255,.45)}
   .glasKleuren button{width:44px;height:22px;padding:0;border-radius:5px;border:2px solid rgba(255,255,255,.18)}
   .glasKleuren button.aan, .glasKleuren button.huidig{border-color:var(--accent);box-shadow:0 0 0 2px rgba(127,178,255,.45)}
   .objoptie canvas{width:64px;height:40px;display:block}
@@ -206,6 +219,34 @@
   #opgeslagen .uitleg{font-size:15px;margin-top:6px;opacity:.85;max-width:380px}
   /* (v3.7) VRAAGVENSTER in de stijl van Oelieboelie, in plaats van de grijze meldingen van de browser ("localhost meldt het volgende") */
   @font-face{font-family:'Sniglet';font-weight:800;src:url(plaatjes/sniglet.woff2) format('woff2');}
+  /* (v3.29) het schema 'Wat doet wat?' (knop onder de Gum) */
+  #schemaKnop{margin-top:6px;border-top:1px solid var(--rand);border-radius:0 0 8px 8px;padding-top:9px}
+  #schemaKnop .staal{display:grid;place-items:center;background:#24364a;font-size:14px;line-height:1}
+  #schemaVenster{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(6,10,16,.7);padding:12px}
+  #schemaVenster.open{display:flex}
+  #schemaVenster .sv-paneel{display:flex;flex-direction:column;max-width:min(calc(1180px*var(--ez,1)),98vw);max-height:96vh;background:#1b2836;border:2px solid var(--accent);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.6);overflow:hidden}
+  #schemaVenster .sv-kop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px}
+  #schemaVenster h2{margin:0;font:800 calc(22px*var(--ez,1))/1.2 'Sniglet',"Atkinson Hyperlegible",sans-serif;color:#fff;text-transform:none;letter-spacing:.3px}
+  #schemaVenster .sv-stand{display:flex;margin-left:auto}
+  #schemaVenster .sv-stand button{padding:8px 14px;border-radius:0;min-height:36px} #schemaVenster .sv-stand button:first-child{border-radius:8px 0 0 8px} #schemaVenster .sv-stand button:last-child{border-radius:0 8px 8px 0}
+  #schemaVenster .sv-stand button[aria-pressed=true]{background:var(--accent);color:#0f1822;border-color:var(--accent);font-weight:700}
+  #schemaVenster .sv-dicht{min-width:40px;min-height:40px;font-size:18px;line-height:1}
+  #schemaVenster .sv-rol{overflow:auto;padding:0 16px}
+  #schemaVenster table{border-collapse:separate;border-spacing:3px;font-size:calc(14px*var(--ez,1));line-height:1.25}
+  #schemaVenster thead th{position:sticky;top:0;z-index:2;background:#1b2836;padding:4px 6px;vertical-align:bottom;text-align:center;color:#fff;font-weight:700}
+  #schemaVenster thead th:first-child,#schemaVenster thead th:last-child{text-align:left}
+  #schemaVenster .sv-fig{display:block;width:44px;height:46px;margin:0 auto 2px;background:center/contain no-repeat}
+  #schemaVenster tbody th{text-align:left;font-weight:700;color:#fff;padding:4px 10px 4px 4px;min-width:calc(140px*var(--ez,1))}
+  #schemaVenster tbody th i{display:inline-block;width:14px;height:20px;vertical-align:middle;border-radius:3px;margin-right:2px} #schemaVenster tbody th span{margin-left:6px}
+  #schemaVenster td{padding:5px 8px;border-radius:6px;background:#243243;min-width:calc(98px*var(--ez,1));height:calc(38px*var(--ez,1));color:#fff}
+  #schemaVenster td b{display:inline-block;width:1.3em;text-align:center;font-size:1.1em}
+  #schemaVenster td.j{background:#1d5a3c} #schemaVenster td.d{background:#6d5312} #schemaVenster td.n{background:#333d49;color:#c9d2dc} #schemaVenster td.x{background:#6e2a2a} #schemaVenster td.v{background:#24507a}
+  #schemaVenster td.anders{box-shadow:inset 0 0 0 2px #ff9be8} #schemaVenster td.extra{background:none;color:var(--text);min-width:calc(190px*var(--ez,1))}
+  #schemaVenster .sv-voet{padding:8px 18px 14px;font-size:calc(13px*var(--ez,1));line-height:1.5;color:var(--text)} #schemaVenster .sv-voet p{margin:4px 0 0}
+  #schemaVenster .sv-uitleg span{white-space:nowrap;margin-right:16px}
+  body.hc #schemaVenster .sv-paneel,body.hc #schemaVenster thead th{background:#000} body.hc #schemaVenster .sv-paneel{border:3px solid #fff}
+  body.hc #schemaVenster td{border:2px solid #fff;font-weight:600} body.hc #schemaVenster td.n{background:#000;color:#fff} body.hc #schemaVenster td.extra{border:0;color:#fff} body.hc #schemaVenster .sv-voet{color:#fff}
+  body.hc #schemaVenster .sv-stand button[aria-pressed=true]{background:#ffd400;color:#000;border-color:#ffd400}
   #vraagVenster{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(6,10,16,.62);
     backdrop-filter:blur(2px);padding:16px}
   #vraagVenster.open{display:flex}
@@ -242,7 +283,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v3.24</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v3.29</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -284,6 +325,14 @@
 </header>
 
 <div id="knopUitleg"></div><div id="uitlegBallon" role="tooltip"></div>
+<div id="schemaVenster" role="dialog" aria-modal="true" aria-labelledby="schemaTitel"><div class="sv-paneel">
+ <div class="sv-kop"><h2 id="schemaTitel"><span data-t>Wat doet wat?</span></h2>
+  <div class="sv-stand"><button id="schemaGewoon"><span data-t>Gewoon</span></button><button id="schemaBetoverd">✦ <span data-t>Betoverd door Fairy</span></button></div>
+  <button id="schemaDicht" class="sv-dicht" aria-label="Sluiten" data-t-aria>✕</button></div>
+ <div class="sv-rol"><table id="schemaTabel"></table></div>
+ <div class="sv-voet"><div class="sv-uitleg"><span>✓ <span data-t>lukt</span></span><span>½ <span data-t>een beetje, of van één kant</span></span><span>✕ <span data-t>lukt niet</span></span><span>☠ <span data-t>gaat dood</span></span><span>↷ <span data-t>vliegt erover</span></span></div>
+  <p><span data-t>Buildy, Balloony, Birdy en Fairy maken niets kapot: voor hen is alles wat vast is een muur of een vloer. Een val van meer dan 18 blokjes is dodelijk, behalve op de planeet.</span></p></div>
+</div></div>
 <div id="vraagVenster" role="alertdialog" aria-modal="true" aria-labelledby="vvKop" aria-describedby="vvTekst"><div class="vv-paneel"><img class="vv-poppetje" src="plaatjes/poppetjeimg.webp" alt=""><h2 id="vvKop"></h2><p class="vv-tekst" id="vvTekst"></p><div class="vv-knoppen"><button type="button" class="vv-nee"></button><button type="button" class="vv-ja"></button></div></div></div>
 <div id="postvak"><div class="pv-paneel">
   <div class="pv-kop"><h2><span data-t>📬 Postvak</span></h2><span id="pvAccount"></span><button id="pvVernieuw" title="Opnieuw kijken of er iets nieuws is" data-t-title><span data-t>↻ Vernieuwen</span></button><button id="pvDicht"><span data-t>✕ Sluiten</span></button></div>
@@ -415,7 +464,7 @@ const SOORTEN = [
   { id:9, teken:'C', naam:'Printplaat',   uitleg:'Bomby wel, Rocky: schok', kleur:'#2f9a3f', toets:'9' },
   { id:10, teken:'I', naam:'IJs',         uitleg:'als steen, maar glad', kleur:'#e6eeee', toets:'0' },
   // (v2.63) glas en staal (Manhattan); meestal maak je ze met de Raampartij, zie gedeeld.js
-  { id:11, teken:'T', naam:'Staal',       uitleg:'gaat nooit kapot, door niets', kleur:'#4a525e', toets:'k' },   // (v2.71) sneltoets K
+  { id:11, teken:'T', naam:'Staal',       uitleg:'gaat nooit kapot', kleur:'#4a525e', toets:'k' },   // (v2.71) sneltoets K
   { id:12, teken:'L', naam:'Blauw glas',  uitleg:'breekt per raam',     kleur:'#5b9fd6' },
   { id:13, teken:'N', naam:'Groen glas',  uitleg:'breekt per raam',     kleur:'#5fb39c' },
   { id:14, teken:'U', naam:'Goud glas',   uitleg:'breekt per raam',     kleur:'#d9ad5c' },
@@ -423,12 +472,27 @@ const SOORTEN = [
   { id:15, teken:'>', naam:'Stekelmuur naar rechts', uitleg:'open vanaf links',  kleur:'#1f7a78' },
   { id:16, teken:'<', naam:'Stekelmuur naar links',  uitleg:'open vanaf rechts', kleur:'#1f7a78' },
   { id:17, teken:'^', naam:'Stekelmuur omhoog',      uitleg:'open vanaf onder',  kleur:'#1f7a78' },
-  { id:18, teken:'v', naam:'Stekelmuur omlaag',      uitleg:'open vanaf boven',  kleur:'#1f7a78' }
+  { id:18, teken:'v', naam:'Stekelmuur omlaag',      uitleg:'open vanaf boven',  kleur:'#1f7a78' },
+  // (v3.25) techmuur (Arjen): dezelfde spelregels als de stekelmuur, met pantserplaten en metalen pinnen
+  { id:19, teken:']', naam:'Techmuur naar rechts',   uitleg:'open vanaf links',  kleur:'#3d556f' },
+  { id:20, teken:'[', naam:'Techmuur naar links',    uitleg:'open vanaf rechts', kleur:'#3d556f' },
+  { id:21, teken:'A', naam:'Techmuur omhoog',        uitleg:'open vanaf onder',  kleur:'#3d556f' },
+  { id:22, teken:'Y', naam:'Techmuur omlaag',        uitleg:'open vanaf boven',  kleur:'#3d556f' }
 ];
 const STAAL_ID = 11, GLAS_ID = 12;   // glas: 12 blauw, 13 groen, 14 goud (kleur 1-3 in gedeeld.js)
 const isGlasId = s => s >= 12 && s <= 14;
-const STEKEL_ID = 15, isStekelId = s => s >= 15 && s <= 18;   // (v3.23) richting = id - 14 (rechts, links, omhoog, omlaag)
-let stekelKeuze = 1;
+const STEKEL_ID = 15, TECH_ID = 19, isStekelId = s => s >= 15 && s <= 22, isTechId = s => s >= 19 && s <= 22;   // (v3.23) richting = id - 14 (rechts, links, omhoog, omlaag); (v3.25) techmuur: id - 18
+// (v3.27) Arjen: grond, snoep en planeet samen onder 'Zacht'. Alles hieronder kun je weggraven, Fungy kan erin en Hooky's haak pakt er niet op.
+// De zwakke muur hoort er niet bij: daar kan Fungy niet in en pakt de haak wel.
+// (v3.28) Arjen: ook steen en rots samen ('Hard': in de spelregels precies gelijk) en water en vuur samen ('Gevaar').
+// keuzes: [blokje, naam, uitleg erachter]; keuze = wat het laatst gekozen is
+const BLOK_GROEPEN = [
+  { sleutel: 'hard',   naam: 'Hard',   uitleg: 'Rocky niet, Roby wel', keuzes: [[1, 'Steen'], [6, 'Rots']], keuze: 1 },
+  { sleutel: 'zacht',  naam: 'Zacht',  uitleg: 'kan weggegraven', keuzes: [[2, 'Grond'], [8, 'Snoep'], [7, 'Planeet', 'veert']], keuze: 2 },
+  { sleutel: 'gevaar', naam: 'Gevaar', uitleg: 'water of vuur', keuzes: [[4, 'Water'], [5, 'Vuur']], keuze: 4 }
+];
+const groepVan = id => id === null ? undefined : BLOK_GROEPEN.find(g => g.keuzes.some(k => k[0] === id));
+let stekelKeuze = 1, kantTech = false;   // (v3.26) de laatst gekozen richting en soort (stekel of tech)
 const GUM = 0;
 // Kleurvlakken (v0.88): een eigen laagje tussen de achtergrond en het terrein. Alleen voor het uiterlijk.
 // In de keuze tellen ze vanaf KLEUR_BASIS: 101 = de eerste kleur, ... ; KLEURGUM (100) haalt kleur weg.
@@ -1588,8 +1652,9 @@ let stempel = null, meetAan = false, meting = null;   // binnen zoveel milliseco
 function bouwKeuzes(){
   const bk = $('blokkeuzes');
   for(const s of SOORTEN.slice(1)){
+    { const g = groepVan(s.id); if(g){ if(s.id === g.keuzes[0][0]) bouwGroepRij(bk, g); continue; } }   // (v3.27) (v3.28)
     if(isGlasId(s.id)){ if(s.id === GLAS_ID) bouwGlasRij(bk); continue; }
-    if(isStekelId(s.id)){ if(s.id === STEKEL_ID) bouwStekelRij(bk); continue; }   // (v3.23) vier richtingen: één regel   // (v2.68) de drie glaskleuren: één regel 'Glas'
+    if(isStekelId(s.id)){ if(s.id === STEKEL_ID) bouwKantRij(bk); continue; }   // (v3.23) vier richtingen: één regel   // (v2.68) de drie glaskleuren: één regel 'Glas'
     const b = document.createElement('button'); b.className = 'keuze'; b.dataset.soort = s.id;
     b.innerHTML = `<span class="staal" style="background:${s.kleur}"></span><span>${T(s.naam)}<br><small style="color:var(--muted)">${T(s.uitleg)}</small></span>${s.toets ? `<kbd>${s.toets.toUpperCase()}</kbd>` : ''}`;
     b.onclick = () => kiesSoort(s.id); bk.appendChild(b);
@@ -1597,6 +1662,9 @@ function bouwKeuzes(){
   const gum = document.createElement('button'); gum.className = 'keuze'; gum.dataset.soort = GUM;
   gum.innerHTML = `<span class="staal" style="background:repeating-linear-gradient(45deg,#2b3b4d 0 4px,#1f2b38 4px 8px)"></span><span>${T('Gum')}<br><small style="color:var(--muted)">${T('maakt leeg')}</small></span><kbd>E</kbd>`;
   gum.onclick = () => kiesSoort(GUM); bk.appendChild(gum);
+  const sk = document.createElement('button'); sk.className = 'keuze'; sk.id = 'schemaKnop';   // (v3.29)
+  sk.innerHTML = `<span class="staal">?</span><span>${T('Wat doet wat?')}<br><small style="color:var(--muted)">${T('alle eigenschappen op een rij')}</small></span>`;
+  sk.onclick = openSchema; bk.appendChild(sk);
   const kk = $('kleurkeuzes');
   KLEUREN.forEach((k, i) => {
     const b = document.createElement('button'); b.className = 'kleurstaal'; b.dataset.soort = KLEUR_BASIS + i + 1;
@@ -1615,6 +1683,8 @@ function bouwKeuzes(){
   markeer();
 }
 function markeer(){
+  { const f = document.activeElement, r = f && f.closest && f.closest('[data-groep], #kantRij');   // (v3.27) iets anders gekozen (bijv. met een sneltoets): het vorige rijtje klapt dicht
+    if(r && !(soortKeuze !== null && (r.dataset.groep ? (groepVan(soortKeuze) || {}).sleutel === r.dataset.groep : isStekelId(soortKeuze)))) f.blur(); }
   document.querySelectorAll('[data-soort]').forEach(b => b.classList.toggle('aan', soortKeuze !== null && +b.dataset.soort === soortKeuze));
   document.querySelectorAll('[data-plek]').forEach(b => b.classList.toggle('aan', b.dataset.plek === plekKeuze));
   $('schuinInst').style.display = gereedschap === 'schuinglas' ? '' : 'none';   // (v3.20)
@@ -1625,28 +1695,58 @@ function markeer(){
     if(!glas) $('glasRij').classList.remove('open');
     $('glasStaal').style.background = `linear-gradient(160deg, rgb(${k.boven}) 0%, rgb(${k.onder}) 100%)`;
     document.querySelectorAll('.glasKleuren button[data-glas]').forEach(b => b.classList.toggle('huidig', +b.dataset.glas === glasKeuze)); }
-  { const st = soortKeuze !== null && isStekelId(soortKeuze);   // (v3.23)
-    $('stekelKnop').classList.toggle('aan', st); $('stekelRij').classList.toggle('gekozen', st); if(!st) $('stekelRij').classList.remove('open');
-    document.querySelectorAll('[data-stekel]').forEach(b => b.classList.toggle('huidig', +b.dataset.stekel === stekelKeuze)); }
+  for(const g of BLOK_GROEPEN){   // (v3.27) Zacht; (v3.28) ook Hard en Gevaar
+    const aan = groepVan(soortKeuze) === g, rij = $(g.sleutel + 'Rij');
+    $(g.sleutel + 'Knop').classList.toggle('aan', aan); rij.classList.toggle('gekozen', aan); if(!aan) rij.classList.remove('open');
+    $(g.sleutel + 'Staal').style.background = SOORTEN[g.keuze].kleur; }
+  { const st = soortKeuze !== null && isStekelId(soortKeuze);   // (v3.23) (v3.26) Eén richting: stekel of tech
+    $('kantKnop').classList.toggle('aan', st); $('kantRij').classList.toggle('gekozen', st); if(!st) $('kantRij').classList.remove('open');
+    $('kantStaal').style.background = KANT_STAAL[+kantTech];
+    document.querySelectorAll('.kantSoort').forEach(r => r.classList.toggle('gekozen', st && +r.dataset.tech === +kantTech));
+    document.querySelectorAll('.kantSoort .pijl').forEach(b => b.classList.toggle('huidig', +b.dataset.stekel === stekelKeuze)); }
   document.querySelectorAll('#groottes button').forEach(b => b.classList.toggle('aan', +b.dataset.s === penseel));
   $('rasterKnop').classList.toggle('aan', rasterAan);
   document.querySelectorAll('.objoptie').forEach(b => b.classList.toggle('aan', !!objectKeuze && b.dataset.sleutel === objSleutel(objectKeuze)));
   $('objKnop').classList.toggle('aan', !!objectKeuze);
   $('objKnop').textContent = objectKeuze ? T('Objecten: {label} ▾', { label: objectKeuze.label }) : T('Objecten ▾');
 }
-// (v3.23) Stekelmuur: één regel met daaronder vier richtingen
-function bouwStekelRij(bk){
-  const rij = document.createElement('div'); rij.className = 'glasRij'; rij.id = 'stekelRij';
-  const b = document.createElement('button'); b.className = 'keuze'; b.id = 'stekelKnop';
-  b.innerHTML = `<span class="staal" style="background:linear-gradient(90deg,#1f7a78 0 65%,#f0e0b8)"></span><span>${T('Stekelmuur')}<br><small style="color:var(--muted)">${T('van één kant open')}</small></span>`;
-  b.onclick = () => { rij.classList.toggle('open'); kiesSoort(STEKEL_ID + stekelKeuze - 1); };
-  const kl = document.createElement('div'); kl.className = 'glasKleuren stekelKant';
-  [['→','Open vanaf links: stekels rechts'],['←','Open vanaf rechts: stekels links'],['↑','Open vanaf onder: stekels boven'],['↓','Open vanaf boven: stekels onder']].forEach(([p, uitleg], i) => {
-    const s = document.createElement('button'); s.dataset.stekel = i + 1; s.textContent = p; s.title = T(uitleg); s.setAttribute('aria-label', T(uitleg));
-    s.style.cssText = 'background:#1f7a78;color:#fff;font-weight:700;line-height:1;width:34px';
-    s.onclick = e => { e.stopPropagation(); kiesSoort(STEKEL_ID + i); }; kl.appendChild(s);
+// (v3.27) (v3.28) Hard, Zacht en Gevaar: één regel met de soorten eronder (muis erop, of tikken). Klik op het kopje zelf = de laatste keuze.
+function bouwGroepRij(bk, g){
+  const rij = document.createElement('div'); rij.className = 'glasRij'; rij.id = g.sleutel + 'Rij'; rij.dataset.groep = g.sleutel;
+  const b = document.createElement('button'); b.className = 'keuze'; b.id = g.sleutel + 'Knop';
+  b.innerHTML = `<span class="staal" id="${g.sleutel}Staal"></span><span>${T(g.naam)}<br><small style="color:var(--muted)">${T(g.uitleg)}</small></span>`;
+  b.onclick = () => { rij.classList.toggle('open'); kiesSoort(g.keuze); };
+  const vak = document.createElement('div'); vak.className = 'kantSoorten';
+  for(const [id, naam, extra] of g.keuzes){
+    const s = SOORTEN[id], k = document.createElement('button'); k.className = 'keuze'; k.dataset.soort = id;
+    k.innerHTML = `<span class="staal" style="background:${s.kleur}"></span><span>${T(naam)}${extra ? ` <small style="color:var(--muted)">${T(extra)}</small>` : ''}</span><kbd>${s.toets}</kbd>`;
+    k.onclick = () => kiesSoort(id); vak.appendChild(k);
+  }
+  rij.appendChild(b); rij.appendChild(vak); bk.appendChild(rij);
+}
+// (v3.26) Arjen: één regel 'Eén richting'. Ga je erop staan, dan verschijnen Stekel en Tech; ga je daarop staan, dan de vier
+// richtingen. Klikken of tikken werkt ook: op de regel (laatste keuze), op Stekel of Tech (zelfde richting) of op een pijl.
+const KANT_STAAL = ['linear-gradient(90deg,#1f7a78 0 65%,#f0e0b8)', 'linear-gradient(90deg,#3d556f 0 40%,#35e0d0 40% 48%,#3d556f 48% 68%,#d5dce3)'];
+function bouwKantRij(bk){
+  const rij = document.createElement('div'); rij.className = 'glasRij'; rij.id = 'kantRij';
+  const b = document.createElement('button'); b.className = 'keuze'; b.id = 'kantKnop';
+  b.innerHTML = `<span class="staal" id="kantStaal"></span><span>${T('Eén richting')}<br><small style="color:var(--muted)">${T('van één kant open')}</small></span>`;
+  b.onclick = () => { rij.classList.toggle('open'); kiesSoort((kantTech ? TECH_ID : STEKEL_ID) + stekelKeuze - 1); };
+  const vak = document.createElement('div'); vak.className = 'kantSoorten';
+  const PIJLEN = [['→','Open vanaf links: stekels rechts','Open vanaf links: pinnen rechts'],['←','Open vanaf rechts: stekels links','Open vanaf rechts: pinnen links'],
+    ['↑','Open vanaf onder: stekels boven','Open vanaf onder: pinnen boven'],['↓','Open vanaf boven: stekels onder','Open vanaf boven: pinnen onder']];
+  [['Stekel', STEKEL_ID, '#1f7a78'], ['Tech', TECH_ID, '#3d556f']].forEach(([naam, eerste, kleur], tech) => {
+    const r = document.createElement('div'); r.className = 'kantSoort'; r.dataset.tech = tech;
+    const n = document.createElement('button'); n.className = 'kantNaam';
+    n.innerHTML = `<i style="background:${KANT_STAAL[tech]}"></i><span>${T(naam)}</span>`;
+    n.onclick = () => kiesSoort(eerste + stekelKeuze - 1); r.appendChild(n);
+    PIJLEN.forEach((p, i) => {
+      const s = document.createElement('button'); s.className = 'pijl'; s.dataset.stekel = i + 1; s.textContent = p[0]; s.title = T(p[1 + tech]); s.setAttribute('aria-label', T(p[1 + tech]));
+      s.style.background = kleur; s.onclick = () => kiesSoort(eerste + i); r.appendChild(s);
+    });
+    vak.appendChild(r);
   });
-  rij.appendChild(b); rij.appendChild(kl); bk.appendChild(rij);
+  rij.appendChild(b); rij.appendChild(vak); bk.appendChild(rij);
 }
 // (v2.68) Glas: één knop bij de blokjes, met daaronder de drie kleuren (blauw, groen, goud). Die kleur geldt ook voor de Raampartij.
 function bouwGlasRij(bk){
@@ -1664,7 +1764,8 @@ function bouwGlasRij(bk){
   }
   rij.appendChild(b); rij.appendChild(kl); bk.appendChild(rij);
 }
-function kiesSoort(id){ if(isStekelId(id)) stekelKeuze = id - 14; if(isGlasId(id)) glasKeuze = id - 11;   // (v2.68)
+function kiesSoort(id){ { const g = groepVan(id); if(g) g.keuze = id; }
+  if(isStekelId(id)){ stekelKeuze = stekelRichting(id - 14); kantTech = isTechId(id); } if(isGlasId(id)) glasKeuze = id - 11;   // (v2.68)
   if(gereedschap === 'stempel' || isRaamGereedschap()) gereedschap = 'penseel'; soortKeuze = id; plekKeuze = null; objectKeuze = null; markeer(); }
 function kiesPlek(id){ if(gereedschap === 'stempel' || isRaamGereedschap()) gereedschap = 'penseel'; plekKeuze = id; soortKeuze = null; objectKeuze = null; markeer(); }
 document.querySelectorAll('#gereedschap button, #raamgereedschap button').forEach(b => b.onclick = () => kiesGereedschap(b.dataset.g));
@@ -2678,6 +2779,51 @@ async function verwijderLevel(){
   if(!boek.length){ level = leegLevel(1); huidigMaker = null; $('nummer').value = 1; $('naam').value = T('Level {nr}', { nr: 1 }); zetTypen(null); huidigNr = 1; bewaarHuidig(); }
   toonLevel(boek[0]); markeerGewijzigd(); meld('Level verwijderd.');
 }
+// =====================================================================
+// (v3.29) SCHEMA 'WAT DOET WAT?' (Arjen): hoe elk figuur op elk blokje reageert, in één oogopslag.
+// De uitkomsten zijn nagespeeld in spel v3.93. Verandert er een spelregel, pas dan ook deze lijst aan.
+// Vakje: soort (j = lukt, d = een beetje of onder voorwaarde, n = lukt niet, x = gaat dood, v = vliegt erover) + tekst.
+// 'betoverd': alleen de vakjes die anders zijn als Fairy het figuur een boost heeft gegeven.
+// =====================================================================
+const SCHEMA_TEKEN = { j: '✓', d: '½', n: '✕', x: '☠', v: '↷' };
+const SCHEMA_KOLOMMEN = [['rocky', 'Rocky', 'rocky_ikoon'], ['roby', 'Roby', 'roby_ikoon'], ['bomby', 'Bomby', 'bomby_loop_src'], ['mijn', 'Mijn'], ['fungy', 'Fungy', 'fungy_loop_src'], ['hooky', 'Hooky', 'hooky_ikoon']];
+const SZ = { rocky: 'j eet door', roby: 'j 15 diep', bomby: 'j flink gat', mijn: 'j groot gat' }, SZB = { roby: 'j 30 diep', bomby: 'j enorm gat' };
+const SCHEMA = [
+  { ids: [1, 6], naam: 'Steen en rots', rocky: 'n KRAK!', roby: 'd 5 diep', bomby: 'd klein hapje', mijn: 'j groot gat', fungy: 'n te hard', hooky: 'j haak pakt', betoverd: { rocky: 'j eet door', roby: 'd 10 diep', bomby: 'j grote krater' } },
+  { ids: [10], naam: 'IJs', rocky: 'n KRAK!', roby: 'd 5 diep', bomby: 'j flink gat', mijn: 'j groot gat', fungy: 'n te hard', hooky: 'j haak pakt', extra: 'glad: ze glijden erover', betoverd: { rocky: 'j eet door', roby: 'd 10 diep', bomby: 'j enorm gat' } },
+  { ids: [2, 8], naam: 'Grond en snoep', ...SZ, fungy: 'j duikt erin', hooky: 'n glijdt af', betoverd: SZB },
+  { ids: [7], naam: 'Planeet', ...SZ, fungy: 'j duikt erin', hooky: 'n glijdt af', extra: 'veert: een val is hier nooit dodelijk', betoverd: SZB },
+  { ids: [3], naam: 'Zwakke muur', ...SZ, fungy: 'n te hard', hooky: 'j haak pakt', betoverd: SZB },
+  { ids: [9], naam: 'Printplaat', ...SZ, rocky: 'n BZZT!', fungy: 'n te hard', hooky: 'j haak pakt', extra: 'Roby boort hier razendsnel', betoverd: { ...SZB, rocky: 'j eet door' } },
+  { ids: [11], naam: 'Staal', rocky: 'n KRAK!', roby: 'n ketst af', bomby: 'n blijft heel', mijn: 'n blijft heel', fungy: 'n te hard', hooky: 'j haak pakt', betoverd: { rocky: 'j eet door', roby: 'd 10 diep' } },
+  { ids: [12], naam: 'Glas', rocky: 'j BONK!', roby: 'j breekt', bomby: 'j breekt', mijn: 'j breekt', fungy: 'n te hard', hooky: 'n glijdt af', extra: 'het hele raam breekt in één keer' },
+  { ids: [15, 19], naam: 'Eén richting', rocky: 'd gladde kant', roby: 'd gladde kant', bomby: 'd gladde kant', mijn: 'd gladde kant', fungy: 'n te hard', hooky: 'j haak pakt', extra: 'stekelkant blijft dicht, ook als je betoverd bent' },
+  { ids: [4], naam: 'Water', rocky: 'x verdrinkt', roby: 'v vliegt erover', bomby: 'n doet niets', mijn: 'n doet niets', fungy: 'x verdrinkt', hooky: 'n pakt niet', extra: 'iedereen verdrinkt, behalve Roby en Fairy' },
+  { ids: [5], naam: 'Vuur', rocky: 'x verkoolt', roby: 'v vliegt erover', bomby: 'n doet niets', mijn: 'n doet niets', fungy: 'x verkoolt', hooky: 'n pakt niet', extra: 'iedereen verkoolt, ook Fairy; behalve Roby' }
+];
+let schemaBetoverd = false, schemaFocus = null;
+function vulSchema(){
+  const cel = (r, k) => { const b = schemaBetoverd && r.betoverd && r.betoverd[k], w = b || r[k];
+    return `<td class="${w[0]}${b ? ' anders' : ''}"><b aria-hidden="true">${SCHEMA_TEKEN[w[0]]}</b> ${T(w.slice(2))}</td>`; };
+  $('schemaTabel').innerHTML = `<thead><tr><th scope="col">${T('Blokje')}</th>${SCHEMA_KOLOMMEN.map(([k, naam, img]) => `<th scope="col">${img ? `<span class="sv-fig" style="background-image:url(plaatjes/${img}.webp)${img.endsWith('_src') ? ';background-size:800% auto;background-position:0 50%' : ''}"></span>` : '<canvas class="sv-fig" id="schemaMijn" width="88" height="92"></canvas>'}${T(naam)}</th>`).join('')}<th scope="col">${T('En verder')}</th></tr></thead><tbody>`
+    + SCHEMA.map(r => `<tr><th scope="row">${r.ids.map(id => `<i style="background:${SOORTEN[id].kleur}"></i>`).join('')}<span>${T(r.naam)}</span></th>${SCHEMA_KOLOMMEN.map(([k]) => cel(r, k)).join('')}<td class="extra">${r.extra ? T(r.extra) : ''}</td></tr>`).join('') + '</tbody>';
+  $('schemaGewoon').setAttribute('aria-pressed', !schemaBetoverd); $('schemaBetoverd').setAttribute('aria-pressed', schemaBetoverd);
+  try{ const g = $('schemaMijn').getContext('2d'); g.scale(2, 2); tekenDrukplaat(g, 4, 30, 36, 12, 0); }catch(e){}
+}
+function openSchema(){ schemaFocus = document.activeElement; vulSchema(); $('schemaVenster').classList.add('open'); $('schemaDicht').focus(); }
+function sluitSchema(){ $('schemaVenster').classList.remove('open'); if(schemaFocus && schemaFocus.focus) schemaFocus.focus(); }
+$('schemaDicht').onclick = sluitSchema;
+$('schemaGewoon').onclick = () => { schemaBetoverd = false; vulSchema(); };
+$('schemaBetoverd').onclick = () => { schemaBetoverd = true; vulSchema(); };
+$('schemaVenster').addEventListener('pointerdown', e => { if(e.target === $('schemaVenster')) sluitSchema(); });
+// zolang het schema openstaat, doen de sneltoetsen van de editor niets; Escape sluit het
+window.addEventListener('keydown', e => {
+  const v = $('schemaVenster'); if(!v.classList.contains('open')) return;
+  e.stopImmediatePropagation();
+  if(e.key === 'Escape'){ e.preventDefault(); sluitSchema(); }
+  else if(e.key === 'Tab'){ e.preventDefault(); const k = [...v.querySelectorAll('button')], i = k.indexOf(document.activeElement); k[(i + (e.shiftKey ? k.length - 1 : 1)) % k.length].focus(); }
+}, true);
+
 // ---- (v3.7) VRAAGVENSTER: eigen venster in Oelieboelie-stijl in plaats van confirm() en alert() van de browser ----
 // vraag({kop, tekst, ja, nee, gevaar}) geeft (na wachten met await) true bij de ja-knop en false bij Annuleren/Escape.
 // bericht({kop, tekst}) toont alleen een OK-knop.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v3.90</title>
+<title>Oelieboelie v3.93</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -305,7 +305,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v3.90 · tweede klik op Balloony',
+  versie: 'v3.93 · techmuur',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -457,7 +457,7 @@ const KLEUREN = ['#ff7eb6','#6fd27a','#ffa64d','#a98bff','#ffd84d','#4fd6d0'];
 // Soorten blokjes, zoals de editor ze opslaat
 const TEKENS = { '.':0, 'S':1, 'G':2, 'M':3, 'W':4, 'V':5, 'B':6, 'R':1,   // R = rots: werkt precies als steen (v1.6)
   'P':2, 'Z':2, 'C':3, 'I':1, '>':3, '<':3, '^':3, 'v':3,   // (v3.87) stekelmuur: vast als een muur, met een richting (zie MAT_STEKEL)
- 
+  ']':3, '[':3, 'A':3, 'Y':3,   // (v3.93) techmuur: dezelfde spelregels als de stekelmuur, ander uiterlijk 
   'T':8, 'L':9, 'N':9, 'U':9 };   // (v3.6) staal en glas (blauw, groen, goud): zie gedeeld.js   // (v1.54) planeet en snoep werken als zachte grond, printplaat als zwakke muur, ijs als steen (met eigen trucjes)
 // Kleurvlakken (v1.5): effen blokjes die alleen de achtergrond afdekken. Ze doen niets in het spel:
 // de o's lopen er gewoon doorheen en worden er altijd vóór getekend. Zelfde 16 kleuren als in de editor.
@@ -822,7 +822,8 @@ function tekenAchtergrond(c, img, B, H){
 // (v1.54) de nieuwe materialen: per blokje onthouden welk materiaal het is (voor het uiterlijk en hun eigen trucjes)
 const MAT_PLANEET = 1, MAT_SNOEP = 2, MAT_CHIP = 3, MAT_IJS = 4;
 const MAT_STEKEL = 4;   // (v3.87) stekelmuur: mat 5 t/m 8 = richting 1 t/m 4 (rechts, links, omhoog, omlaag), zie gedeeld.js
-const MAT_TEKEN = { P: MAT_PLANEET, Z: MAT_SNOEP, C: MAT_CHIP, I: MAT_IJS, '>': MAT_STEKEL + 1, '<': MAT_STEKEL + 2, '^': MAT_STEKEL + 3, 'v': MAT_STEKEL + 4 };
+const MAT_TEKEN = { P: MAT_PLANEET, Z: MAT_SNOEP, C: MAT_CHIP, I: MAT_IJS, '>': MAT_STEKEL + 1, '<': MAT_STEKEL + 2, '^': MAT_STEKEL + 3, 'v': MAT_STEKEL + 4,
+  ']': MAT_STEKEL + 5, '[': MAT_STEKEL + 6, 'A': MAT_STEKEL + 7, 'Y': MAT_STEKEL + 8 };   // (v3.93) techmuur: mat 9 t/m 12, zelfde volgorde
 function maakMat(d, breed){
   const r = new Uint8Array(breed*LEVEL_HOOGTE);
   d.raster.forEach((rij,y) => { for(let x=0;x<breed && y<LEVEL_HOOGTE;x++){ const m = MAT_TEKEN[rij[x]]; if(m) r[y*breed+x] = m; } });
@@ -954,10 +955,11 @@ const blokOp = (bx,by) => (bx<0||by<0||bx>=level.breed||by>=LEVEL_HOOGTE) ? LEEG
 const matOp = (bx,by) => (!level.mat||bx<0||by<0||bx>=level.breed||by>=LEVEL_HOOGTE) ? 0 : level.mat[by*level.breed+bx];
 const isPlaneet = (bx,by) => blokOp(bx,by) === GROND && matOp(bx,by) === MAT_PLANEET;
 // (v3.87) STEKELMUUR: welke kant wijzen de stekels van dit blokje op? (0 = geen stekelmuur)
-const stekelOp = (bx, by) => { const m = blokOp(bx, by) === MUUR ? matOp(bx, by) : 0; return m > MAT_STEKEL ? m - MAT_STEKEL : 0; };
+const stekelSoort = (bx, by) => { const m = blokOp(bx, by) === MUUR ? matOp(bx, by) : 0; return m > MAT_STEKEL ? m - MAT_STEKEL : 0; };   // (v3.93) 1-4 stekelmuur, 5-8 techmuur (voor het tekenen)
+const stekelOp = (bx, by) => stekelRichting(stekelSoort(bx, by));   // de richting: voor de spelregels zijn ze gelijk
 const stekelVol = (bx, by) => bx < 0 || by < 0 || bx >= level.breed || by >= LEVEL_HOOGTE || (vast(bx, by) && blokOp(bx, by) !== BAKSTEEN);
 function stekelRijen(){   // de verdeling van de stekels: één keer, bij het begin van het level
-  if(level.stekelRijen === undefined){ const er = level.mat && level.mat.some(m => m > MAT_STEKEL); level.stekelRijen = er ? maakStekelRijen(level.breed, LEVEL_HOOGTE, stekelOp, stekelVol) : null; }
+  if(level.stekelRijen === undefined){ const er = level.mat && level.mat.some(m => m > MAT_STEKEL); level.stekelRijen = er ? maakStekelRijen(level.breed, LEVEL_HOOGTE, stekelSoort, stekelVol) : null; }
   return level.stekelRijen;
 }
 const isChip = (bx,by) => blokOp(bx,by) === MUUR && matOp(bx,by) === MAT_CHIP;
@@ -975,6 +977,7 @@ function kruimelKleur(bx, by, s, standaard){
   if(s === GROND && m === MAT_PLANEET) return 'rgb(196,92,206)';
   if(s === GROND && m === MAT_SNOEP) return 'rgb(236,160,96)';
   if(s === MUUR && m === MAT_CHIP) return 'rgb(70,176,74)';
+  if(s === MUUR && m > MAT_STEKEL + 4) return Math.random() < 0.2 ? 'rgb(60,225,210)' : Math.random() < 0.4 ? 'rgb(190,200,210)' : 'rgb(62,84,108)';   // (v3.93) techmuur
   if(s === MUUR && m > MAT_STEKEL) return Math.random() < 0.2 ? 'rgb(240,224,184)' : 'rgb(38,128,124)';   // (v3.87) stekelmuur
   if(s === STEEN && m === MAT_IJS) return 'rgb(232,244,248)';   // (v1.93) ijsgruis
   return standaard;
@@ -1349,7 +1352,7 @@ function vernieuwVast(){
     else if(s === VUUR) tekenKolen(vctx, x*BLOK, y*BLOK);
   }
   tekenZacht(vctx, 0, 0, level.breed - 1, LEVEL_HOOGTE - 1, LEVEL_HOOGTE);
-  if(stekelRijen()) tekenStekels(vctx, level.breed, LEVEL_HOOGTE, BLOK, stekelOp, stekelVol, stekelRijen());   // (v3.87)
+  if(stekelRijen()) tekenStekels(vctx, level.breed, LEVEL_HOOGTE, BLOK, stekelSoort, stekelVol, stekelRijen());   // (v3.87)
   if(!level.ramen) maakLevelRamen();
   tekenRamen(vctx, level.ramen, level.breed, LEVEL_HOOGTE, BLOK, glasOp, staalOp);   // (v3.6) de ramen, half over het staal
   for(const o of level.objecten) if(objectIsVast(o) && !isDing(o) && !o.wiebelt && !latGetrokken.has(o)){ tekenObject(vctx, o, 0); wisGegeten(o); }   // een nawiebelende balk wordt los getekend
@@ -1377,7 +1380,7 @@ function vernieuwVak(k0, r0, k1, r1){
     else if(s === VUUR) tekenKolen(c, x*BLOK, y*BLOK);
   }
   tekenZacht(c, k0 - 2, r0 - 2, k1 + 2, r1 + 2, LEVEL_HOOGTE);
-  if(stekelRijen()) tekenStekels(c, level.breed, LEVEL_HOOGTE, BLOK, stekelOp, stekelVol, stekelRijen(), { k0: k0 - 4, r0: r0 - 4, k1: k1 + 4, r1: r1 + 4 });   // (v3.87)
+  if(stekelRijen()) tekenStekels(c, level.breed, LEVEL_HOOGTE, BLOK, stekelSoort, stekelVol, stekelRijen(), { k0: k0 - 4, r0: r0 - 4, k1: k1 + 4, r1: r1 + 4 });   // (v3.87)
   for(const o of level.objecten){
     if(!objectIsVast(o) || isDing(o) || o.wiebelt || latGetrokken.has(o)) continue;
     const m = objectMaat(o);
@@ -3105,7 +3108,8 @@ function valStap(o, dt){
       }
       // op een kussen geland: zacht, wat de hoogte ook was
       const kus = kussenOnder(o.x, o.y);
-      if(kus){ kus.boing = staat.tijd; o.valStart = o.y;
+      if(kus){ kus.boing = staat.tijd; o.valStart = o.y; o.zachtLanden = false;   // (v3.91) veilig geland: de volgende val is weer gewoon
+       
         deeltjes(o.x, o.y - 6, 8, { hoek:-Math.PI/2, spreiding:2.4, vMin:20, vMax:60, leven:0.4, r:1, fonkel:0.5, kleur:'rgb(255,220,150)' });
         // zacht neerkomen: even wegzakken in het kussen en twee keer opveren, daarna verder lopen
         begin(o,'veren'); o.vx = 0; o.vy = 0; o.uitBallon = false; o.veerKussen = kus; o.veer2 = false;
@@ -4645,7 +4649,7 @@ function boemRestjesWeg(leeg, voor){   // voor = (v3.3) het raster van vóór de
   }
 }
 // ---- BOEM ----
-const stekelIn = raster => (x, y) => { if(x < 0 || y < 0 || x >= level.breed || y >= LEVEL_HOOGTE) return 0; const i = y*level.breed + x, m = level.mat ? level.mat[i] : 0; return raster[i] === MUUR && m > MAT_STEKEL ? m - MAT_STEKEL : 0; };
+const stekelIn = raster => (x, y) => { if(x < 0 || y < 0 || x >= level.breed || y >= LEVEL_HOOGTE) return 0; const i = y*level.breed + x, m = level.mat ? level.mat[i] : 0; return raster[i] === MUUR && m > MAT_STEKEL ? stekelRichting(m - MAT_STEKEL) : 0; };
 function boem(b){
   b.weg = true;
   speel('bombyontplof', { variatie: 0.04 });   // (v1.82) BOEM
@@ -7726,6 +7730,7 @@ function birdyStap(o, dt){
         d.drager = null; d.hapTijd = null; o.vast = null;
         d.x = st.x; d.y = st.y;
         begin(d, 'geworpen'); d.vx = o.worpV.vx; d.vy = o.worpV.vy; d.topY = d.y; d.draai = 0;
+        d.zachtLanden = d.worpWaas = !!o.boost;   // (v3.91) Arjen: wie door een betoverde Birdy gegooid is, landt altijd veilig (ook na een PLETS); water en vuur blijven dodelijk
         d.worpNegeer = worpNegeer(d.x, d.y);   // (v2.13) voorwerpen vlak bij Birdy zitten niet in de weg
         if(Math.abs(d.vx) > 1) d.richting = d.vx > 0 ? 1 : -1;   // na de landing loopt hij verder in de richting van de worp
         deeltjes(p.x, p.y, 8, { vMin: 20, vMax: 70, leven: 0.35, r: 1, fonkel: 0.6, kleur: 'rgb(255,226,120)' });
@@ -7869,7 +7874,7 @@ function tekenHangend(o){
     const midden = (r.celH*0.5 - r.ankerY)*k;
     ctx.translate(o.x, o.y - hangVoeten(o) + midden); ctx.rotate(o.draai || 0);
     ctx.scale(o.richting < 0 ? -k : k, k);
-    ctx.drawImage(r.img, beeld*r.cel, 0, r.cel, r.celH, -r.ankerX, -r.celH*0.5, r.cel, r.celH);
+    ctx.drawImage(o.type === 'blauwdruk' && !CONTRAST.aan && heeftWorpWaas(o) ? rozeVersie(r.img) : r.img, beeld*r.cel, 0, r.cel, r.celH, -r.ankerX, -r.celH*0.5, r.cel, r.celH);   // (v3.92) betoverde worp: roze/paars
   } else {
     ctx.translate(o.x, o.y - hangVoeten(o)); ctx.scale(o.richting < 0 ? -k : k, k);
     ctx.drawImage(r.img, beeld*r.cel, 0, r.cel, r.celH, -r.ankerX, -r.ankerY, r.cel, r.celH);
@@ -8135,6 +8140,9 @@ function rozeVersie(img){
   }
   g.putImageData(d, 0, 0); rozeCache.set(img, c); opKaart(c, bm => rozeCache.set(img, bm)); return c;
 }
+// (v3.92) Arjen: wie door een betoverde Birdy gegooid is, heeft tot zijn landing dezelfde betoverde waas (dan landt hij veilig)
+const WAAS_FASEN = ['geworpen', 'pannenkoek', 'vallen'];
+const heeftWorpWaas = o => !!o.worpWaas && !!o.zachtLanden && WAAS_FASEN.includes(o.fase);
 // de gloed achter een betoverde o of bom
 function tekenBetoverdGloed(){
   const t = staat.tijd;
@@ -8146,7 +8154,7 @@ function tekenBetoverdGloed(){
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r*k, 0, Math.PI*2); ctx.fill();
   };
   for(const o of staat.oelies){
-    if(!o.boost || o.fase === 'dood' || o.fase === 'weg' || !boostTelt(o)) continue;
+    if(!heeftWorpWaas(o) && (!o.boost || o.fase === 'dood' || o.fase === 'weg' || !boostTelt(o))) continue;
     let y = o.y - fhVan(o)*0.5;
     if(inBallon(o)) y = o.y - BALLON_HOOGTE*0.5;
     gloed(o.x, y, fhVan(o)*0.95, (o.geboren || 0)*3);
@@ -8648,7 +8656,8 @@ function werkBij(dt){
   for(const o of staat.oelies){
     if(o.bevroren) continue;   // de gum komt eraan: stokstijf blijven staan
     if(inGetoverdKlem(o)){ inRookOp(o); continue; }   // (v3.55) klem in een getoverd voorwerp
-    if(o.boost && Math.random() < dt*24 && boostTelt(o)) deeltjes(o.x + (Math.random() - 0.5)*fhVan(o)*0.9, o.y - Math.random()*fhVan(o)*1.1, 1, { hoek: -Math.PI/2, spreiding: 1.6, vMin: 8, vMax: 30, leven: 0.7, r: 1.1, fonkel: 1, kleur: BETOVERD_KLEUR, gloed: false });   // (v3.51) glinsterend gloedje; (v3.56) meer, in roze/paars
+    if(o.worpWaas && !heeftWorpWaas(o)) o.worpWaas = false;   // (v3.92) geland: de waas is weg
+    if((o.boost || o.worpWaas) && Math.random() < dt*24 && (o.worpWaas || boostTelt(o))) deeltjes(o.x + (Math.random() - 0.5)*fhVan(o)*0.9, o.y - Math.random()*fhVan(o)*1.1, 1, { hoek: -Math.PI/2, spreiding: 1.6, vMin: 8, vMax: 30, leven: 0.7, r: 1.1, fonkel: 1, kleur: BETOVERD_KLEUR, gloed: false });   // (v3.51) glinsterend gloedje; (v3.56) meer, in roze/paars
     // (v1.59) links of rechts helemaal van de bladzijde af gelopen (of gevallen, gegleden...): weg, telt als verloren.
     // Balloony heeft daar zijn eigen regel voor (in ballonStap).
     if(!RAND_UITGEZONDERD.includes(o.fase) && (o.x < -RAND_WEG || o.x > level.B + RAND_WEG)){
@@ -9049,7 +9058,7 @@ function tekenOelie(o){
   if(filter !== 'none') ctx.filter = filter;
   const r = reeks(o), k = r.schaal || fh/CELL_H, rw = r.cel*k, rh = r.celH*k;   // (v1.94) Birdy heeft zijn eigen schaal en voethoogte
   const beeld = o.type === 'fairy' ? fairyBeeld(o) : birdyGebuktBezig(o) ? 0 : o.frame;   // (v1.96) gebukt pakken/mikken/gooien: stilstaand bukt-beeldje; (v3.50) Fairy
-  ctx.drawImage(CONTRAST.aan && r === REEKSEN.blauwdruk ? witteVersie(r.img) : (o.boost && r === REEKSEN.blauwdruk) ? rozeVersie(r.img) : r.img, beeld*r.cel,0,r.cel,r.celH, -r.anker*k, -(r.ankerY ?? r.celH)*k, rw, rh);   // (v3.56) betoverde blauwdruk: roze/paars
+  ctx.drawImage(CONTRAST.aan && r === REEKSEN.blauwdruk ? witteVersie(r.img) : ((o.boost || heeftWorpWaas(o)) && r === REEKSEN.blauwdruk) ? rozeVersie(r.img) : r.img, beeld*r.cel,0,r.cel,r.celH, -r.anker*k, -(r.ankerY ?? r.celH)*k, rw, rh);   // (v3.56) betoverde blauwdruk: roze/paars
   ctx.restore();
   if(o.fase === 'krak') tekenSterretjes(o);
 }
@@ -9698,7 +9707,7 @@ function maakContrastVast(k0 = 0, r0 = 0, k1 = level.breed - 1, r1 = LEVEL_HOOGT
     if(s === MUUR && mt === MAT_CHIP){ if((x + y) % 2 === 0){ g.fillStyle = K.chipStip; g.fillRect(px + 3, py + 3, 2, 2); } continue; }   // printplaat: stipjes
     if(s === STEEN && mt !== MAT_IJS && !(level.rots && level.rots[i])){ if((x + y) % 2 === 0){ g.fillStyle = 'rgba(40,50,60,0.12)'; g.fillRect(px, py, BLOK, BLOK); } }
     if(s === MUUR && mt > MAT_STEKEL){   // (v3.87) stekelmuur: haakjes die de goede kant op wijzen, en witte stekels
-      const d = mt - MAT_STEKEL, dx = STEKEL_DX[d], dy = STEKEL_DY[d];
+      const d = stekelRichting(mt - MAT_STEKEL), dx = STEKEL_DX[d], dy = STEKEL_DY[d];
       if(((dx ? x : y) & 1) === 0){   // twee blokjes samen vormen één driehoekje met de punt in de goede richting
         const q = ((dx ? y : x) & 1) ? 1 : -1, P = (u, v) => dx ? [px + 4 + dx*(u - 4), py + v] : [px + v, py + 4 + dy*(u - 4)], recht = q > 0 ? 0 : 8, wijd = q > 0 ? 6.5 : 1.5;
         g.fillStyle = K.stekelPijl; g.beginPath(); g.moveTo(...P(0.5, recht)); g.lineTo(...P(0.5, wijd)); g.lineTo(...P(8, recht)); g.closePath(); g.fill(); }
