@@ -10,6 +10,7 @@
 const OBJ_LENGTES = { kort: 8, middel: 16, lang: 24 };   // balk en plank
 function objectMaat(o){   // breedte (b) en hoogte (h) in blokjes
   if(o.soort === 'schuin') return { b: o.b, h: o.h };   // een gekantelde balk (ontstaat alleen in het spel, door Bomby)
+  if(o.soort === 'vlak') return { b: o.b, h: o.h };   // (v3.98) een steile helling van blokjes (geen echt object, zie HELLINGEN)
   if(o.soort === 'glashelling') return { b: o.n, h: o.n };   // (v3.81) een schuine glazen kant (geen echt object, zie glasHelling in het spel)
   const sm = spulMaat(o); if(sm) return sm;
   if(o.soort === 'boog')      return o.maat === 'groot' ? { b:25, h:20 } : { b:15, h:12 };
@@ -919,6 +920,8 @@ function klikLatVast(o, lijst){
 //   zee: Sounds\achtergrond\zee.mp3 (75 s) -> lus van 71 s
 //   bergen: Sounds\achtergrond\bergen.mp3 (5 min) -> stuk 145,5-224,5 s (begin en eind klinken daar bijna gelijk,
 //           geen uitschieter op de naad), naadloze lus van 75 s (overvloeier 4 s), 96 kbit/s  (spel v3.69)
+//   speeltuin: Sounds\achtergrond\speeltuin.mp3 (4 min 15, zacht opgenomen) -> de stukken 61-98 s en 122-165,5 s (zonder harde
+//           uitschieters) achter elkaar, lus van 72,5 s (overvloeiers 4 s), 80 kbit/s  (spel v3.96)
 //   Allemaal even luid gemaakt als het natuurgeluid van het startscherm (-23 LUFS).
 // Het geluid hoort bij het level zelf (het staat in het level in het levelboek), niet bij het levelnummer:
 // verschuif je een level in de editor, dan gaat zijn geluid gewoon mee.
@@ -950,6 +953,7 @@ const ACHTERGRONDGELUIDEN = {
   zee:       { naam: 'Zee',        lus: [0.1, 71.1] },  // (spel v2.88)
   poolwind:  { naam: 'Poolwind',   lus: [0.1, 34.1] },  // (spel v3.18) poolwind.mp3 (40 s, ebt weg): 0-37 s, lus van 34 s (overvloeier 3 s)
   bergen:    { naam: 'Bergen',     lus: [0.1, 75.1] },  // (spel v3.69) bergen.mp3 (5 min): stuk 145,5-224,5 s, lus van 75 s (overvloeier 4 s)
+  speeltuin: { naam: 'Speeltuin',  lus: [0.1, 72.6] },  // (spel v3.96) speeltuin.mp3 (4 min 15): 61-98 s + 122-165,5 s, lus van 72,5 s
 };
 // =====================================================================
 // (spel v3.6, editor v2.63) GLAS EN STAAL (Arjen, Manhattan)
@@ -1148,6 +1152,126 @@ function tekenSchuinRaam(c, r, ramen, W, H, BL, staalOp, kl){
   c.strokeStyle = 'rgba(214,226,238,.8)'; c.lineWidth = 0.7; c.stroke(lijst); c.restore();
 }
 // =====================================================================
+// (spel v3.98, editor v3.32) HELLINGEN van elk materiaal (Arjen): geen los object meer, maar gewoon landschap.
+// Voor de spelregels zijn het gewone blokjes (zwakke muur, printplaat, ijs, staal...), dus graven, boren, opblazen en
+// haken volgen vanzelf uit het materiaal. Erbovenop komt een merkteken langs de schuine kant: daar tekenen we een
+// strakke schuine lijn in plaats van trapjes. Er zijn twee hoeken, met elke lengte:
+//   flauw (1 omhoog per 2 opzij): gewoon op en af lopen.   steil (2 omhoog per 1 opzij): omdraaien, of eraf glijden.
+// Soort: 1 = flauw, omhoog naar rechts   2 = flauw, omhoog naar links   3 = steil naar rechts   4 = steil naar links.
+// Eén stap van de helling is één driehoek over twee blokjes: het gemerkte blokje (vast) en het 'restje' (een leeg blokje
+// waar nog een puntje van de helling in steekt): bij flauw ernaast aan de lage kant, bij steil erboven.
+// In het levelbestand: hellingen: [[x, y, soort, n], ...] = n stappen, vanaf de voet.
+// =====================================================================
+const HEL_DX = [0, 2, -2, 1, -1], HEL_DY = [0, -1, -1, -2, -2], HEL_R = [0, 1, -1, 1, -1];
+let HEL = null;   // de hellingen van het level dat nu open is: { W, merk, rest, rand, lijst }, of null
+let helVast = null;   // (x, y) -> ligt hier een blokje landschap waar een helling van gemaakt kan zijn? (spel en editor zetten dit)
+const helOp = (x, y) => { if(!HEL || x < 0 || y < 0 || x >= HEL.W) return 0; const t = HEL.merk.get(y*HEL.W + x); return t && helVast(x, y) ? t : 0; };
+// hoort dit lege blokje bij een helling? Dan het gemerkte blokje [x, y] waar het bij hoort (of null)
+function helRest(x, y){
+  if(!HEL || x < 0 || y < 0 || x >= HEL.W) return null;
+  const k = HEL.rest.get(y*HEL.W + x); if(k === undefined) return null;
+  const mx = k % HEL.W, my = (k - mx)/HEL.W, t = helOp(mx, my);
+  return t && (t > 2 || helVast(x, y + 1)) ? [mx, my] : null;
+}
+const helRand = (x, y) => !!HEL && HEL.rand.has(y*HEL.W + x);   // leeg blokje vlak naast een helling (daar geen afronding)
+function helMap(lijst, sleutel){
+  const m = new Map();
+  for(const d of lijst || []){
+    if(!Array.isArray(d) || d.length < 4 || !(d[2] >= 1 && d[2] <= 4)) continue;
+    const t = d[2] | 0, n = Math.min(400, d[3] | 0);
+    for(let i = 0; i < n; i++) m.set(sleutel((d[0] | 0) + i*HEL_DX[t], (d[1] | 0) + i*HEL_DY[t]), t);
+  }
+  return m;
+}
+// merk: iterable van [x, y, soort]. vol(x, y) = ligt hier landschap? Een merkteken telt alleen als de schuine kant vrij ligt.
+function maakHellingen(merken, W, H, vol){
+  const h = { W, merk: new Map(), rest: new Map(), rand: new Set(), lijst: [] };
+  for(const [x, y, t] of merken){
+    if(x < 0 || y < 0 || x >= W || y >= H || !vol(x, y) || vol(x, y - 1) || vol(x - HEL_R[t], y)) continue;
+    h.merk.set(y*W + x, t); h.lijst.push([x, y, t]);
+    const rx = t > 2 ? x : x - HEL_R[t], ry = t > 2 ? y - 1 : y;
+    if(rx >= 0 && rx < W && ry >= 0) h.rest.set(ry*W + rx, y*W + x);
+  }
+  for(const [x, y, t] of h.lijst) for(let j = -2; j <= 1; j++) for(let i = -2; i <= 2; i++){
+    const a = x + i, b = y + j; if(a >= 0 && b >= 0 && a < W && b < H && !h.rest.has(b*W + a)) h.rand.add(b*W + a); }
+  return h.lijst.length ? h : null;
+}
+// de schuine lijn van één stap: [voet x, voet y, top x, top y] in spelpixels
+const helLijn = (t, x, y, BL) => t === 1 ? [(x - 1)*BL, (y + 1)*BL, (x + 1)*BL, y*BL] : t === 2 ? [(x + 2)*BL, (y + 1)*BL, x*BL, y*BL]
+                               : t === 3 ? [x*BL, (y + 1)*BL, (x + 1)*BL, (y - 1)*BL] : [(x + 1)*BL, (y + 1)*BL, x*BL, (y - 1)*BL];
+// waar staan voeten op de helling? x en voetY in spelpixels; null = hier is geen helling
+function helVoet(x, voetY, BL){
+  if(!HEL) return null;
+  const bx = Math.floor(x/BL), r = Math.round(voetY/BL);
+  let t = helOp(bx, r), mx = bx, my = r;
+  if(!t){ const m = helRest(bx, r - 1); if(!m || m[1] !== r - 1) return null; [mx, my] = m; t = helOp(mx, my); if(!t || t > 2) return null; }
+  const [ax, ay, tx, ty] = helLijn(t, mx, my, BL);
+  return ay + (ty - ay)*(x - ax)/(tx - ax);
+}
+// het hele aaneengesloten stuk steile helling bij dit blokje, in dezelfde vorm als een hellingobject
+function helSteil(x, y){
+  const t = helOp(x, y); if(t < 3) return null;
+  const d = HEL_R[t]; let a = 0, b = 0;   // a = stappen omlaag, b = stappen omhoog
+  while(helOp(x - d*(a + 1), y + 2*(a + 1)) === t) a++;
+  while(helOp(x + d*(b + 1), y - 2*(b + 1)) === t) b++;
+  const n = a + b + 1;
+  return { soort: 'vlak', richting: d, b: n, h: 2*n, x: d > 0 ? x - a : x - b, y: y - 2*b - 1 };
+}
+const helStapRij = (hl, bx) => hl.y + hl.h - 1 - 2*(hl.richting > 0 ? bx - hl.x : hl.x + hl.b - 1 - bx);   // het gemerkte blokje in deze kolom
+// hoe elke soort eruitziet langs de schuine kant: [dikte, kleur] van buiten naar binnen
+const HEL_STIJL = {
+  grond:   { boven: [[3, '#5f9e43'], [1, '#7dbb55']], gras: true, rand: 'rgba(40,22,10,.35)' },
+  planeet: { boven: [[1.5, 'rgba(255,190,250,.7)'], [0.6, 'rgba(200,255,110,.85)']], rand: 'rgba(55,10,65,.4)' },
+  snoep:   { boven: [[2.5, '#ffd3e6'], [1, '#ffffff']], rand: 'rgba(90,40,10,.35)' },
+  rots:    { boven: [[1, 'rgba(255,255,255,.35)']], rand: 'rgba(20,20,20,.32)' },
+  ijs:     { boven: [[1.2, 'rgba(255,255,255,.9)']], rand: 'rgba(60,95,95,.35)' },
+  steen:   { boven: [[1, 'rgba(255,255,255,.4)']], rand: 'rgba(20,20,20,.32)' },
+  muur:    { boven: [[1, 'rgba(255,225,190,.55)']], rand: 'rgba(60,25,10,.35)' },
+  chip:    { boven: [[1, 'rgba(220,255,200,.6)']], rand: 'rgba(10,40,10,.45)' },
+  staal:   { boven: [[1, 'rgba(200,214,230,.6)']], rand: 'rgba(10,14,20,.5)' }
+};
+// tekenen, nadat de gewone blokjes er al staan. stijlOp(x, y) = { naam, vul } of null; openOp(x, y): 0 = vast, 1 = leeg of
+// water, 2 = vuur (dat staat al op het vel en blijft staan). vak (in blokjes) = alleen dit stukje.
+function tekenHellingen(c, BL, stijlOp, openOp, vak){
+  if(!HEL) return;
+  const doe = [];
+  for(const [x, y, t] of HEL.lijst){
+    if(vak && (x < vak.k0 - 2 || x > vak.k1 + 2 || y < vak.r0 - 2 || y > vak.r1 + 2)) continue;
+    if(!helOp(x, y)) continue;
+    const st = stijlOp(x, y); if(!st) continue;
+    const r = HEL_R[t], rx = t > 2 ? x : x - r, ry = t > 2 ? y - 1 : y, m = helRest(rx, ry), open = openOp(rx, ry);
+    doe.push({ x, y, t, r, rx, ry, st, rest: !!m && open > 0, open, lijn: helLijn(t, x, y, BL) });
+  }
+  for(const h of doe){
+    c.clearRect(h.x*BL, h.y*BL, BL, BL); if(h.rest && h.open === 1) c.clearRect(h.rx*BL, h.ry*BL, BL, BL);
+    const [ax, ay, tx, ty] = h.lijn;
+    c.save(); c.beginPath(); c.rect(h.x*BL, h.y*BL, BL, BL); if(h.rest) c.rect(h.rx*BL, h.ry*BL, BL, BL); c.clip();
+    c.fillStyle = h.st.vul; c.beginPath(); c.moveTo(ax, ay); c.lineTo(tx, ty); c.lineTo(tx, ay); c.closePath(); c.fill();
+    c.fillStyle = HEL_STIJL[h.st.naam].rand;   // donker randje waar de helling ophoudt
+    if(openOp(h.x + h.r, h.y)) c.fillRect(h.r > 0 ? (h.x + 1)*BL - 0.75 : h.x*BL, ty, 0.75, ay - ty);
+    if(openOp(h.x, h.y + 1)) c.fillRect(h.x*BL, ay - 0.75, BL, 0.75);
+    c.restore();
+    // onder of naast het restje ligt een blokje dat dacht dat het aan de lucht lag: zijn randje weghalen
+    if(h.rest){ const bx = h.t > 2 ? h.x + h.r : h.rx, by = h.t > 2 ? h.ry : h.ry + 1, s = helOp(bx, by) ? null : stijlOp(bx, by);
+      if(s && s.strak){ c.fillStyle = s.vul; if(h.t > 2) c.fillRect(h.r > 0 ? bx*BL : (bx + 1)*BL - 1, by*BL, 1, BL); else c.fillRect(bx*BL, by*BL, BL, 1); } }
+  }
+  for(const h of doe){   // de bovenlaag (gras, glans, glazuur) als een strook langs de lijn
+    const [ax, ay, tx, ty] = h.lijn, l = Math.hypot(tx - ax, ty - ay), nx = -(ty - ay)/l*h.r, ny = Math.abs(tx - ax)/l;
+    c.save(); c.beginPath();
+    for(let j = -1; j <= 1; j++) for(let i = -1; i <= 1; i++){ const a = h.x + i, b = h.y + j; if((a === h.rx && b === h.ry && h.rest) || !openOp(a, b)) c.rect(a*BL, b*BL, BL, BL); }
+    if(h.t < 3) for(let j = 0; j <= 1; j++) if(!openOp(h.rx - h.r, h.ry + j)) c.rect((h.rx - h.r)*BL, (h.ry + j)*BL, BL, BL);
+    c.clip();
+    for(const [d, kleur] of HEL_STIJL[h.st.naam].boven){
+      c.fillStyle = kleur; c.beginPath(); c.moveTo(ax, ay); c.lineTo(tx, ty); c.lineTo(tx + nx*d, ty + ny*d); c.lineTo(ax + nx*d, ay + ny*d); c.closePath(); c.fill();
+    }
+    c.restore();
+    if(HEL_STIJL[h.st.naam].gras && h.rest) for(let i = 0; i < 2; i++){   // sprietjes, zoals op de gewone grond
+      const q = ruis(h.x*7 + i, h.y*3 + i*11); if(q <= 0.5) continue;
+      const f = (i + q)/2; c.fillStyle = '#5f9e43'; c.fillRect(ax + (tx - ax)*f - 0.5, ay + (ty - ay)*f - 2, 1, 2);
+    }
+  }
+}
+// =====================================================================
 // (spel v3.87, editor v3.23) STEKELMUUR (Arjen): een muur waar je maar van één kant doorheen kunt. Eén gegroeid geheel,
 // getekend door ChatGPT (Images\stekelmuur.png). De schubben en stekels wijzen de kant op waarin je erdoorheen kunt:
 // je graaft, boort of blaast vanaf de gladde kant. Aan de stekelkant komt niemand erin, ook niet wie betoverd is.
@@ -1251,10 +1375,11 @@ function tekenTechPlaten(c, vakjes, d, BL, rijen){
 }
 // Komt een knal bij (px, rv) (rv = de rij van de vloer waarop de bom ligt) vanaf de gladde kant bij dit blokje? Van het
 // blokje terug tegen de stekels in tot waar de muur begint: die gladde kant moet naar de knal toe liggen.
+// (v4.1) Arjen: ook het stuk van een staande muur dat lager ligt dan de bom (die lag boven op een helling naast de muur).
 function stekelKnal(x, y, px, rv, stekelOp){
   const d = stekelOp(x, y); let a = x, b = y;
   while(stekelOp(a - STEKEL_DX[d], b - STEKEL_DY[d]) === d){ a -= STEKEL_DX[d]; b -= STEKEL_DY[d]; }
-  return d === 1 ? a >= px - 0.5 && y < rv : d === 2 ? a + 1 <= px + 0.5 && y < rv : d === 3 ? b <= rv - 3 : b >= rv;
+  return d === 1 ? a >= px - 0.5 : d === 2 ? a + 1 <= px + 0.5 : d === 3 ? b <= rv - 3 : b >= rv;
 }
 // één blokje staal: donker metaal met een lichte bovenrand en klinknageltjes
 function tekenStaalBlok(c, x, y, BL, staalOp){

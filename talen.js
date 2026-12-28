@@ -43,6 +43,30 @@ function vertaalPagina(root){
 }
 
 // ---------------------------------------------------------------------
+// (spel v4.2 / openingsscherm v1.24) ZELF UITGESPEELD? Een speler mag een level pas insturen als hij het zelf gehaald heeft.
+// Het spel onthoudt een vingerafdruk van elk gehaald eigen level (ook bij Proefspelen in de editor); het openingsscherm kijkt ernaar.
+// Verandert het level daarna, dan klopt de vingerafdruk niet meer. Naam, nummer, maker en Klaar tellen niet mee, en ook
+// niet wat een nieuwe editor er zelf aan toevoegt ('tekens', 'versie', lege velden en aantallen van 0).
+// Staat hier omdat talen.js het enige bestand is dat spel, editor en openingsscherm alle drie laden.
+// ---------------------------------------------------------------------
+const UITGESPEELD_SLEUTEL = 'oelieboelie_uitgespeeld_v1';
+function speelAfdruk(l){
+  const weg = ['nummer', 'naam', 'maker', 'klaar', 'tekens', 'versie', 'soort'];
+  const net = (v, top) => {
+    if(Array.isArray(v)) return v.map(x => net(x));
+    if(!v || typeof v !== 'object') return v;
+    const u = {}; for(const k of Object.keys(v).sort()){ if(top && weg.includes(k)) continue; const w = net(v[k]); if(w !== null && w !== undefined && w !== 0 && w !== false && w !== '') u[k] = w; }
+    return u; };
+  const t = JSON.stringify(net(l, true)); let h = 0;
+  for(let i = 0; i < t.length; i++) h = (h*31 + t.charCodeAt(i)) | 0;
+  return h + ':' + t.length;
+}
+function uitgespeeldLijst(){ try{ const a = JSON.parse(localStorage.getItem(UITGESPEELD_SLEUTEL) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function isUitgespeeld(l){ return uitgespeeldLijst().includes(speelAfdruk(l)); }
+function onthoudUitgespeeld(afdruk){ const a = uitgespeeldLijst().filter(x => x !== afdruk); a.push(afdruk);
+  try{ localStorage.setItem(UITGESPEELD_SLEUTEL, JSON.stringify(a.slice(-500))); }catch(e){} }
+
+// ---------------------------------------------------------------------
 // LETTERS OP KNOPPEN: tekst als vilten letters in een vak van een plaatje (letter Sniglet)
 // ---------------------------------------------------------------------
 function knopLetter(f){ return `800 ${f}px Sniglet, "Atkinson Hyperlegible", sans-serif`; }
@@ -158,7 +182,7 @@ const WOORDEN = {
   'Maak een level':        { en: 'Make a level', de: 'Level bauen', fr: 'Créer un niveau' },
   'Verder bouwen':         { en: 'Keep building', de: 'Weiterbauen', fr: 'Continuer' },
   'Mijn levels':           { en: 'My levels', de: 'Meine Levels', fr: 'Mes niveaux' },
-  'Prikbord':              { en: 'Notice board', de: 'Pinnwand', fr: 'Tableau' },
+  'Levels van anderen':    { en: 'Levels by others', de: 'Levels von anderen', fr: 'Niveaux des autres' },
   'Speel':                 { en: 'Play', de: 'Spielen', fr: 'Jouer' },
   'Stuur je level in':     { en: 'Send in your level', de: 'Level einschicken', fr: 'Envoie ton niveau' },
   'Maak eerst een level aan de werktafel ;)': { en: 'First make a level at the workbench ;)', de: 'Bau zuerst ein Level an der Werkbank ;)', fr: 'Crée d’abord un niveau à l’établi ;)' },
@@ -187,9 +211,15 @@ const WOORDEN = {
     { en: 'You have already sent in this level. Did you improve it? Then the stamp disappears by itself and you can send the new version.',
       de: 'Dieses Level hast du schon eingeschickt. Hast du es verbessert? Dann verschwindet der Stempel von selbst und du kannst die neue Version schicken.',
       fr: 'Tu as déjà envoyé ce niveau. Tu l’as amélioré ? Le tampon disparaît alors tout seul et tu peux envoyer la nouvelle version.' },
+  'Speel je level eerst zelf uit. Lukt het? Dan kun je het insturen!':
+    { en: 'Finish your level yourself first. Did it work? Then you can send it in!',
+      de: 'Spiel dein Level zuerst selbst durch. Geschafft? Dann kannst du es einschicken!',
+      fr: 'Termine d’abord ton niveau toi-même. Tu as réussi ? Alors tu peux l’envoyer !' },
   'Bezig met versturen…':  { en: 'Sending…', de: 'Wird geschickt…', fr: 'Envoi en cours…' },
-  'Verstuurd! Arjen gaat je level bekijken. Dank je wel!':
-    { en: 'Sent! Arjen will take a look at your level. Thank you!', de: 'Abgeschickt! Arjen schaut sich dein Level an. Danke schön!', fr: 'Envoyé ! Arjen va regarder ton niveau. Merci beaucoup !' },
+  'Verstuurd! Je level wordt bewonderd én gecontroleerd door de maker van Oelieboelie. Wie weet staat het straks bij ‘Levels van anderen’!':
+    { en: 'Sent! Your level will be admired and checked by the maker of Oelieboelie. Who knows, it may soon appear in ‘Levels by others’!',
+      de: 'Abgeschickt! Dein Level wird vom Macher von Oelieboelie bewundert und geprüft. Wer weiß, vielleicht steht es bald bei ‚Levels von anderen‘!',
+      fr: 'Envoyé ! Ton niveau sera admiré et vérifié par le créateur d’Oelieboelie. Qui sait, il sera peut-être bientôt dans « Niveaux des autres » !' },
   'Dit level is te groot om te versturen.': { en: 'This level is too big to send.', de: 'Dieses Level ist zu groß zum Verschicken.', fr: 'Ce niveau est trop grand pour être envoyé.' },
   'Het versturen lukte niet. Ben je met internet verbonden? Probeer het straks nog eens.':
     { en: 'Sending didn’t work. Are you connected to the internet? Try again in a moment.',
@@ -362,6 +392,7 @@ const WOORDEN = {
   'Berghut': { en: 'Mountain hut', de: 'Berghütte', fr: 'Refuge de montagne' },
   'Zee': { en: 'Sea', de: 'Meer', fr: 'Mer' },
   'Poolwind': { en: 'Polar wind', de: 'Polarwind', fr: 'Vent polaire' },
+  'Speeltuin': { en: 'Playground', de: 'Spielplatz', fr: 'Aire de jeux' },
   'Oelieboelies': { en: 'Oelieboelies', de: 'Oelieboelies', fr: 'Oelieboelies' },
   'Moeten er in': { en: 'Must get in', de: 'Müssen rein', fr: 'Doivent entrer' },
   'Hoeveel Buildy\'s de speler in dit level mag maken (0 = geen)': { en: 'How many Buildys the player may make in this level (0 = none)', de: 'Wie viele Buildys der Spieler in diesem Level machen darf (0 = keine)', fr: 'Combien de Buildy le joueur peut créer dans ce niveau (0 = aucun)' },
@@ -914,6 +945,15 @@ const WOORDEN = {
   'Goud glas': { en: 'Gold glass', de: 'Goldglas', fr: 'Verre doré' },
   'breekt per raam': { en: 'breaks one window at a time', de: 'bricht Fenster für Fenster', fr: 'se brise fenêtre par fenêtre' },
   'Ramen': { en: 'Windows', de: 'Fenster', fr: 'Fenêtres' },
+  // (editor v3.32) hellingen
+  'Hoek': { en: 'Angle', de: 'Winkel', fr: 'Angle' },
+  'Flauw (oplopen)': { en: 'Gentle (walk up)', de: 'Flach (hinauflaufen)', fr: 'Douce (on peut monter)' },
+  'Steil (omdraaien, glijden)': { en: 'Steep (turn around, slide)', de: 'Steil (umdrehen, rutschen)', fr: 'Raide (demi-tour, glissade)' },
+  'Kies een blokje en trek een helling van dat materiaal, zo lang als je wilt (H)': { en: 'Choose a block and drag a slope of that material, as long as you like (H)', de: 'Wähle einen Block und zieh einen Hang aus diesem Material, so lang du willst (H)', fr: 'Choisis un bloc et trace une pente de cette matière, aussi longue que tu veux (H)' },
+  'Helling: kies links een blokje en trek van de voet naar de top. Flauw of steil kies je onder Gereedschap.': { en: 'Slope: choose a block on the left and drag from the foot to the top. Choose gentle or steep under Tools.', de: 'Hang: Wähle links einen Block und zieh vom Fuß bis zur Spitze. Flach oder steil wählst du unter Werkzeug.', fr: 'Pente : choisis un bloc à gauche et trace du pied vers le sommet. Choisis douce ou raide sous Outils.' },
+  'Te klein: trek de helling wat langer.': { en: 'Too small: drag the slope a bit longer.', de: 'Zu klein: Zieh den Hang etwas länger.', fr: 'Trop petit : trace la pente un peu plus longue.' },
+  'Helling van {b} blokjes breed en {h} hoog. Ctrl+Z haalt hem weg.': { en: 'Slope {b} blocks wide and {h} high. Ctrl+Z removes it.', de: 'Hang, {b} Blöcke breit und {h} hoch. Strg+Z entfernt ihn.', fr: 'Pente de {b} blocs de large et {h} de haut. Ctrl+Z l’enlève.' },
+  'Van dit blokje kun je geen helling maken. Voor glas is er Schuin glas.': { en: 'You can’t make a slope of this block. For glass, use Slanted glass.', de: 'Aus diesem Block kannst du keinen Hang machen. Für Glas gibt es Schräges Glas.', fr: 'Impossible de faire une pente avec ce bloc. Pour le verre, utilise Verre incliné.' },
   'Schuin glas': { en: 'Slanted glass', de: 'Schräges Glas', fr: 'Verre incliné' },
   'Trek een rechthoek: hij vult zich met een glazen bouwwerk met schuine kanten, zoals een piramide. Kies hieronder de vorm.': { en: 'Drag a rectangle: it fills with a glass building with slanted sides, such as a pyramid. Choose the shape below.', de: 'Zieh ein Rechteck: Es füllt sich mit einem Glasbau mit schrägen Seiten, zum Beispiel einer Pyramide. Wähle unten die Form.', fr: 'Trace un rectangle : il se remplit d’une construction en verre aux côtés inclinés, comme une pyramide. Choisis la forme ci-dessous.' },
   'Welke vorm Schuin glas maakt': { en: 'Which shape Slanted glass makes', de: 'Welche Form Schräges Glas macht', fr: 'La forme que crée Verre incliné' },

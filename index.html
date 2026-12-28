@@ -117,6 +117,11 @@
   #stuurVraag button{margin:14px 6px 0;font:700 18px "Atkinson Hyperlegible",sans-serif;border:0;border-radius:18px;padding:9px 22px;cursor:pointer}
   #stuurOk{color:#fff;background:#2aa36b;box-shadow:0 4px 0 #1d7a50} #stuurOk:disabled{opacity:.4;cursor:default}
   #stuurNee{color:#7a3d12;background:#ead6a8;box-shadow:0 4px 0 #c9ad72}
+  /* (v1.24) nog niet zelf uitgespeeld: alleen de titel, deze tekst en de knop Speel */
+  #stuurEerst{display:none;font-size:18px;font-weight:700;line-height:1.35;margin:6px 0 2px}
+  #stuurSpeel{display:none;color:#fff;background:#2aa36b;box-shadow:0 4px 0 #1d7a50}
+  #stuurVraag.eerst #stuurEerst{display:block} #stuurVraag.eerst #stuurSpeel{display:inline-block}
+  #stuurVraag.eerst :is(#stuurTekst,#stuurNaam,#stuurUitleg,#stuurMag,#stuurMelding,#stuurOk){display:none!important}
   #stuurMelding{display:none;margin-top:12px;font-size:16px;font-weight:700;color:#1d7a50}
   #wisVraag{position:fixed;left:50%;top:42%;width:min(480px,90vw);transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
     background:linear-gradient(#fff8e6,#f3e2b8);border:5px solid #e0587a;border-radius:22px;padding:18px 20px 16px;text-align:center;
@@ -209,8 +214,9 @@
   <input id="stuurNaam" maxlength="20" autocomplete="off" spellcheck="false" placeholder="je bijnaam" data-t-ph>
   <div id="stuurUitleg" data-t>Je bijnaam komt bij je level te staan. Liever geen naam? Laat het dan leeg.</div>
   <label id="stuurMag"><input type="checkbox" id="stuurVink"><span data-t>Arjen mag mijn level in Oelieboelie zetten, ook als het spel later betaald wordt.</span></label>
+  <div id="stuurEerst" data-t>Speel je level eerst zelf uit. Lukt het? Dan kun je het insturen!</div>
   <div id="stuurMelding"></div>
-  <div><button id="stuurNee" data-t>Toch niet</button><button id="stuurOk" disabled data-t>Versturen</button></div></div>
+  <div><button id="stuurNee" data-t>Toch niet</button><button id="stuurOk" disabled data-t>Versturen</button><button id="stuurSpeel" data-t>Speel</button></div></div>
 <div id="naamVraag"><div id="naamTitel" data-t>Wie gaat er in dit boek spelen?</div>
   <input id="naamInvoer" maxlength="14" autocomplete="off" spellcheck="false" placeholder="je naam" data-t-ph>
   <div><button id="naamNee" data-t>Toch niet</button><button id="naamOk" data-t>Klaar</button></div></div>
@@ -220,11 +226,11 @@
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af" data-t-title data-t>↻ nog een keer</button>
 <div id="intro"><video id="introFilm" playsinline preload="none"></video><button id="introSpeel" aria-label="Afspelen" data-t-aria>▶</button><button id="introOver" data-t>Overslaan</button></div>
 <button id="afsluiten" data-t>✕ Afsluiten</button>
-<div id="versie">openingsscherm v1.21</div>
+<div id="versie">openingsscherm v1.24</div>
 <script src="talen.js"></script>
 <script>
 // =====================================================================
-// OELIEBOELIE – OPENINGSSCHERM v1.21 (v1.21: de wegwijzer komt tegelijk met de naam op; v1.20: nieuwe begin1-7; bij Speel ook een geitje erbij; andere talen: begin3, begin7 of een geitje; v1.19: 'Achtergrondgeluiden' heet nu 'Omgevingsgeluid'; v1.18: leesletter Atkinson Hyperlegible in plaats van Trebuchet/systeemletters; v1.17: 'Volledig scherm' in Toegankelijkheid; knop Afsluiten in de Steam-versie; v1.16: uitgespeeld? tik op 'Eeuwige roem!' = eindfilmpje opnieuw; v1.15: eindfilmpje filmpjes/einde.mp4 na level 100; afspeelknop als de browser niet vanzelf wil afspelen; v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
+// OELIEBOELIE – OPENINGSSCHERM v1.24 (v1.24: een level insturen kan pas als je het zelf hebt uitgespeeld; v1.23: het Prikbord in het huisje heet nu 'Levels van anderen'; v1.22: nieuwe melding na het insturen van een level, blijft staan tot je op Sluiten tikt; v1.21: de wegwijzer komt tegelijk met de naam op; v1.20: nieuwe begin1-7; bij Speel ook een geitje erbij; andere talen: begin3, begin7 of een geitje; v1.19: 'Achtergrondgeluiden' heet nu 'Omgevingsgeluid'; v1.18: leesletter Atkinson Hyperlegible in plaats van Trebuchet/systeemletters; v1.17: 'Volledig scherm' in Toegankelijkheid; knop Afsluiten in de Steam-versie; v1.16: uitgespeeld? tik op 'Eeuwige roem!' = eindfilmpje opnieuw; v1.15: eindfilmpje filmpjes/einde.mp4 na level 100; afspeelknop als de browser niet vanzelf wil afspelen; v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
 // (eerder: v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
 // Stap 1: blauwdruk-wereld → inkleuren → logo met grote O → blauwdrukje schommelt in de O,
 // laat los, ploft op de onderrand, wordt Balloony (zonder ballon) en blijft zitten.
@@ -1158,7 +1164,7 @@ const TEKSTKNOP = {   // vak = waar de tekst stond in het plaatje (pixels van he
   bordStart: { tekst: 'Start',              vak: [182, 120, 652, 268], kleur: ['#9a4520', '#6b2610'], groot: 1.2 },
   hkMaak:    { tekst: 'Maak een level',     vak: [190, 38, 586, 118] },
   hkMijn:    { tekst: 'Mijn levels',        vak: [236, 38, 588, 118] },
-  hkPrik:    { tekst: 'Prikbord',           vak: [236, 38, 588, 118] },
+  hkPrik:    { tekst: 'Levels van anderen', vak: [236, 38, 588, 118] },
   hkSpeel:   { tekst: 'Speel',              vak: [262, 38, 588, 118] },
   hkBouw:    { tekst: 'Verder bouwen',      vak: [170, 30, 592, 106] },
   hkStuur:   { tekst: 'Stuur je level in',  vak: [176, 38, 594, 120] },
@@ -1683,7 +1689,7 @@ function viltBordje(x, y, tekst, aan, oplicht){
 // Na het inzoomen op het huisje vloeit het beeld over in de huiskamer (Images\Openingsscherm\huiskamer.png,
 // met Arjens eigen schetsen aan de muur). Drie dingen met een vilten naambordje:
 //   werktafel met de blauwdruk = 'Maak een level' -> opent de editor (oelieboelie_editor.html, in dezelfde map);
-//   prikbord = 'Prikbord' -> voorlopig een briefje 'binnenkort: levels van anderen'; deur = 'Naar buiten'.
+//   prikbord = 'Levels van anderen' (v1.23, was 'Prikbord') -> voorlopig een briefje 'binnenkort: levels van anderen'; deur = 'Naar buiten'.
 // Haardvuur en lantaarn flakkeren.
 // =====================================================================
 const HUIS = [
@@ -1874,26 +1880,30 @@ function openStuur(l){ stuurVoor = l; const v = document.getElementById('stuurVr
   let oud = ''; try{ oud = localStorage.getItem('oelieboelie_bijnaam') || ''; }catch(e){}
   document.getElementById('stuurNaam').value = oud;
   document.getElementById('stuurVink').checked = false; document.getElementById('stuurOk').disabled = true;
+  document.getElementById('stuurOk').style.display = ''; document.getElementById('stuurNee').textContent = T('Toch niet');   // (v1.22) na een geslaagde inzending stond hier 'Sluiten'
   const m = document.getElementById('stuurMelding'); m.style.display = 'none'; m.textContent = ''; m.style.color = '#1d7a50';
   if(isIngestuurd(l)){ m.textContent = T('Dit level heb je al ingestuurd. Heb je het verbeterd? Dan verdwijnt de stempel vanzelf en kun je de nieuwe versie sturen.'); m.style.color = '#7a3d12'; m.style.display = 'block'; }
+  v.classList.toggle('eerst', !isUitgespeeld(l));   // (v1.24) eerst zelf uitspelen
   v.classList.add('zichtbaar'); }
 function sluitStuur(){ stuurVoor = null; const v = document.getElementById('stuurVraag'); if(v){ v.classList.remove('zichtbaar'); document.getElementById('stuurNaam').blur(); } }
 let stuurBezig = false;
-async function stuurVerstuur(){ if(!stuurVoor || stuurBezig || !document.getElementById('stuurVink').checked) return;
+async function stuurVerstuur(){ if(!stuurVoor || stuurBezig || !isUitgespeeld(stuurVoor) || !document.getElementById('stuurVink').checked) return;
   const bijnaam = document.getElementById('stuurNaam').value.trim(), l = stuurVoor, ok = document.getElementById('stuurOk');
   try{ localStorage.setItem('oelieboelie_bijnaam', bijnaam); }catch(e){}
   const m = document.getElementById('stuurMelding'); m.style.color = '#1d7a50';
   m.textContent = T('Bezig met versturen…'); m.style.display = 'block'; stuurBezig = true; ok.disabled = true;
   try{ await naarBrievenbus(l, bijnaam); onthoudIngestuurd(l);
-    m.textContent = T('Verstuurd! Arjen gaat je level bekijken. Dank je wel!');
-    if(OPTIES.geluid){ toon(659, 0, 0.2, 0.08); toon(880, 0.1, 0.2, 0.08); toon(1319, 0.2, 0.4, 0.08); }
-    setTimeout(() => { if(stuurVoor === l) sluitStuur(); }, 2600); }
+    if(stuurVoor === l){   // (v1.22) blijft staan tot de speler zelf sluit
+      m.textContent = T('Verstuurd! Je level wordt bewonderd én gecontroleerd door de maker van Oelieboelie. Wie weet staat het straks bij ‘Levels van anderen’!');
+      ok.style.display = 'none'; const dicht = document.getElementById('stuurNee'); dicht.textContent = T('Sluiten'); dicht.focus(); }
+    if(OPTIES.geluid){ toon(659, 0, 0.2, 0.08); toon(880, 0.1, 0.2, 0.08); toon(1319, 0.2, 0.4, 0.08); } }
   catch(e){ console.warn(e); m.style.color = '#b0342c';
     m.textContent = e.message === 'te groot' ? T('Dit level is te groot om te versturen.') : T('Het versturen lukte niet. Ben je met internet verbonden? Probeer het straks nog eens.');
     ok.disabled = false; }
   stuurBezig = false; }
 document.getElementById('stuurNee').onclick = sluitStuur;
 document.getElementById('stuurOk').onclick = stuurVerstuur;
+document.getElementById('stuurSpeel').onclick = () => { const l = stuurVoor; if(!l) return; sluitStuur(); mijnKlik({ soort: 'speel', l }, 0); };   // (v1.24)
 document.getElementById('stuurVink').onchange = e => { document.getElementById('stuurOk').disabled = !e.target.checked; };
 document.getElementById('stuurNaam').addEventListener('keydown', e => { if(e.key === 'Escape') sluitStuur(); });
 // (v0.56) rode stempel 'INGESTUURD', een beetje scheef, alsof hij erop gedrukt is

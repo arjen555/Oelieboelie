@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Oelieboelie v3.93</title>
+<title>Oelieboelie v4.2</title>
 <style>
   :root{ --bg:#16202b; --panel:#1f2b38; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
   *{box-sizing:border-box}
@@ -305,7 +305,7 @@
 // =====================================================================
 const TEKST = {   // (v2.53) de zinnen worden opgezocht in talen.js: T('Nederlandse zin') geeft de gekozen taal
   titel: 'Oelieboelie',
-  versie: 'v3.93 · techmuur',
+  versie: 'v4.2 · Onthoudt welke eigen levels je zelf hebt uitgespeeld (nodig om in te sturen)',
   uitlegTeller: { getekend: T('Getekend'), wolk: nodig => T('In de toverwolk · nodig: {nodig}', { nodig }), af: T('Af') },
   draaiScherm: T('Draai je scherm een kwartslag'),
   gum: T('Uitgummen: wie nog rondloopt wordt uitgegumd en het level stopt (twee keer drukken)'),
@@ -843,6 +843,8 @@ function zonderLosseBlokjes(rijen){
     if('GRPZI'.includes(r[y][x]) && leeg(x-1, y) && leeg(x+1, y) && leeg(x, y-1) && leeg(x, y+1)) r[y][x] = '.';
   return r.map(rij => rij.join(''));
 }
+const HEL_SOORTEN = new Set([STEEN, GROND, MUUR, STAAL]);   // (v3.98) hiervan kan een helling gemaakt zijn (rots en ijs zijn STEEN, planeet en snoep GROND, printplaat MUUR)
+helVast = (x, y) => HEL_SOORTEN.has(blokOp(x, y));
 function maakLevel(d){
   d = { ...d, raster: zonderLosseBlokjes(d.raster) };
   const breed = d.breedte, raster = new Uint8Array(breed*LEVEL_HOOGTE);
@@ -857,6 +859,8 @@ function maakLevel(d){
     objecten: (d.objecten || []).map((o, i) => ({...o, latId: i})), objKaart: null,   // (v2.44) latId: elk object een eigen nummer (gaat mee als het valt)
     onder: new Map(), gang: new Set(), trapVan: new Map(), trapKant: new Map(),
     glas: maakGlas(d, breed), gebouw: maakGebouw(raster, breed), scheiding: scheidingSet(d.raamscheidingen, breed, LEVEL_HOOGTE), naden: nadenSet(d.schijnnaden, breed, LEVEL_HOOGTE, d.raamscheidingenLiggend), ramen: null,
+    hel: maakHellingen([...helMap(d.hellingen, (x, y) => (x < 0 || y < 0 || x >= breed || y >= LEVEL_HOOGTE) ? -1 : y*breed + x)].filter(([k]) => k >= 0).map(([k, t]) => [k % breed, Math.floor(k/breed), t]),
+      breed, LEVEL_HOOGTE, (x, y) => x >= 0 && y >= 0 && x < breed && y < LEVEL_HOOGTE && HEL_SOORTEN.has(raster[y*breed + x])),   // (v3.98) hellingen, zie gedeeld.js
     schuin: maakSchuin(d, breed, raster) };   // (v3.81) schuin glas   // (v3.20) naden: schijnnaden
 }
 // (v3.7) waar de inboedel te zien is: staal en glas, en (v3.10) de lege ruimte binnen een toren (zie isBinnen in gedeeld.js)
@@ -949,6 +953,7 @@ function objectOp(bx, by){
 // hoort dit blokje bij een gang van Rocky? (daar groeit geen gras en glijdt niemand van een helling)
 const gangOp = (bx, by) => !!(level.gang && bx >= 0 && by >= 0 && bx < level.breed && level.gang.has(by*level.breed + bx));
 function steileHelling(bx, by){ if(level.schuin){ const g = glasHelling(bx, by); if(g) return g; }   // (v3.81) schuin glas
+  if(HEL){ const v = helSteil(bx, by); if(v) return v; }   // (v3.98) een steile helling van blokjes
   const o = objectOp(bx, by); return (o && ((o.soort === 'helling' && o.maat === 'steil') || (o.soort === 'schuin' && o.steil))) ? o : null; }
 const blokOp = (bx,by) => (bx<0||by<0||bx>=level.breed||by>=LEVEL_HOOGTE) ? LEEG : level.raster[by*level.breed+bx];
 // (v1.54) welk materiaal ligt hier? (0 = gewoon)
@@ -1196,7 +1201,7 @@ function zachtVeld(i, j, uit){
   }
   uit[0] = uit[1] = uit[2] = uit[3] = uit[4] = 0;
   if(eigen > ZACHT_MAT || !soorten) return;                     // in iets anders vasts: daar tekenen we niets
-  if(eigen === 0 && (S <= 0.25 || S - w9 < w9)) return;         // een hoekje opvullen alleen als er genoeg omheen ligt
+  if(eigen === 0 && (S <= 0.25 || S - w9 < w9 || helRand(bx, by))) return;         // een hoekje opvullen alleen als er genoeg omheen ligt
   const ruw = (soorten & 0b10010) ? ROTS_RUW*(zachtRuis(i, j) - 0.5) : 0;   // rots en ijs: brokkelig (ZACHT_RUW)
   for(let m = 0; m < ZACHT_MAT; m++){
     if(!(soorten & (1 << m))) continue;
@@ -1281,14 +1286,14 @@ function tekenZacht(c, k0, r0, k1, r1, H){
 function zachtSoort(bx, by){
   bx = bx < 0 ? 0 : bx >= level.breed ? level.breed - 1 : bx; by = by < 0 ? 0 : by >= LEVEL_HOOGTE ? LEVEL_HOOGTE - 1 : by;
   const i = by*level.breed + bx, s = level.raster[i];
-  if(s === LEEG) return 0;
+  if(s === LEEG){ const r = HEL && helRest(bx, by); return r ? zachtSoort(r[0], r[1]) : 0; }   // (v3.98) het puntje van een helling telt als vol
   const m = level.mat ? level.mat[i] : 0;
   if(s === GROND) return m === MAT_PLANEET ? 3 : m === MAT_SNOEP ? 4 : 1;
   if(s === STEEN){ if(m === MAT_IJS) return 5; if(level.rots && level.rots[i]) return 2; }
   return 9;
 }
 // gras mag er alleen komen onder open lucht (niet onder een helling of in de gang van Rocky)
-function zachtGras(bx, by){ return blokOp(bx, by) === LEEG && !inHellingVak(level.objecten, bx, by) && !gangOp(bx, by); }
+function zachtGras(bx, by){ return blokOp(bx, by) === LEEG && !(HEL && helRest(bx, by)) && !inHellingVak(level.objecten, bx, by) && !gangOp(bx, by); }
 const tekenZelf = (s, i) => (s === STEEN && !(level.rots && level.rots[i]) && !(level.mat && level.mat[i] === MAT_IJS)) || (s === MUUR && !(level.mat && level.mat[i] > MAT_STEKEL)) || s === BAKSTEEN || s === STAAL;   // (v3.87) stekelmuur: zie tekenStekels; grond en rots: zie tekenZacht; glas: zie tekenRamen
 // waar de voeten van een o op zachte grond of rots getekend worden: op de afgeronde rand (alleen uiterlijk)
 const ZACHT_FASEN = new Set(['lopen', 'landen', 'eten', 'krak', 'leggen', 'weigeren', 'aanloop', 'richten', 'gooien', 'haakVliegt', 'trekken', 'oprollen', 'vasthouden', 'wachten', 'pakken', 'mikken', 'ruzie', 'kijken', 'getikt', 'fairyLandt', 'tikken', 'kiezen', 'toveren']);
@@ -1313,6 +1318,7 @@ function zachtOppervlak(x, voetY){
   return voetY + h;
 }
 function zachtOppRekenen(x, voetY){
+  if(HEL){ const h = helVoet(x, voetY, BLOK); if(h !== null) return h; }   // (v3.98) op een helling: precies op de schuine lijn
   const s = zachtSoort(Math.floor(x/BLOK), Math.round(voetY/BLOK));
   if(s < 1 || s > ZACHT_MAT) return voetY;
   const v = new Float32Array(ZACHT_MAT); let vorig = null;
@@ -1339,6 +1345,17 @@ function knoopLosVan(o){
 const knoopPaar = (A, B) => !!level.knoopParen && A.latId !== undefined && B.latId !== undefined && level.knoopParen.has(knoopPaarSleutel(A, B));
 naObjectPlaatjes(() => { if(level) vernieuwVast(); });
 naStekelPlaatjes(() => { if(level && stekelRijen()) vernieuwVast(); });
+// (v3.98) hellingen: hoe ziet het materiaal op dit blokje eruit, en is het hier open (lucht, water of vuur)?
+function helStijlOp(x, y){
+  const z = blokOp(x, y); if(!HEL_SOORTEN.has(z)) return null;
+  const m = matOp(x, y);
+  if(z === GROND) return m === MAT_PLANEET ? { naam: 'planeet', vul: matPatroon.planeet || '#b44fc4' } : m === MAT_SNOEP ? { naam: 'snoep', vul: matPatroon.snoep || '#e0904a' } : { naam: 'grond', vul: grondPatroon || '#8a5a34' };
+  if(z === STEEN) return m === MAT_IJS ? { naam: 'ijs', vul: matPatroon.ijs || '#e6eeee' } : { naam: 'steen', vul: steenPatroon || '#8a929c', strak: !(level.rots && level.rots[y*level.breed + x]) };
+  if(z === STAAL) return { naam: 'staal', vul: 'rgb(74,82,94)', strak: true };
+  if(m > MAT_STEKEL) return null;
+  return m === MAT_CHIP ? { naam: 'chip', vul: matPatroon.chip || '#2f9a3f', strak: true } : { naam: 'muur', vul: muurPatroon || '#b8603a', strak: true };
+}
+const helOpen = (x, y) => { const z = x < 0 || x >= level.breed ? STEEN : blokOp(x, y); return z === LEEG || z === WATER || z === OBJECT ? 1 : z === VUUR || z === BAKSTEEN ? 2 : 0; };
 function vernieuwVast(){
   vergeetZachtOpp();
   tegelsVuil(vastTegels);   // (v3.48) alles opnieuw
@@ -1352,6 +1369,7 @@ function vernieuwVast(){
     else if(s === VUUR) tekenKolen(vctx, x*BLOK, y*BLOK);
   }
   tekenZacht(vctx, 0, 0, level.breed - 1, LEVEL_HOOGTE - 1, LEVEL_HOOGTE);
+  tekenHellingen(vctx, BLOK, helStijlOp, helOpen);   // (v3.98)
   if(stekelRijen()) tekenStekels(vctx, level.breed, LEVEL_HOOGTE, BLOK, stekelSoort, stekelVol, stekelRijen());   // (v3.87)
   if(!level.ramen) maakLevelRamen();
   tekenRamen(vctx, level.ramen, level.breed, LEVEL_HOOGTE, BLOK, glasOp, staalOp);   // (v3.6) de ramen, half over het staal
@@ -1380,6 +1398,7 @@ function vernieuwVak(k0, r0, k1, r1){
     else if(s === VUUR) tekenKolen(c, x*BLOK, y*BLOK);
   }
   tekenZacht(c, k0 - 2, r0 - 2, k1 + 2, r1 + 2, LEVEL_HOOGTE);
+  tekenHellingen(c, BLOK, helStijlOp, helOpen, { k0: k0 - 2, r0: r0 - 2, k1: k1 + 2, r1: r1 + 2 });   // (v3.98)
   if(stekelRijen()) tekenStekels(c, level.breed, LEVEL_HOOGTE, BLOK, stekelSoort, stekelVol, stekelRijen(), { k0: k0 - 4, r0: r0 - 4, k1: k1 + 4, r1: r1 + 4 });   // (v3.87)
   for(const o of level.objecten){
     if(!objectIsVast(o) || isDing(o) || o.wiebelt || latGetrokken.has(o)) continue;
@@ -1954,7 +1973,7 @@ function nieuwSpel(){
   $('levelnaam').textContent = TEKST.levelnaam(level.nummer, level.naam, level.maker);
   vulTitelbord(level.nummer, level.naam, level.maker);
   // raster kan door Buildy veranderd zijn: opnieuw opbouwen vanuit het levelbestand
-  if(levelData){ level = maakLevel(levelData); stempelObjecten(); vernieuwVast(); staat.voorraad = {...level.typen}; }
+  if(levelData){ level = maakLevel(levelData); HEL = level.hel; stempelObjecten(); vernieuwVast(); staat.voorraad = {...level.typen}; }
   // de parachutes die in dit level klaarhangen
   staat.parachutes = level.objecten.filter(o => o.soort === 'parachute').map(o => ({...o, op: false}));
   staat.drukplaten = level.objecten.filter(o => o.soort === 'drukplaat').map(o => ({...o, aan: null, op: false}));   // (v1.71)
@@ -2004,10 +2023,12 @@ function stopRondleiding(){
 // tijdens de rondleiding: elke tik, klik of toets slaat hem over (en doet verder niets)
 window.addEventListener('pointerdown', e => { if(staat && staat.rondleiding){ stopRondleiding(); e.stopPropagation(); e.preventDefault(); } }, true);
 window.addEventListener('keydown', e => { if(staat && staat.rondleiding && e.code !== 'Escape'){ stopRondleiding(); e.stopPropagation(); e.preventDefault(); } }, true);
+let eigenAfdruk = null;   // (v4.2) vingerafdruk van een eigen level (Mijn levels of Proefspelen); gehaald = onthouden, dan mag de speler het insturen
 function laadLevel(d){
   if(!d || d.soort !== 'oelieboelie-level' || !Array.isArray(d.raster)) throw new Error(TEKST.geenLevel);
   if(d.hoogte !== LEVEL_HOOGTE) throw new Error(TEKST.oudeMaat);
-  levelData = d; level = maakLevel(d); stempelObjecten(); vernieuwVast(); nieuwSpel();
+  eigenAfdruk = IN_EDITOR || EIGEN !== null ? speelAfdruk(d) : null;   // (v4.2)
+  levelData = d; level = maakLevel(d); HEL = level.hel; stempelObjecten(); vernieuwVast(); nieuwSpel();
 }
 
 // =====================================================================
@@ -3146,6 +3167,9 @@ function glijStap(o, dt){
     const c = Math.floor(o.x/BLOK), rij = hl.richting > 0 ? hl.y + hl.n - 1 - (c - hl.x) : hl.y + (c - hl.x);
     if(!schuinOp(c, rij)){ begin(o,'vallen'); o.vy = 0; o.vx = 0; o.valStart = o.y; return; }
   }
+  if(hl.soort === 'vlak' && o.x > x0 && o.x < x1){   // (v3.98) is de helling onder hem weggegraven of opgeblazen? Dan valt hij
+    const c = Math.floor(o.x/BLOK); if(!vast(c, helStapRij(hl, c))){ begin(o,'vallen'); o.vy = 0; o.vx = 0; o.valStart = o.y; return; }
+  }
   if(Math.random() < dt*30) deeltjes(o.x, o.y, 1, { hoek:-Math.PI/2 - o.richting*0.8, spreiding:0.8, vMin:20, vMax:60, zw:250, leven:0.3, r:0.9, kleur:'rgb(200,205,212)', gloed:false });
   if(o.richting < 0 ? o.x <= x0 : o.x >= x1){
     // onderaan de helling: heelhuids neerkomen en verder lopen (of verder vallen als daar niets is)
@@ -3288,6 +3312,7 @@ function startDuiken(o){
   // op een helling: eerst de voeten netjes op het schuine vlak, zoals je hem zag lopen
   const hl = hellingOnder(o);
   if(hl){ const hy = hellingOppervlak(hl, o.x); if(Math.abs(hy - o.y) < BLOK*1.5) o.y = hy; }
+  else if(HEL){ const hy = helVoet(o.x, o.y, BLOK); if(hy !== null) o.y = hy; }   // (v3.98)
   begin(o,'duiken'); o.frame = 0; o.frameTijd = 0; o.grondY = o.y; o.zakStart = null;
   speel('fungyingrond', { volume: 0.85 });   // (v1.68)
 }
@@ -3531,6 +3556,7 @@ function uitkomen(o){
   // op een helling: precies op het schuine vlak boven de grond komen
   const hl = objectOp(kol, r+1);
   if(hl && hl.soort === 'helling'){ const hy = hellingOppervlak(hl, o.x); if(Math.abs(hy - o.oppY) < BLOK*1.5) o.oppY = hy; }
+  else if(HEL){ const hy = helVoet(o.x, o.oppY, BLOK); if(hy !== null) o.oppY = hy; }   // (v3.98)
   o.y = o.oppY + FIGUUR_HOOGTE;
   begin(o,'opspringen'); o.frame = 2;
   speel('fungyuitgrond2');   // (v1.68) jippie!
@@ -4220,6 +4246,19 @@ function robyBoorOp(p){
   }
   return beste;
 }
+// (v3.95) Arjen: vlak naast een stalen wand boorde Roby zich stuk op de lucht. Zijn schacht (6 breed) stak dan een of meer
+// kolommen in die wand, en dat telde als plafond. Nu schuift hij bij het omdraaien eerst van de wand af (hoogstens zijn halve
+// breedte), zodat hij er net naast past. Geeft de nieuwe x, of null (geen wand naast hem, of het is hier echt te smal).
+function robyNaastWand(o){
+  const boven = Math.floor((robyLijfBoven(o) - 2)/BLOK), onder = Math.round(o.y/BLOK) - 1 - MAX_STAP;
+  const wand = x => { for(let r = boven + 1; r <= onder; r++){ const i = robyRij({...o, x}, r); if(i.staal || i.glas || i.water || i.hond) return true; } return false; };
+  if(!wand(o.x)) return null;
+  const mid = Math.round(o.x/BLOK);
+  for(let k = 1; k <= ROBY_BREED/2; k++) for(const d of [-o.richting, o.richting]){
+    const x = (mid + d*k)*BLOK; if(!wand(x)) return x;
+  }
+  return null;
+}
 function robyKlik(o, r){
   o.boorRichting = r > 0 ? 1 : -1;   // (v3.87) bij een stekelmuur telt de richting
   const voetRij = Math.round(o.y/BLOK);
@@ -4237,11 +4276,14 @@ function robyKlik(o, r){
     o.terugY = o.y - ROBY_ZWEEF; o.tipX = o.x; o.tipY = o.y - ROBY_ZWEEF;
     startBoorRij(o, voetRij); return true;
   }
+  // (v3.95) naast een wand van staal of glas: rekenen vanaf de plek waar hij er net naast past
+  const nx = robyNaastWand(o), oudeX = o.x;
+  if(nx !== null) o.x = nx;
   // omhoog: eerst het plafond zoeken
   const boven = Math.floor((robyLijfBoven(o) - 2)/BLOK);
   let rp = null;
   for(let r = boven; r >= 0; r--){ if(!robyLeeg(robyRij(o, r))){ rp = r; break; } }
-  if(rp === null) return false;                                   // open lucht: niets om in te boren, er gebeurt niets
+  if(rp === null){ o.x = oudeX; return false; }                   // open lucht: niets om in te boren, er gebeurt niets
   const i = robyRij(o, rp), vr = Math.round(o.y/BLOK);
   // (v3.12) kan het niet (water, vuur, hondje of staal tegen het plafond, of staal naast zijn lijf)? Dan probeert hij het toch
   let mislukt = (i.water || i.hond) ? 'doesnotcomputer' : i.staal ? 'metaal' : null, zijStaal = false;
@@ -4261,6 +4303,7 @@ function robyKlik(o, r){
   o.midY = o.y - ROBY_ZWEEF - (ROBY_BOOR_L + ROBY_LIJF_H)/2;     // ondersteboven draaien om zijn midden
   o.stijgDoel = zijStaal ? o.y - ROBY_ZWEEF - ROBY_BOOR_L - ROBY_LIJF_H : null;   // staal naast zijn lijf: hij komt niet omhoog
   begin(o, 'draaien'); o.hoekVan = 0; o.hoekNaar = Math.PI;
+  o.schuifNaar = o.x; o.schuifVan = o.x = oudeX;   // (v3.95) tijdens het omdraaien rustig van de wand af
   return true;
 }
 // ---- (v3.12) PLOETEREN: Roby probeert te boren waar het niet kan ----
@@ -4408,6 +4451,7 @@ function robyKlaarStap(o){
 }
 function robyDraaiStap(o){
   const v = Math.min(1, (staat.tijd - o.faseStart)/ROBY_DRAAI_DUUR), e = v*v*(3 - 2*v);
+  if(o.schuifNaar != null){ o.x = v >= 1 ? o.schuifNaar : o.schuifVan + (o.schuifNaar - o.schuifVan)*e; if(v >= 1) o.schuifNaar = null; }   // (v3.95)
   o.hoek = o.hoekVan + (o.hoekNaar - o.hoekVan)*e; robyPuntVanuitMidden(o);
   if(v >= 1){ o.hoek = Math.PI; begin(o, 'opstijgen'); }
 }
@@ -5618,6 +5662,9 @@ function ijsHelling(d){
   for(let i = 0; i < m.b; i++) if(vast(d.x + i, r)){ if(L < 0) L = i; R = i; }
   if(L < 0) return 0;
   const c = (m.b - 1)/2, s = R < c ? 1 : L > c ? -1 : 0;
+  // (v3.99) Arjen: het kistje boven een gootje bleef eindeloos heen en weer schuiven. Rust hij met alleen zijn buitenste
+  // blokje op de ene rand en raakt zijn andere kant net de overkant, dan past hij niet in het gat: hij blijft liggen.
+  if(s > 0 && R === 0 && vast(d.x + m.b, r) || s < 0 && L === m.b - 1 && vast(d.x - 1, r)) return 0;
   if(!s || onder === 'ijs') return s;
   const kol = d.x + (s > 0 ? Math.ceil(c) : Math.floor(c));
   let k = 0; while(k <= DING_ZAK && r + k < LEVEL_HOOGTE && !vast(kol, r + k)) k++;
@@ -5784,6 +5831,79 @@ function ijsGlijStap(dt, loop){
       deeltjes(x, (d.y + m.h)*BLOK + g.y - 1, 1, { hoek: -Math.PI/2 - Math.sign(g.v)*0.9, spreiding: 0.7, vMin: 15, vMax: 50, zw: 300, leven: 0.3, r: 0.8, fonkel: 0.5, kleur: 'rgb(240,250,250)', gloed: false });
     }
   }
+}
+// =====================================================================
+// (v3.97) SCHUIN OP DE TRAP (Arjen: een cadeautje dat op een trap van Buildy balanceert, ziet er vreemd uit)
+// Een kist of stevig ding dat met zijn midden naast zijn steunpunt boven een trap van Buildy hangt, wordt schuin tegen
+// de treden getekend. ALLEEN HET PLAATJE: zijn blokjes (botsen, erop staan, vallen, glijden) blijven precies hetzelfde.
+// - Ligt er nog iets op, of staat er aan de lage kant een muur of ding tegenaan, dan blijft het rechtop.
+// - Ook de o's worden aangepast getekend: wie erop loopt, volgt de schuine bovenkant; wie er aan de lage kant tegenaan
+//   loopt, wordt vloeiend iets naar buiten getekend, zodat hij omdraait waar het plaatje is. Hun echte plek verandert niet.
+// staat.leun: ding -> { hoek, zak } (radialen, positief = rechts lager; zak = spelpixels omlaag in het midden)
+// =====================================================================
+const LEUN_MIN = 0.15, LEUN_ZONE = 10*BLOK, LEUN_OPZIJ_MAX = 3*BLOK;
+function leunDoel(d){
+  if(staat.glij.has(d) || d.trekHoek || d.trekZak || d.trekY || d.zakAnim || drijftNu(d)) return null;
+  const m = objectMaat(d), r = d.y + m.h, q = []; let trede = false, glad = false;
+  if(m.b < 3 || r >= LEVEL_HOOGTE) return null;
+  // (v4.0) naar welke kant hangt hij over? s = 1: loopt af naar rechts. Steekt hij aan de hoge kant een stukje voorbij de
+  // bovenste trede uit (daar is niets onder hem), dan kantelt hij ook: die kant komt juist omhoog en telt dus niet mee.
+  let A = -1, Z = -1; for(let i = 0; i < m.b; i++) if(vast(d.x + i, r)){ if(A < 0) A = i; Z = i; }
+  const c = (m.b - 1)/2, s = A < 0 ? 0 : Z < c ? 1 : A > c ? -1 : 0;
+  if(!s) return null;
+  for(let i = 0; i < m.b; i++){   // hoe diep ligt de grond onder elke kolom?
+    if(s > 0 ? i < A : i > Z){ q.push(0); continue; }   // (v4.0) steekt uit aan de hoge kant
+    let k = 0; while(k <= m.b && r + k < LEVEL_HOOGTE && !vast(d.x + i, r + k)) k++;
+    if(k > m.b) return null;
+    if(!k); else if(blokOp(d.x + i, r + k) === BAKSTEEN) trede = true; else if(HEL && helVoet((d.x + i + 0.5)*BLOK, (r + k)*BLOK, BLOK) !== null) trede = glad = true;   // (v3.98) ook tegen een helling
+    q.push(k);
+  }
+  if(!trede) return null;
+  if(s < 0) q.reverse();   // vanaf hier: loopt af naar rechts
+  for(let i = 1; i < m.b; i++) if(q[i] < q[i - 1] || q[i] - q[i - 1] > DING_ZAK) return null;
+  const x0 = q.lastIndexOf(0) + 1; if(x0 - 1 >= (m.b - 1)/2) return null;   // zijn midden rust nog op de bovenste trede: gewoon rechtop
+  if(staat.oelies.some(o => o.haak && o.haak.ding === d)) return null;
+  for(let i = 0; i < m.b; i++) if(objectOp(d.x + i, d.y - 1)) return null;   // er ligt iets op
+  for(let k = 0; k < 3; k++) for(let by = d.y; by < r; by++) if(muur(s > 0 ? d.x + m.b + k : d.x - 1 - k, by)) return null;
+  // draaien om de rand van de bovenste trede, tot hij de volgende tree (of met zijn hoek de grond) raakt
+  let helling = q[m.b - 1]/(m.b - x0);
+  for(let i = x0; i < m.b - 1; i++) if(q[i + 1] > q[i]) helling = Math.min(helling, q[i]/(i + 1 - x0));
+  return helling < LEUN_MIN ? null : { hoek: s*Math.atan(helling), zak: ((m.b/2 - x0)*helling + (glad ? 0.5 : 0))*BLOK };
+}
+function leunStap(dt){
+  const L = staat.leun || (staat.leun = new Map()), f = Math.min(1, dt*8);
+  for(const d of L.keys()) if(!level.objecten.includes(d)) L.delete(d);
+  for(const d of level.objecten){
+    if(!isGlijbaar(d)) continue;
+    const doel = leunDoel(d); let l = L.get(d);
+    if(!doel && !l) continue;
+    if(!l) L.set(d, l = { hoek: 0, zak: 0 });
+    l.hoek += ((doel ? doel.hoek : 0) - l.hoek)*f; l.zak += ((doel ? doel.zak : 0) - l.zak)*f;
+    if(!doel && Math.abs(l.hoek) < 0.003 && Math.abs(l.zak) < 0.3) L.delete(d);
+  }
+  const g = Math.min(1, dt*10);
+  for(const o of staat.oelies){
+    const [dx, dy] = L.size && ZACHT_FASEN.has(o.fase) ? leunBij(o, L) : [0, 0];
+    if(!dx && !dy && !o.leunDx && !o.leunDy) continue;
+    o.leunDx = (o.leunDx || 0) + (dx - (o.leunDx || 0))*g; o.leunDy = (o.leunDy || 0) + (dy - (o.leunDy || 0))*g;
+    if(!dx && !dy && Math.abs(o.leunDx) < 0.2 && Math.abs(o.leunDy) < 0.2) o.leunDx = o.leunDy = 0;
+  }
+}
+// hoeveel moet deze o anders getekend worden? [opzij, omlaag]
+function leunBij(o, L){
+  const bx = Math.floor(o.x/BLOK), by = Math.round(o.y/BLOK), onder = objectOp(bx, by);
+  for(const [d, l] of L){
+    const m = objectMaat(d), tan = Math.tan(l.hoek), cos = Math.cos(l.hoek), sin = Math.abs(Math.sin(l.hoek)), b = m.b*BLOK, h = m.h*BLOK, mx = d.x*BLOK + b/2;
+    if(onder === d) return [0, l.zak + h*(1 - 1/cos) + (o.x - mx)*tan];   // erbovenop
+    if(blokOp(bx, by) !== BAKSTEEN && !(HEL && helVoet(o.x, o.y, BLOK) !== null)) continue;
+    const s = l.hoek > 0 ? 1 : -1, ver = s*(o.x - mx) - b/2;   // aan de lage kant, op de trap
+    if(ver < 0 || ver > LEUN_ZONE) continue;
+    const hoekY = (d.y + m.h)*BLOK + l.zak + b/2*sin, kop = Math.max(o.y - FIGUUR_HOOGTE, hoekY - h*cos);   // onderhoek en hoofdhoogte
+    if(kop >= hoekY || o.y <= d.y*BLOK) continue;
+    const uit = Math.min(LEUN_OPZIJ_MAX, b/2*cos + (hoekY - kop)*sin/cos - b/2);   // zo ver steekt het plaatje daar buiten zijn blokjes
+    if(uit > 0){ const w = uit*(1 - ver/LEUN_ZONE); return [s*w, w*Math.abs(tan)]; }
+  }
+  return [0, 0];
 }
 // =====================================================================
 // (v3.36) DOOR HET IJS, DRIJVEN EN ZINKEN (Arjens keuzes van 14-12)
@@ -8819,6 +8939,7 @@ function werkBij(dt){
   if(!staat.centreerTijd || staat.tijd - staat.centreerTijd > 0.3){ staat.centreerTijd = staat.tijd; drijversCentreren(); }   // (v3.47)
   staat.vallers = staat.vallers.filter(f => !f.klaar);
   ijsGlijStap(dt, snelheid);   // (v2.6) kisten en stevige spullen glijden op ijs
+  leunStap(dt);   // (v3.97) schuin op een trap van Buildy (alleen getekend)
   staat.boems = staat.boems.filter(e => t - e.start < BOEM_TOTAAL);
   staat.wolkjes = staat.wolkjes.filter(w => t - w.start < WOLKJE_DUUR);
   staat.knallen = staat.knallen.filter(k => t - k.start < 8/KNAL_FPS + 0.3);
@@ -8985,7 +9106,11 @@ function tekenPlons(c, x, y, v){  // v = seconden sinds de plons
               x - PLONS_CEL*s/2, y - PLONS_ANKER*s - op, PLONS_CEL*s, PLONS_CH*s);
   c.restore();
 }
-function tekenOelie(o){
+function tekenOelie(o){   // (v3.97) bij een ding dat schuin op een trap ligt: een tikje verschoven getekend
+  if(!o.leunDx && !o.leunDy) return tekenOelieZelf(o);
+  ctx.save(); ctx.translate(o.leunDx, o.leunDy); tekenOelieZelf(o); ctx.restore();
+}
+function tekenOelieZelf(o){
   if(!loopImg.complete) return;
   const fh = fhVan(o), fw = fh*CELL_W/CELL_H, t = staat.tijd;
   let sx = 1, sy = 1, draai = 0, dy = 0, alpha = Math.min(1, (t - o.geboren)/VUL_DUUR), filter = 'none';
@@ -9534,6 +9659,10 @@ function teken(){
       if(o.trekHoek){ const m = objectMaat(o), px = (o.x + m.b/2)*BLOK, py = (o.y + m.h)*BLOK; ctx.translate(px, py); ctx.rotate(o.trekHoek); ctx.translate(-px, -py); }
       tekenDingNat(o); ctx.restore();
     }
+    else if(staat.leun && staat.leun.has(o)){   // (v3.97) schuin op een trap
+      const l = staat.leun.get(o), m = objectMaat(o), px = (o.x + m.b/2)*BLOK, py = (o.y + m.h)*BLOK;
+      ctx.save(); ctx.translate(px, py + l.zak); ctx.rotate(l.hoek); ctx.translate(-px, -py); tekenDingNat(o); ctx.restore();
+    }
     else if(drijftNu(o)){   // (v3.36) drijft: deint zachtjes op en neer
       ctx.save(); ctx.translate(drijfSchuif(o), Math.sin(staat.tijd*2.2 + o.x*0.7)*0.9 + drijfZak(o));
       const hk = drijfKantel(o); if(hk){ const m = objectMaat(o), px = (o.x + m.b/2)*BLOK, py = (o.y + m.h)*BLOK; ctx.translate(px, py); ctx.rotate(hk); ctx.translate(-px, -py); }   // (v3.40) kantelt even
@@ -9677,7 +9806,8 @@ function maakContrastVast(k0 = 0, r0 = 0, k1 = level.breed - 1, r1 = LEVEL_HOOGT
   const stekelWit = [];
   g.fillStyle = K.zacht; g.fillRect(0, 0, W, H);
   for(let y = b0; y <= b1; y++) for(let x = a0; x <= a1; x++){
-    const i = y*level.breed + x, s = level.raster[i], px = (x - a0)*BLOK, py = (y - b0)*BLOK;
+    let i = y*level.breed + x, s = level.raster[i]; const px = (x - a0)*BLOK, py = (y - b0)*BLOK;
+    if(HEL && (s === LEEG || s === WATER)){ const h = helRest(x, y); if(h){ i = h[1]*level.breed + h[0]; s = level.raster[i]; } }   // (v3.98) het puntje van een helling: de kleur van de helling
     let kl = null;
     const mt = level.mat ? level.mat[i] : 0;
     if(s === STEEN) kl = mt === MAT_IJS ? K.ijs : level.rots && level.rots[i] ? K.rots : K.steen;
@@ -10185,6 +10315,7 @@ function zetTellers(){
   const w = $('telWolk'), gehaald = staat.binnen >= level.nodig && level.nodig > 0;
   if(gehaald && !w.classList.contains('gehaald')){ w.classList.add('net'); setTimeout(() => w.classList.remove('net'), 800); }
   w.classList.toggle('gehaald', gehaald);
+  if(gehaald && eigenAfdruk){ onthoudUitgespeeld(eigenAfdruk); eigenAfdruk = null; }   // (v4.2) zie talen.js
 }
 // met een vinger: tik op een teller en de uitleg verschijnt even
 document.querySelectorAll('.tel').forEach(t => t.addEventListener('pointerdown', e => {
@@ -10262,16 +10393,32 @@ const inBallon = o => o.type === 'balloony' && (o.fase === 'opblazen' || o.fase 
 // (v1.95) Is er een Birdy gekozen, dan gaat een doelwit vóór Birdy zelf (die heeft een groot klikgebied en
 // staat midden in zijn eigen bereik). Alleen als er geen doelwit onder de muis is, telt een tik op Birdy (= niet meer kiezen).
 // (v1.98) Ook zonder gekozen Birdy: een o in het bereik van een wachtende Birdy gaat vóór die Birdy zelf.
+// (v3.94) Arjen: staan er meer o's rond de tik, dan kiest Birdy in deze volgorde: 0 = een figuur die zijn kunstje nog moet
+// doen, 1 = een blauwdruk-o, 2 = een figuur die klaar is of midden in zijn kunstje zit (oppakken zou dat afbreken),
+// 3 = Fairy of een andere Birdy (die kan hij toch niet oppakken). Binnen dezelfde groep wint de dichtstbijzijnde.
+function birdyRang(d){
+  if(d.type === 'blauwdruk') return 1;
+  if(d.type === 'fairy' || d.type === 'birdy') return 3;
+  if(inBallon(d)) return 0;                       // een tik op de ballon zelf blijft voor de ballon
+  if(d.fase !== 'lopen') return 2;                // bezig: bouwen, eten, krak
+  if(d.type === 'fungy') return 0;                // kan steeds opnieuw de grond in
+  if(d.type === 'hooky') return d.haakOp ? 2 : 0;
+  if(d.type === 'rocky') return d.hapOp ? 2 : 0;
+  if(d.type === 'bomby') return d.bomWeg ? 2 : 0;
+  return 2;                                       // Buildy en Balloony die weer lopen
+}
 function oelieOp(p){
   const k = staat.birdyKeuze && staat.oelies.includes(staat.birdyKeuze) ? staat.birdyKeuze : null;
   const doel = oelieOpZoek(p, o => k ? o !== k : (!(o.type === 'birdy' && o.fase === 'wachten') && !!birdyDieKanPakken(o)), true);
   if(doel) return doel;
   return oelieOpZoek(p, null, false);
 }
-function oelieOpZoek(p, mag, gewoonDichtst){
+function oelieOpZoek(p, mag, voorBirdy){
   let beste = null, afstand = 1e9;      // de dichtstbijzijnde blauwdruk-o
   let besteB = null, afstandB = 1e9;    // (v3.58) de dichtstbijzijnde betoverde blauwdruk-o
   let besteF = null, afstandF = 1e9;    // de dichtstbijzijnde o die al een figuur is
+  let rangF = 9;                        // (v3.94) alleen voor Birdy: de voorkeursgroep van besteF
+  const beter = (o, a) => { if(!voorBirdy) return a < afstandF; const r = birdyRang(o); if(r > rangF || (r === rangF && a >= afstandF)) return false; rangF = r; return true; };
   for(const o of staat.oelies){
     if(!klikbaar(o) || (mag && !mag(o))) continue;
     if(inBallon(o)){
@@ -10279,7 +10426,7 @@ function oelieOpZoek(p, mag, gewoonDichtst){
       const cx = o.x + BALLON_HUID_DX*ballonKant(o);
       if(p.x > cx - HUID_HALF - 6 && p.x < cx + HUID_HALF + 6 && p.y > o.y - BALLON_HOOGTE - 6 && p.y < o.y + 6){
         const a = Math.hypot(p.x - cx, p.y - (o.y - BALLON_HOOGTE/2))*0.3;
-        if(a < afstandF){ afstandF = a; besteF = o; }
+        if(beter(o, a)){ afstandF = a; besteF = o; }
       }
       continue;
     }
@@ -10291,11 +10438,11 @@ function oelieOpZoek(p, mag, gewoonDichtst){
     const vlakbij = a < FIGUUR_HOOGTE*KLIK_VANGNET*klikFactor;   // vangnet: net ernaast geklikt
     if(!binnenVak && !vlakbij) continue;
     // de oelieboelie die het dichtst bij de muis is (het stippelkader laat zien welke dat is)
-    if(o.type === 'blauwdruk' && !gewoonDichtst){
+    if(o.type === 'blauwdruk' && !voorBirdy){
       if(o.boost){ if(a < afstandB){ afstandB = a; besteB = o; } }   // (v3.58) Arjen: in de drukte gaat een betoverde o vóór de gewone o's ernaast
       else if(a < afstand){ afstand = a; beste = o; }
     }
-    else if(a < afstandF){ afstandF = a; besteF = o; }
+    else if(beter(o, a)){ afstandF = a; besteF = o; }
   }
   return besteF || besteB || beste;
 }

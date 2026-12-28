@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v3.29</title>
+<title>Oelieboelie Editor v3.35</title>
 <style>
   @font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(plaatjes/atkinson-400.woff2) format('woff2');}@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(plaatjes/atkinson-700.woff2) format('woff2');}   /* (lettertype-ombouw) leesletter voor slechtziende spelers, gratis (SIL Open Font License, zie licenties/) */
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
@@ -219,31 +219,36 @@
   #opgeslagen .uitleg{font-size:15px;margin-top:6px;opacity:.85;max-width:380px}
   /* (v3.7) VRAAGVENSTER in de stijl van Oelieboelie, in plaats van de grijze meldingen van de browser ("localhost meldt het volgende") */
   @font-face{font-family:'Sniglet';font-weight:800;src:url(plaatjes/sniglet.woff2) format('woff2');}
-  /* (v3.29) het schema 'Wat doet wat?' (knop onder de Gum) */
+  /* (v3.29) het schema 'Wat doet wat?' (knop onder de Gum). (v3.30) Arjen: zo groot als past, naast het blokjesmenu.
+     Alle maten hangen af van --sv (de lettergrootte); passSchema() zoekt de grootste die op het scherm past. */
   #schemaKnop{margin-top:6px;border-top:1px solid var(--rand);border-radius:0 0 8px 8px;padding-top:9px}
   #schemaKnop .staal{display:grid;place-items:center;background:#24364a;font-size:14px;line-height:1}
-  #schemaVenster{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(6,10,16,.7);padding:12px}
+  #schemaVenster{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(6,10,16,.7);padding:8px;overflow:hidden;font-size:var(--sv,14px)}
   #schemaVenster.open{display:flex}
-  #schemaVenster .sv-paneel{display:flex;flex-direction:column;max-width:min(calc(1180px*var(--ez,1)),98vw);max-height:96vh;background:#1b2836;border:2px solid var(--accent);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.6);overflow:hidden}
-  #schemaVenster .sv-kop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px}
-  #schemaVenster h2{margin:0;font:800 calc(22px*var(--ez,1))/1.2 'Sniglet',"Atkinson Hyperlegible",sans-serif;color:#fff;text-transform:none;letter-spacing:.3px}
+  #schemaVenster .sv-paneel{box-sizing:border-box;display:flex;flex-direction:column;max-width:100%;max-height:100%;background:#1b2836;border:2px solid var(--accent);border-radius:1em;box-shadow:0 18px 50px rgba(0,0,0,.6);overflow:hidden}
+  #schemaVenster .sv-kop{flex:none;display:flex;align-items:center;gap:.7em;flex-wrap:wrap;padding:.6em 1em .4em}
+  #schemaVenster h2{margin:0;font:800 1.6em/1.2 'Sniglet',"Atkinson Hyperlegible",sans-serif;color:#fff;text-transform:none;letter-spacing:.3px}
   #schemaVenster .sv-stand{display:flex;margin-left:auto}
-  #schemaVenster .sv-stand button{padding:8px 14px;border-radius:0;min-height:36px} #schemaVenster .sv-stand button:first-child{border-radius:8px 0 0 8px} #schemaVenster .sv-stand button:last-child{border-radius:0 8px 8px 0}
+  #schemaVenster .sv-kop button{font-size:max(1em,13px)}
+  #schemaVenster .sv-stand button{padding:.45em 1em;border-radius:0;min-height:36px} #schemaVenster .sv-stand button:first-child{border-radius:8px 0 0 8px} #schemaVenster .sv-stand button:last-child{border-radius:0 8px 8px 0}
   #schemaVenster .sv-stand button[aria-pressed=true]{background:var(--accent);color:#0f1822;border-color:var(--accent);font-weight:700}
-  #schemaVenster .sv-dicht{min-width:40px;min-height:40px;font-size:18px;line-height:1}
-  #schemaVenster .sv-rol{overflow:auto;padding:0 16px}
-  #schemaVenster table{border-collapse:separate;border-spacing:3px;font-size:calc(14px*var(--ez,1));line-height:1.25}
-  #schemaVenster thead th{position:sticky;top:0;z-index:2;background:#1b2836;padding:4px 6px;vertical-align:bottom;text-align:center;color:#fff;font-weight:700}
+  #schemaVenster .sv-kop .sv-dicht{min-width:40px;min-height:40px;font-size:max(1.2em,18px);line-height:1}
+  #schemaVenster .sv-rol{flex:1 1 auto;min-height:0;overflow:auto;padding:0 1em}
+  #schemaVenster table{border-collapse:separate;border-spacing:.2em;font-size:1em;line-height:1.2}
+  #schemaVenster thead th{position:sticky;top:0;z-index:2;background:#1b2836;padding:.1em .3em .2em;vertical-align:bottom;text-align:center;color:#fff;font-weight:700}
   #schemaVenster thead th:first-child,#schemaVenster thead th:last-child{text-align:left}
-  #schemaVenster .sv-fig{display:block;width:44px;height:46px;margin:0 auto 2px;background:center/contain no-repeat}
-  #schemaVenster tbody th{text-align:left;font-weight:700;color:#fff;padding:4px 10px 4px 4px;min-width:calc(140px*var(--ez,1))}
-  #schemaVenster tbody th i{display:inline-block;width:14px;height:20px;vertical-align:middle;border-radius:3px;margin-right:2px} #schemaVenster tbody th span{margin-left:6px}
-  #schemaVenster td{padding:5px 8px;border-radius:6px;background:#243243;min-width:calc(98px*var(--ez,1));height:calc(38px*var(--ez,1));color:#fff}
+  #schemaVenster .sv-fig{display:block;width:3.1em;height:3.2em;margin:0 auto .1em;background:center/contain no-repeat}
+  #schemaVenster tbody th{text-align:left;font-weight:700;color:#fff;padding:.2em .5em .2em .2em;white-space:nowrap}
+  #schemaVenster tbody th i{display:inline-block;width:1em;height:1.4em;vertical-align:middle;border-radius:.2em;margin-right:.15em} #schemaVenster tbody th span{margin-left:.35em}
+  #schemaVenster td{padding:.3em .55em .3em .35em;border-radius:.4em;background:#243243;height:2.5em;color:#fff;white-space:nowrap}
   #schemaVenster td b{display:inline-block;width:1.3em;text-align:center;font-size:1.1em}
   #schemaVenster td.j{background:#1d5a3c} #schemaVenster td.d{background:#6d5312} #schemaVenster td.n{background:#333d49;color:#c9d2dc} #schemaVenster td.x{background:#6e2a2a} #schemaVenster td.v{background:#24507a}
-  #schemaVenster td.anders{box-shadow:inset 0 0 0 2px #ff9be8} #schemaVenster td.extra{background:none;color:var(--text);min-width:calc(190px*var(--ez,1))}
-  #schemaVenster .sv-voet{padding:8px 18px 14px;font-size:calc(13px*var(--ez,1));line-height:1.5;color:var(--text)} #schemaVenster .sv-voet p{margin:4px 0 0}
-  #schemaVenster .sv-uitleg span{white-space:nowrap;margin-right:16px}
+  #schemaVenster td.anders{box-shadow:inset 0 0 0 .15em #ff9be8} #schemaVenster td.extra{background:none;color:var(--text);white-space:normal;min-width:10em;max-width:25em;padding-left:.6em}
+  /* smal scherm: 'En verder' staat onder de rij in plaats van ernaast, dan kunnen de letters groter */
+  #schemaVenster tr.onder{display:none} #schemaVenster.smal tr.onder{display:table-row} #schemaVenster.smal .extra:not(.los){display:none}
+  #schemaVenster tr.onder td{background:none;height:auto;max-width:none;padding:0 0 .35em .3em;white-space:normal;line-height:1.15}
+  #schemaVenster .sv-voet{flex:none;width:0;min-width:100%;box-sizing:border-box;padding:.5em 1.2em .8em;font-size:.93em;line-height:1.35;color:var(--text)} #schemaVenster .sv-voet p{margin:.2em 0 0}
+  #schemaVenster .sv-uitleg > span{display:inline-block;white-space:nowrap;margin-right:1.3em}
   body.hc #schemaVenster .sv-paneel,body.hc #schemaVenster thead th{background:#000} body.hc #schemaVenster .sv-paneel{border:3px solid #fff}
   body.hc #schemaVenster td{border:2px solid #fff;font-weight:600} body.hc #schemaVenster td.n{background:#000;color:#fff} body.hc #schemaVenster td.extra{border:0;color:#fff} body.hc #schemaVenster .sv-voet{color:#fff}
   body.hc #schemaVenster .sv-stand button[aria-pressed=true]{background:#ffd400;color:#000;border-color:#ffd400}
@@ -283,7 +288,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v3.29</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v3.35</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -325,7 +330,7 @@
 </header>
 
 <div id="knopUitleg"></div><div id="uitlegBallon" role="tooltip"></div>
-<div id="schemaVenster" role="dialog" aria-modal="true" aria-labelledby="schemaTitel"><div class="sv-paneel">
+<div id="schemaVenster" role="dialog" aria-labelledby="schemaTitel"><div class="sv-paneel">
  <div class="sv-kop"><h2 id="schemaTitel"><span data-t>Wat doet wat?</span></h2>
   <div class="sv-stand"><button id="schemaGewoon"><span data-t>Gewoon</span></button><button id="schemaBetoverd">✦ <span data-t>Betoverd door Fairy</span></button></div>
   <button id="schemaDicht" class="sv-dicht" aria-label="Sluiten" data-t-aria>✕</button></div>
@@ -367,7 +372,12 @@
   <div class="rij" id="gereedschap">
     <button data-g="penseel" class="aan" title="Vrij tekenen (P)" data-t-title><span data-t>Penseel</span></button>
     <button data-g="rechthoek" title="Rechthoek vullen (R)" data-t-title><span data-t>Rechthoek</span></button>
+    <button data-g="helling" title="Kies een blokje en trek een helling van dat materiaal, zo lang als je wilt (H)" data-t-title><span data-t>Helling</span></button>
     <button data-g="stempel" title="Stukje terrein kopiëren en steeds opnieuw neerzetten (S)" data-t-title><span data-t>Stempel</span></button>
+  </div>
+  <div class="raamInst" id="hellingInst" style="display:none">
+    <label title="Flauw: gewoon op en af lopen. Steil: te steil om op te lopen, wel om vanaf te glijden." data-t-title><span data-t>Hoek</span> <select id="hellingHoek">
+      <option value="flauw" data-t>Flauw (oplopen)</option><option value="steil" data-t>Steil (omdraaien, glijden)</option></select></label>
   </div>
   <h2><span data-t>Penseelgrootte</span></h2>
   <div class="rij" id="groottes">
@@ -545,7 +555,7 @@ function leegLevel(schermen){
   // begin met een simpele grondlaag, zodat het vel niet leeg is
   for(let y=HOOGTE-8;y<HOOGTE;y++) for(let x=0;x<breed;x++) raster[y*breed+x] = 2;
   return {
-    breed, raster, schermen, objecten: [], kleur: new Uint8Array(breed*HOOGTE), scheid: new Set(), nepV: new Set(), nepH: new Set(), scheidH: new Set(), schuin: new Map(),   // (v3.20) schuin glas: SK -> soort (zie gedeeld.js)   // (v2.74) scheidH: liggende raamscheidingen;   // (v2.63) scheid: raamscheidingen (zie SK); (v2.73) nepV/nepH: schijnnaden
+    breed, raster, schermen, objecten: [], kleur: new Uint8Array(breed*HOOGTE), scheid: new Set(), nepV: new Set(), nepH: new Set(), scheidH: new Set(), hel: new Map(), schuin: new Map(),   // (v3.32) hel: hellingen, SK -> soort (zie gedeeld.js); (v3.20) schuin glas: SK -> soort (zie gedeeld.js)   // (v2.74) scheidH: liggende raamscheidingen;   // (v2.63) scheid: raamscheidingen (zie SK); (v2.73) nepV/nepH: schijnnaden
     potlood: { x: Math.round(breed*0.12)*BLOK, y: (HOOGTE-8)*BLOK - FIGUUR_HOOGTE*2.6 },
     wolk:    { x: (breed-14)*BLOK, y: (HOOGTE-8)*BLOK - 43 }
   };
@@ -562,10 +572,10 @@ function sleeOpIjs(o){
 
 // ---- Terugdraaien ----
 let terug = [], vooruit = [];
-function momentopname(){ return { raster: level.raster.slice(), kleur: level.kleur.slice(), breed: level.breed, schermen: level.schermen, scheid: new Set(level.scheid || []), nepV: new Set(level.nepV || []), nepH: new Set(level.nepH || []), scheidH: new Set(level.scheidH || []), schuin: new Map(level.schuin || []),
+function momentopname(){ return { raster: level.raster.slice(), kleur: level.kleur.slice(), breed: level.breed, schermen: level.schermen, scheid: new Set(level.scheid || []), nepV: new Set(level.nepV || []), nepH: new Set(level.nepH || []), scheidH: new Set(level.scheidH || []), schuin: new Map(level.schuin || []), hel: new Map(level.hel || []),
   potlood:{...level.potlood}, wolk:{...level.wolk}, objecten: level.objecten.map(o => ({...o})) }; }
 function bewaarStap(){ terug.push(momentopname()); if(terug.length>100) terug.shift(); vooruit = []; }
-function zetTerug(s){ level.raster = s.raster; level.kleur = s.kleur; level.breed = s.breed; level.schermen = s.schermen; level.scheid = s.scheid || new Set(); level.nepV = s.nepV || new Set(); level.nepH = s.nepH || new Set(); level.scheidH = s.scheidH || new Set(); level.schuin = s.schuin || new Map();
+function zetTerug(s){ level.raster = s.raster; level.kleur = s.kleur; level.breed = s.breed; level.schermen = s.schermen; level.scheid = s.scheid || new Set(); level.nepV = s.nepV || new Set(); level.nepH = s.nepH || new Set(); level.scheidH = s.scheidH || new Set(); level.schuin = s.schuin || new Map(); level.hel = s.hel || new Map();
   level.potlood = s.potlood; level.wolk = s.wolk; level.objecten = s.objecten; $('breedte').value = String(s.schermen); pasMaatAan(); vernieuwVast(); markeerGewijzigd(); }
 function ongedaan(){ if(!terug.length) return; vooruit.push(momentopname()); zetTerug(terug.pop()); }
 function herhaal(){ if(!vooruit.length) return; terug.push(momentopname()); zetTerug(vooruit.pop()); }
@@ -749,7 +759,7 @@ function zachtVeld(i, j, uit){
   }
   uit[0] = uit[1] = uit[2] = uit[3] = uit[4] = 0;
   if(eigen > ZACHT_MAT || !soorten) return;                     // in iets anders vasts: daar tekenen we niets
-  if(eigen === 0 && (S <= 0.25 || S - w9 < w9)) return;         // een hoekje opvullen alleen als er genoeg omheen ligt
+  if(eigen === 0 && (S <= 0.25 || S - w9 < w9 || helRand(bx, by))) return;         // een hoekje opvullen alleen als er genoeg omheen ligt
   const ruw = (soorten & 0b10010) ? ROTS_RUW*(zachtRuis(i, j) - 0.5) : 0;   // rots en ijs: brokkelig (ZACHT_RUW)
   for(let m = 0; m < ZACHT_MAT; m++){
     if(!(soorten & (1 << m))) continue;
@@ -834,9 +844,10 @@ const ZACHT_VAN = { 2: 1, 6: 2, 7: 3, 8: 4, 10: 5 };
 function zachtSoort(bx, by){
   bx = bx < 0 ? 0 : bx >= level.breed ? level.breed - 1 : bx; by = by < 0 ? 0 : by >= HOOGTE ? HOOGTE - 1 : by;
   const i = by*level.breed + bx, s = level.raster[i];
+  if(s === 0 && HEL){ const r = helRest(bx, by); if(r) return zachtSoort(r[0], r[1]); }   // (v3.32) het puntje van een helling telt als vol
   return s === 0 ? (objBezet[i] ? 9 : 0) : ZACHT_VAN[s] || 9;
 }
-function zachtGras(bx, by){ return blok(bx, by) === 0 && !(bx >= 0 && by >= 0 && bx < level.breed && by < HOOGTE && objBezet[by*level.breed + bx]) && !inHellingVak(level.objecten, bx, by); }
+function zachtGras(bx, by){ return blok(bx, by) === 0 && !(HEL && helRest(bx, by)) && !(bx >= 0 && by >= 0 && bx < level.breed && by < HOOGTE && objBezet[by*level.breed + bx]) && !inHellingVak(level.objecten, bx, by); }
 const kleurDoek = document.createElement('canvas'), kleurCtx = kleurDoek.getContext('2d');   // één pixel per blokje
 function vernieuwKleur(){
   kleurDoek.width = level.breed; kleurDoek.height = HOOGTE;
@@ -846,6 +857,7 @@ function vernieuwKleur(){
 function vernieuwVast(){
   vernieuwKleur();
   schuinOpruimen();   // (v3.20)
+  hellingenBijwerken();   // (v3.32)
   bepaalObjBezet();
   vctx.clearRect(0,0,vast.width/VAST_SCHAAL,vast.height/VAST_SCHAAL);
   for(let y=0;y<HOOGTE;y++) for(let x=0;x<level.breed;x++){
@@ -854,6 +866,7 @@ function vernieuwVast(){
     else if(s === STAAL_ID) tekenStaalBlok(vctx, x, y, BLOK, edStaalOp);   // (v2.63)
   }
   tekenZacht(vctx, 0, 0, level.breed - 1, HOOGTE - 1, HOOGTE);
+  tekenHellingen(vctx, BLOK, edHelStijl, edHelOpen);   // (v3.32)
   tekenEdStekels(vctx);   // (v3.23)
   edRamen = maakRamen(level.breed, HOOGTE, edGlasOp, scheidingVoorBreedte(), editorNaden());   // (v2.63) de ramen, net als in het spel; (v2.73) met schijnnaden
   tekenRamen(vctx, edRamen, level.breed, HOOGTE, BLOK, edGlasOp, edStaalOp);
@@ -897,6 +910,7 @@ kolenImg.addEventListener('load', () => { if(level) vernieuwVast(); });
 // (v0.90) tijdens het penselen alleen het stukje rond het penseel opnieuw tekenen: dat scheelt veel bij brede levels
 function vernieuwGebied(x0, y0, x1, y1){
   schuinOpruimen();   // (v3.20)
+  hellingenBijwerken();   // (v3.32)
   if(level.raster.some(isStekelId)){ x0 = 0; y0 = 0; x1 = level.breed - 1; y1 = HOOGTE - 1; }   // (v3.23) de stekels van een hele rij verschuiven mee
   const c = vctx;
   c.save(); c.beginPath(); c.rect((x0 - 2)*BLOK, (y0 - 2)*BLOK, (x1 - x0 + 5)*BLOK, (y1 - y0 + 5)*BLOK); c.clip();
@@ -907,6 +921,7 @@ function vernieuwGebied(x0, y0, x1, y1){
     else if(s === STAAL_ID) tekenStaalBlok(c, x, y, BLOK, edStaalOp);   // (v2.63)
   }
   tekenZacht(c, x0 - 3, y0 - 3, x1 + 3, y1 + 3, HOOGTE);
+  tekenHellingen(c, BLOK, edHelStijl, edHelOpen, { k0: x0 - 3, r0: y0 - 3, k1: x1 + 3, r1: y1 + 3 });   // (v3.32)
   tekenEdStekels(c);   // (v3.23)
   edRamen = maakRamen(level.breed, HOOGTE, edGlasOp, scheidingVoorBreedte(), editorNaden());   // (v2.63) (v2.73)
   tekenRamen(c, edRamen, level.breed, HOOGTE, BLOK, edGlasOp, edStaalOp, { k0: x0 - 3, r0: y0 - 3, k1: x1 + 3, r1: y1 + 3 });
@@ -1080,6 +1095,60 @@ function raampartijVak(r){
   const n = Math.floor((r.y1 - r.y0)/stap);
   return { ...r, y0: r.y1 - n*stap, n, h, stap };
 }
+// (v3.32) HELLINGEN van elk materiaal (Arjen; zie gedeeld.js). level.hel: SK(x, y) -> soort 1-4. Kies een blokje, dan het
+// gereedschap Helling, en trek van de voet naar de top (of andersom).
+const HEL_NAAM = { 1: 'steen', 2: 'grond', 3: 'muur', 6: 'rots', 7: 'planeet', 8: 'snoep', 9: 'chip', 10: 'ijs', 11: 'staal' };   // blokjes waar je een helling van kunt maken
+helVast = (x, y) => !!HEL_NAAM[blok(x, y)];
+function hellingenBijwerken(){   // weggegumde stukjes vergeten, en uitrekenen wat er nu te zien is
+  if(!level.hel) level.hel = new Map();
+  for(const k of [...level.hel.keys()]) if(skX(k) < level.breed && !helVast(skX(k), skY(k))) level.hel.delete(k);
+  HEL = level.hel.size ? maakHellingen([...level.hel].map(([k, t]) => [skX(k), skY(k), t]), level.breed, HOOGTE, helVast) : null;
+}
+function edHelStijl(x, y){
+  const s = blok(x, y), naam = HEL_NAAM[s]; if(!naam) return null;
+  const vul = { steen: steenPatroon || '#8a929c', rots: steenPatroon || '#8a929c', grond: grondPatroon || '#8a5a34', muur: muurPatroon || '#b8603a', chip: matPatroon.chip || '#2f9a3f',
+    planeet: matPatroon.planeet || '#b44fc4', snoep: matPatroon.snoep || '#e0904a', ijs: matPatroon.ijs || '#e6eeee', staal: 'rgb(74,82,94)' }[naam];
+  return { naam, vul, strak: s === 1 || s === 3 || s === 9 || s === 11 };
+}
+const edHelOpen = (x, y) => { const s = x < 0 || x >= level.breed ? 1 : blok(x, y); return s === 0 || s === 4 ? 1 : s === 5 ? 2 : 0; };
+function hellingenNaarBestand(){   // -> [[x, y, soort, n], ...] vanaf de voet
+  hellingenBijwerken(); const uit = [];
+  for(const [x, y, t] of HEL ? HEL.lijst : []){
+    if(helOp(x - HEL_DX[t], y - HEL_DY[t]) === t) continue;
+    let n = 1; while(helOp(x + n*HEL_DX[t], y + n*HEL_DY[t]) === t) n++;
+    uit.push([x, y, t, n]);
+  }
+  return uit.length ? { hellingen: uit } : {};
+}
+// van het slepen (a = begin, z = eind) naar een helling: voet (x, y), aantal stappen n en soort t
+function hellingPlan(a, z){
+  const steil = $('hellingHoek').value === 'steil', af = z.y > a.y, voet = af ? z : a, top = af ? a : z;
+  const r = top.x === voet.x ? 1 : top.x > voet.x ? 1 : -1, b = Math.abs(z.x - a.x) + 1, h = Math.abs(z.y - a.y) + 1;
+  const n = Math.max(1, steil ? Math.max(b, Math.round(h/2)) : Math.max(Math.round(b/2), h)), B = steil ? n : 2*n, H = steil ? 2*n : n;
+  // begin je bij de top, dan blijft de top op zijn plek; anders de voet
+  const vx = af ? a.x - r*(B - 1) : a.x, vy = af ? a.y + H - 1 : a.y;
+  return { steil, r, n, b: B, h: H, vx, vy, t: (steil ? 3 : 1) + (r < 0 ? 1 : 0) };
+}
+function maakHelling(a, z, soort){
+  const p = hellingPlan(a, z);
+  if(p.n < 2){ meld('Te klein: trek de helling wat langer.'); return; }
+  bewaarStap();
+  const W = level.breed, zet = (x, y) => { if(x < 0 || y < 0 || x >= W || y >= HOOGTE) return; level.raster[y*W + x] = soort; level.hel.delete(SK(x, y)); level.schuin.delete(SK(x, y)); };
+  const merk = [];
+  for(let i = 0; i < p.n; i++){
+    if(p.steil){ const x = p.vx + p.r*i; for(let y = p.vy - 2*i; y <= p.vy; y++) zet(x, y); merk.push([x, p.vy - 2*i]); }
+    else { for(let k = 2*i + 1; k < p.b; k++) zet(p.vx + p.r*k, p.vy - i); merk.push([p.vx + p.r*(2*i + 1), p.vy - i]); }
+  }
+  for(const [x, y] of merk) if(x >= 0 && y >= 0 && x < W && y < HOOGTE) level.hel.set(SK(x, y), p.t);
+  vernieuwVast(); markeerGewijzigd();
+  meld(T('Helling van {b} blokjes breed en {h} hoog. Ctrl+Z haalt hem weg.', { b: p.b, h: p.h }));
+}
+function tekenHellingVoorbeeld(){
+  const p = hellingPlan(muis.sleepStart, muis.blok), x0 = (p.r > 0 ? p.vx : p.vx + 1)*BLOK, y0 = (p.vy + 1)*BLOK, x1 = x0 + p.r*p.b*BLOK, y1 = y0 - p.h*BLOK;
+  ctx.fillStyle = 'rgba(127,178,255,.45)'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x1, y0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5/schaal; ctx.stroke();
+  tekenLabel(p.b + ' × ' + p.h, (x0 + x1)/2, y1 - 6);
+}
 // (v3.20) SCHUIN GLAS: verdiepingen net als bij de Raampartij, maar met een of twee schuine kanten (45 graden).
 // Rij 0 is de brede kant (een stalen balk over de volle breedte), rij i schuift aan een schuine kant i-1 blokjes in.
 // Langs een schuine kant krijgt elke verdieping een eigen driehoekige ruit; de ramen daarachter zijn recht (die kan
@@ -1131,7 +1200,7 @@ function maakRaampartij(r0){
     const spant = (r.y1 - y) % r.stap === 0;
     for(let x = r.x0; x <= r.x1; x++) level.raster[y*W + x] = spant ? STAAL_ID : glas;
   }
-  for(let y = r.y0; y <= r.y1; y++) for(let x = r.x0; x <= r.x1; x++) level.schuin.delete(SK(x, y));   // (v3.20)
+  for(let y = r.y0; y <= r.y1; y++) for(let x = r.x0; x <= r.x1; x++){ level.schuin.delete(SK(x, y)); level.hel.delete(SK(x, y)); }   // (v3.20) (v3.32)
   // scheidingen: oude in de rechthoek weg; aan de buitenkant en tussen de ramen nieuwe
   for(let y = r.y0; y <= r.y1; y++) for(let x = r.x0; x <= r.x1 + 1; x++) level.scheid.delete(SK(x, y));
   const breed = r.x1 - r.x0 + 1, rb = Math.max(0, Math.round(+$('raamBreedte').value || 0));
@@ -1601,12 +1670,13 @@ function tekenVoorbeeld(t){
     if(i >= 0){ ctx.save(); ctx.lineWidth = 1.5/schaal; ctx.setLineDash([4/schaal,3/schaal]); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke(objectPad(level.objecten[i])); ctx.restore(); }
     return;
   }
-  if(gereedschap === 'rechthoek' && muis.sleepStart && soortKeuze !== null){
+  if(gereedschap === 'helling' && muis.sleepStart && soortKeuze !== null){ ctx.save(); tekenHellingVoorbeeld(); ctx.restore(); }   // (v3.32)
+  else if(gereedschap === 'rechthoek' && muis.sleepStart && soortKeuze !== null){
     const r = rechthoekVan(muis.sleepStart, muis.blok);
     ctx.fillStyle = muis.gummen ? 'rgba(255,90,90,.25)' : 'rgba(127,178,255,.25)';
     ctx.fillRect(r.x0*BLOK, r.y0*BLOK, (r.x1-r.x0+1)*BLOK, (r.y1-r.y0+1)*BLOK);
   } else if(soortKeuze !== null){
-    const n = gereedschap === 'rechthoek' ? 1 : penseel, o = Math.floor((n-1)/2);
+    const n = gereedschap === 'rechthoek' || gereedschap === 'helling' ? 1 : penseel, o = Math.floor((n-1)/2);
     ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5/schaal;
     ctx.strokeRect((muis.blok.x-o)*BLOK, (muis.blok.y-o)*BLOK, n*BLOK, n*BLOK);
   }
@@ -1687,6 +1757,7 @@ function markeer(){
     if(r && !(soortKeuze !== null && (r.dataset.groep ? (groepVan(soortKeuze) || {}).sleutel === r.dataset.groep : isStekelId(soortKeuze)))) f.blur(); }
   document.querySelectorAll('[data-soort]').forEach(b => b.classList.toggle('aan', soortKeuze !== null && +b.dataset.soort === soortKeuze));
   document.querySelectorAll('[data-plek]').forEach(b => b.classList.toggle('aan', b.dataset.plek === plekKeuze));
+  $('hellingInst').style.display = gereedschap === 'helling' ? '' : 'none';   // (v3.32)
   $('schuinInst').style.display = gereedschap === 'schuinglas' ? '' : 'none';   // (v3.20)
   document.querySelectorAll('#gereedschap button, #raamgereedschap button').forEach(b => b.classList.toggle('aan', b.dataset.g === gereedschap));
   // (v2.68) de Glas-regel: aan als je glas schildert, de gekozen kleur in het vakje en omrand in het rijtje
@@ -1781,9 +1852,7 @@ const OBJ_MENU = [
   { groep: 'Bouwvormen', rijen: [
     { naam: 'Boog', uitleg: 'Vast. Eroverheen lopen, of eronderdoor als je tussen de poten zit.', opties: [
       { soort:'boog', maat:'klein', label:'klein' }, { soort:'boog', maat:'groot', label:'groot' } ] },
-    { naam: 'Helling', uitleg: 'Flauw: gewoon op en af lopen. Steil: te steil om op te lopen, wel om vanaf te glijden.', opties: [
-      { soort:'helling', maat:'flauw', richting:1, label:'flauw ↗' }, { soort:'helling', maat:'flauw', richting:-1, label:'flauw ↖' },
-      { soort:'helling', maat:'steil', richting:1, label:'steil ↗' }, { soort:'helling', maat:'steil', richting:-1, label:'steil ↖' } ] },
+    // (v3.32) Helling staat nu bij Gereedschap (van elk materiaal, elke lengte). De oude hellingobjecten in bestaande levels blijven werken.
     { naam: 'Balk liggend', uitleg: 'Dik en stevig.', opties: ['kort','middel','lang'].map(m => ({ soort:'balk', maat:m, stand:'horizontaal', label:m })) },
     { naam: 'Balk staand', uitleg: 'Een paal of muurtje.', opties: ['kort','middel','lang'].map(m => ({ soort:'balk', maat:m, stand:'verticaal', label:m })) },
     { naam: 'Plank', uitleg: 'Dun, voor loopstukken.', opties: ['kort','middel','lang'].map(m => ({ soort:'plank', maat:m, label:m })) }
@@ -2117,6 +2186,10 @@ function kiesGereedschap(g){
        : g === 'schijnnaad' ? 'Schijnnaad: klik op een stalen spant tussen twee ramen, of op een raamscheiding. De speler ziet nog steeds twee ramen, maar ze breken samen. Rechtermuis zet het terug.'
                             : 'Raamrand: klik op de rand tussen twee ruiten om te wisselen. Liggend: stalen balk, glas op glas (Roby), één raam. Staand: twee ramen of één raam. Rechtermuis: terug naar staal of weghalen.');
   }
+  if(g === 'helling'){   // (v3.32)
+    objectKeuze = null; plekKeuze = null; sluitObjectMenu(); if(soortKeuze === null || !HEL_NAAM[soortKeuze]) soortKeuze = 2;
+    meld('Helling: kies links een blokje en trek van de voet naar de top. Flauw of steil kies je onder Gereedschap.');
+  }
   if(g === 'stempel'){
     objectKeuze = null; plekKeuze = null; sluitObjectMenu();
     meld(stempel ? 'Stempel: klik om nog een kopie neer te zetten. Rechtermuis = ander stukje kiezen.'
@@ -2133,7 +2206,8 @@ function pakStempel(r){
   if(!vol && !objecten.length){ meld('Daar staat niets: trek de rechthoek om een stukje terrein.'); return; }
   const scheid = [...(level.scheid || [])].filter(k => skX(k) > r.x0 && skX(k) <= r.x1 && skY(k) >= r.y0 && skY(k) <= r.y1).map(k => [skX(k) - r.x0, skY(k) - r.y0]);   // (v2.63)
   const schuin = [...(level.schuin || [])].filter(([k]) => skX(k) >= r.x0 && skX(k) <= r.x1 && skY(k) >= r.y0 && skY(k) <= r.y1).map(([k, t]) => [skX(k) - r.x0, skY(k) - r.y0, t]);   // (v3.20)
-  stempel = { b, h, vakjes, kleuren, objecten, scheid, schuin, vorige: { x: r.x0, y: r.y0 } };
+  const hel = [...(level.hel || [])].filter(([k]) => skX(k) >= r.x0 && skX(k) <= r.x1 && skY(k) >= r.y0 && skY(k) <= r.y1).map(([k, t]) => [skX(k) - r.x0, skY(k) - r.y0, t]);   // (v3.32) hellingen gaan mee
+  stempel = { b, h, vakjes, kleuren, objecten, scheid, schuin, hel, vorige: { x: r.x0, y: r.y0 } };
   meld(T('Stempel van {b}×{h} blokjes{met}. Klik om een kopie neer te zetten; Shift = recht onder of naast de vorige; Alt = lucht overslaan.', { b, h, met: objecten.length ? ' (' + T(objecten.length > 1 ? 'met {n} objecten' : 'met 1 object', { n: objecten.length }) + ')' : '' }));
 }
 function stempelPlek(shift){   // linksboven van de kopie, gecentreerd op de muis
@@ -2152,8 +2226,9 @@ function zetStempel(p, alt){
     if(k && bx >= 0 && by >= 0 && bx < level.breed && by < HOOGTE) level.kleur[by*level.breed + bx] = k;
   }
   for(let y = p.y; y < p.y + s.h; y++) for(let x = p.x + 1; x < p.x + s.b; x++) level.scheid.delete(SK(x, y));   // (v2.63) raamscheidingen gaan mee
-  for(let y = 0; y < s.h; y++) for(let x = 0; x < s.b; x++) if(s.vakjes[y*s.b + x] || !alt) level.schuin.delete(SK(p.x + x, p.y + y));   // (v3.20) schuin glas gaat mee
+  for(let y = 0; y < s.h; y++) for(let x = 0; x < s.b; x++) if(s.vakjes[y*s.b + x] || !alt){ level.schuin.delete(SK(p.x + x, p.y + y)); level.hel.delete(SK(p.x + x, p.y + y)); }   // (v3.20) schuin glas gaat mee
   for(const [dx, dy, t] of s.schuin || []){ const x = p.x + dx, y = p.y + dy; if(x >= 0 && x < level.breed && y >= 0 && y < HOOGTE) level.schuin.set(SK(x, y), t); }
+  for(const [dx, dy, t] of s.hel || []){ const x = p.x + dx, y = p.y + dy; if(x >= 0 && x < level.breed && y >= 0 && y < HOOGTE) level.hel.set(SK(x, y), t); }   // (v3.32)
   for(const [dx, dy] of s.scheid || []){ const x = p.x + dx, y = p.y + dy; if(x > 0 && x < level.breed && y >= 0 && y < HOOGTE) level.scheid.add(SK(x, y)); }
   for(const o of s.objecten){
     const n = { ...o, x: p.x + o.x, y: p.y + o.y }, m = objectMaat(n);
@@ -2351,6 +2426,10 @@ doek.addEventListener('pointerdown', e => {
     return;
   }
   if(soortKeuze === null) return;
+  if(gereedschap === 'helling' && e.button === 0){   // (v3.32)
+    if(!HEL_NAAM[soortKeuze]){ meld('Van dit blokje kun je geen helling maken. Voor glas is er Schuin glas.'); return; }
+    muis.sleepStart = {...muis.blok}; muis.helling = true; return;
+  }
   bewaarStap(); if(e.button === 2) muis.rechtsDeed = true;
   muis.bezig = true; muis.gummen = e.button === 2 || soortKeuze === GUM || soortKeuze === KLEURGUM; muis.kleur = kleurModus();
   const soort = muis.gummen ? (muis.kleur ? KLEURGUM : 0) : soortKeuze;
@@ -2369,13 +2448,14 @@ doek.addEventListener('pointermove', e => {
     if(kistBotst(s.o)){ s.o.x = ox; s.o.y = oy; }   // niet op een andere kist
     return;
   }
-  if(muis.bezig && gereedschap === 'penseel'){
+  if(muis.bezig && (gereedschap === 'penseel' || (gereedschap === 'helling' && muis.gummen))){
     verfLijn(muis.vorige, muis.blok, muis.gummen ? (muis.kleur ? KLEURGUM : 0) : soortKeuze); const weg = (muis.gummen && !muis.kleur) ? gumLijn(muis.vorige, muis.blok) : 0; vernieuwStreek(muis.vorige, muis.blok, weg); muis.vorige = {...muis.blok};
   }
 });
 doek.addEventListener('pointerup', () => {
   if(muis.meet){ muis.meet = false; if(!muis.bezig) return; }   // de meting blijft staan tot je M loslaat; (v2.93) tekende hij ook, dan dat afmaken
   if(muis.raam){ raamLos(muis.raam); muis.raam = null; return; }   // (v2.63)
+  if(muis.helling){ muis.helling = false; const a = muis.sleepStart; muis.sleepStart = null; if(a && gereedschap === 'helling' && HEL_NAAM[soortKeuze]) maakHelling(a, muis.blok, soortKeuze); return; }   // (v3.32)
   if(gereedschap === 'stempel' && !stempel && muis.sleepStart){
     pakStempel(rechthoekVan(muis.sleepStart, muis.blok)); muis.sleepStart = null; return;
   }
@@ -2408,6 +2488,7 @@ window.addEventListener('keydown', e => {
   }
   if(k === 'p'){ gereedschap = 'penseel'; markeer(); }
   if(k === 'r'){ gereedschap = 'rechthoek'; markeer(); }
+  if(k === 'h' && !(e.ctrlKey||e.metaKey)) kiesGereedschap('helling');   // (v3.32)
   if(k === 's' && !(e.ctrlKey||e.metaKey)) kiesGereedschap('stempel');
   if(k === 'w' && !(e.ctrlKey||e.metaKey)) kiesGereedschap('raampartij');   // (v2.63)
   if(k === 'm' && !e.repeat){ meetAan = true; meting = null; doek.style.cursor = 'crosshair'; meld('Meetlat: sleep met de linkermuis. Laat M los om de meting weg te halen.'); }
@@ -2675,6 +2756,7 @@ function naarBestand(){
     ...((level.scheid && level.scheid.size) ? (() => { const l = scheidingenNaarBestand(); return l.length ? { raamscheidingen: l } : {}; })() : {}),   // (v2.63)
     ...nadenNaarBestand(),   // (v2.73) schijnnaden
     ...schuinNaarBestand(),   // (v3.20) schuin glas
+    ...hellingenNaarBestand(),   // (v3.32)
     ...(level.kleur.some(k => k) ? { kleurvlakken: Array.from({length: HOOGTE}, (_, y) => { let r = ''; for(let x=0;x<level.breed;x++){ const k = level.kleur[y*level.breed+x]; r += k ? KLEUREN[k-1].teken : '.'; } return r; }) } : {})
   };
 }
@@ -2692,7 +2774,7 @@ function vanBestand(d){
     nepV: new Set(((d.schijnnaden && d.schijnnaden.staand) || []).flatMap(s => { const u = []; for(let y = Math.min(s[1], s[2]); y <= Math.max(s[1], s[2]); y++) u.push(SK(s[0], y)); return u; })),   // (v2.73)
     nepH: new Set(((d.schijnnaden && d.schijnnaden.liggend) || []).flatMap(s => { const u = []; for(let x = Math.min(s[1], s[2]); x <= Math.max(s[1], s[2]); x++) u.push(SK(x, s[0])); return u; })),
     scheidH: new Set((d.raamscheidingenLiggend || []).flatMap(s => { const u = []; for(let x = Math.min(s[1], s[2]); x <= Math.max(s[1], s[2]); x++) u.push(SK(x, s[0])); return u; })),   // (v2.74)
-    schuin: schuinMap(d.schuinglas, SK) };   // (v3.20)
+    hel: helMap(d.hellingen, SK), schuin: schuinMap(d.schuinglas, SK) };   // (v3.20)
   ruimLosseBlokjesOp();   // (v1.29)
   $('nummer').value = d.nummer; $('naam').value = d.naam; $('klaar').checked = d.klaar !== false;   // (v1.49) oude levels zonder vinkje tellen als klaar
   // (v1.55) FOUT HERSTELD: de regel hieronder stond sinds v1.49 per ongeluk achter het commentaarteken, waardoor
@@ -2805,16 +2887,36 @@ let schemaBetoverd = false, schemaFocus = null;
 function vulSchema(){
   const cel = (r, k) => { const b = schemaBetoverd && r.betoverd && r.betoverd[k], w = b || r[k];
     return `<td class="${w[0]}${b ? ' anders' : ''}"><b aria-hidden="true">${SCHEMA_TEKEN[w[0]]}</b> ${T(w.slice(2))}</td>`; };
-  $('schemaTabel').innerHTML = `<thead><tr><th scope="col">${T('Blokje')}</th>${SCHEMA_KOLOMMEN.map(([k, naam, img]) => `<th scope="col">${img ? `<span class="sv-fig" style="background-image:url(plaatjes/${img}.webp)${img.endsWith('_src') ? ';background-size:800% auto;background-position:0 50%' : ''}"></span>` : '<canvas class="sv-fig" id="schemaMijn" width="88" height="92"></canvas>'}${T(naam)}</th>`).join('')}<th scope="col">${T('En verder')}</th></tr></thead><tbody>`
-    + SCHEMA.map(r => `<tr><th scope="row">${r.ids.map(id => `<i style="background:${SOORTEN[id].kleur}"></i>`).join('')}<span>${T(r.naam)}</span></th>${SCHEMA_KOLOMMEN.map(([k]) => cel(r, k)).join('')}<td class="extra">${r.extra ? T(r.extra) : ''}</td></tr>`).join('') + '</tbody>';
+  $('schemaTabel').innerHTML = `<thead><tr><th scope="col">${T('Blokje')}</th>${SCHEMA_KOLOMMEN.map(([k, naam, img]) => `<th scope="col">${img ? `<span class="sv-fig" style="background-image:url(plaatjes/${img}.webp)${img.endsWith('_src') ? ';background-size:800% auto;background-position:0 50%' : ''}"></span>` : '<canvas class="sv-fig" id="schemaMijn" width="88" height="92"></canvas>'}${T(naam)}</th>`).join('')}<th scope="col" class="extra">${T('En verder')}</th></tr></thead><tbody>`
+    + SCHEMA.map(r => `<tr><th scope="row">${r.ids.map(id => `<i style="background:${SOORTEN[id].kleur}"></i>`).join('')}<span>${T(r.naam)}</span></th>${SCHEMA_KOLOMMEN.map(([k]) => cel(r, k)).join('')}<td class="extra">${r.extra ? T(r.extra) : ''}</td></tr>${r.extra ? `<tr class="onder"><td></td><td class="extra los" colspan="${SCHEMA_KOLOMMEN.length}">${T(r.extra)}</td></tr>` : ''}`).join('') + '</tbody>';
   $('schemaGewoon').setAttribute('aria-pressed', !schemaBetoverd); $('schemaBetoverd').setAttribute('aria-pressed', schemaBetoverd);
   try{ const g = $('schemaMijn').getContext('2d'); g.scale(2, 2); tekenDrukplaat(g, 4, 30, 36, 12, 0); }catch(e){}
 }
-function openSchema(){ schemaFocus = document.activeElement; vulSchema(); $('schemaVenster').classList.add('open'); $('schemaDicht').focus(); }
+// (v3.30) Arjen: groter en beter leesbaar, maar op een laptop of tablet nooit buiten het scherm, en het blokjesmenu links
+// blijft vrij. Zoekt de grootste letter (tot SCHEMA_MAX) waarbij de hele tabel past. Kleiner dan SCHEMA_MIN wordt hij niet:
+// dan (heel klein scherm, of vergroot via de toegankelijkheid) schuift de tabel binnen het venster.
+const SCHEMA_MAX = 26, SCHEMA_MIN = 11;
+function passSchema(){
+  const v = $('schemaVenster'); if(!v.classList.contains('open')) return;
+  const rol = v.querySelector('.sv-rol'), a = document.querySelector('aside').getBoundingClientRect(), k = $('blokkeuzes').getBoundingClientRect(), t = $('tweedeKolom').getBoundingClientRect();
+  const links = t.left >= k.right - 1 && t.right <= a.right + 1 ? (k.right + t.left)/2 : a.right;   // twee kolommen: alleen de blokjeskolom vrijhouden
+  v.style.left = (innerWidth - links >= 480 ? Math.max(0, Math.round(links)) : 0) + 'px';
+  const past = px => { v.style.setProperty('--sv', px + 'px'); return rol.scrollWidth <= rol.clientWidth && rol.scrollHeight <= rol.clientHeight; };
+  const ez = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ez')) || 1, min = SCHEMA_MIN*Math.max(1, ez);
+  const zoek = smal => { v.classList.toggle('smal', smal); for(let px = SCHEMA_MAX*Math.max(1, ez); px >= min; px -= 0.5) if(past(px)) return px; return 0; };
+  const breed = zoek(false), smal = zoek(true);          // met 'En verder' ernaast of eronder: wat de grootste letters geeft
+  if(breed >= smal && breed) v.classList.remove('smal');
+  past(Math.max(breed, smal) || min);
+}
+addEventListener('resize', passSchema);
+function openSchema(){ schemaFocus = document.activeElement; vulSchema(); $('schemaVenster').classList.add('open'); passSchema(); $('schemaDicht').focus();
+  { const a = document.querySelector('aside'), kop = $('blokkeuzes').previousElementSibling, d = kop.getBoundingClientRect().top - a.getBoundingClientRect().top - 8;   // de blokjeslijst bovenaan in beeld
+    if(d > 0 && $('blokkeuzes').getBoundingClientRect().bottom > a.getBoundingClientRect().bottom || d < 0) a.scrollTop += d/(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ez')) || 1); }
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(passSchema); }
 function sluitSchema(){ $('schemaVenster').classList.remove('open'); if(schemaFocus && schemaFocus.focus) schemaFocus.focus(); }
 $('schemaDicht').onclick = sluitSchema;
-$('schemaGewoon').onclick = () => { schemaBetoverd = false; vulSchema(); };
-$('schemaBetoverd').onclick = () => { schemaBetoverd = true; vulSchema(); };
+$('schemaGewoon').onclick = () => { schemaBetoverd = false; vulSchema(); passSchema(); };
+$('schemaBetoverd').onclick = () => { schemaBetoverd = true; vulSchema(); passSchema(); };
 $('schemaVenster').addEventListener('pointerdown', e => { if(e.target === $('schemaVenster')) sluitSchema(); });
 // zolang het schema openstaat, doen de sneltoetsen van de editor niets; Escape sluit het
 window.addEventListener('keydown', e => {
