@@ -82,6 +82,7 @@ Object.assign(OBJ_BRON, {"boeken": "plaatjes/boeken.webp", "blokken": "plaatjes/
 Object.assign(OBJ_BRON, {"boom_spar": "plaatjes/boom_spar.webp", "boom_appel": "plaatjes/boom_appel.webp", "boom_berk": "plaatjes/boom_berk.webp", "boom_kwal": "plaatjes/boom_kwal.webp", "boom_krul": "plaatjes/boom_krul.webp", "vogelverschrikker": "plaatjes/vogelverschrikker.webp", "wegwijzer": "plaatjes/wegwijzer.webp", "brievenbus": "plaatjes/brievenbus.webp", "vogelhuisje": "plaatjes/vogelhuisje.webp", "kruiwagen": "plaatjes/kruiwagen.webp"});
 Object.assign(OBJ_BRON, {"ufo": "plaatjes/ufo.webp", "struisvogel_staan": "plaatjes/struisvogel_staan.webp", "struisvogel_pik": "plaatjes/struisvogel_pik.webp", "struisvogel_kijk": "plaatjes/struisvogel_kijk.webp", "glijbaan": "plaatjes/glijbaan.webp", "molentje_stok": "plaatjes/molentje_stok.webp", "molentje_wiel": "plaatjes/molentje_wiel.webp", "banaan": "plaatjes/banaan.webp"});
 Object.assign(OBJ_BRON, {"f1": "plaatjes/f1.webp", "racefiets": "plaatjes/racefiets.webp", "voetbal": "plaatjes/voetbal.webp", "tablet": "plaatjes/tablet.webp", "stoommachine": "plaatjes/stoommachine.webp", "vliegwiel": "plaatjes/vliegwiel.webp"});   // items2.png (v0.99)
+Object.assign(OBJ_BRON, {"vlag_land1": "plaatjes/vlag_land1.webp", "vlag_land2": "plaatjes/vlag_land2.webp", "vlag_land3": "plaatjes/vlag_land3.webp", "vlag_wimpel1": "plaatjes/vlag_wimpel1.webp", "vlag_wimpel2": "plaatjes/vlag_wimpel2.webp", "vlag_wimpel3": "plaatjes/vlag_wimpel3.webp"});   // (v4.17) landenvlag en wimpel (vlagland.png, vlagwimpel.png)
 Object.assign(OBJ_BRON, {"ridder": "plaatjes/ridder.webp", "koe": "plaatjes/koe.webp", "hart": "plaatjes/hart.webp", "vlag1": "plaatjes/vlag1.webp", "vlag2": "plaatjes/vlag2.webp", "vlag3": "plaatjes/vlag3.webp"});   // items3.png (v1.3)
 Object.assign(OBJ_BRON, {"betonmolen": "plaatjes/betonmolen.webp", "bouwvakker": "plaatjes/bouwvakker.webp", "kraan": "plaatjes/kraan.webp", "hangmat": "plaatjes/hangmat.webp", "ruimtemannetje": "plaatjes/ruimtemannetje.webp"});   // items4.png (v1.13)
 // ---- Spullen in het landschap (v0.67) ----
@@ -110,6 +111,7 @@ Object.assign(OBJ_BRON, {"fossiel": "plaatjes/fossiel.webp", "schatkist": "plaat
 // Verder gewoon decor: niet interactief, valt niet, en graven of opblazen verandert er niets aan. De o's lopen er vóór langs.
 Object.assign(OBJ_BRON, {"schilderij1": "plaatjes/schilderij1.webp", "schilderij2": "plaatjes/schilderij2.webp", "legelijst": "plaatjes/legelijst.webp", "sfinx": "plaatjes/sfinx.webp", "vitrine": "plaatjes/vitrine.webp", "vitrinestuk": "plaatjes/vitrinestuk.webp", "scooter": "plaatjes/scooter.webp", "kroonstuk": "plaatjes/kroonstuk.webp", "buit": "plaatjes/buit.webp", "bewaker": "plaatjes/bewaker.webp", "camera": "plaatjes/camera.webp", "afzetlint": "plaatjes/afzetlint.webp", "ladderwagen": "plaatjes/ladderwagen.webp"});   // (v3.83) museum en kunstroof (louvre1.png, louvre2.png)
 Object.assign(OBJ_BRON, {"athene": "plaatjes/athene.webp", "kariatide": "plaatjes/kariatide.webp", "vaas": "plaatjes/vaas.webp"});   // (v2.55) Grieks decor (grieks.png)
+Object.assign(OBJ_BRON, {"flesjes": "plaatjes/flesjes.webp"});   // (v4.14) vijf toverflesjes naast elkaar (flesjes.png)
 const ONDERGROND = ['fossiel', 'schatkist', 'romeinshuis', 'kroon', 'kabouterhol'];
 // (onderwater, items9.png) haai, tropische vis, kwal en duiker. Achtergrond-objecten die over het water heen getekend
 // worden (anders verdwijnen ze achter het donkerblauwe water), met een blauwe onderwaterwaas. Ze deinen zachtjes op
@@ -136,6 +138,7 @@ const DECOR = ['molen', 'huis', 'struik', 'lantaarn', 'bank', 'vogelverschrikker
                'spelcomputer', 'robot', 'bliksem',                        // v1.75 (items7.png); de computer is sinds v1.76 een stevig ding
                'athene', 'kariatide', 'vaas',                             // v2.55 (grieks.png)
                'schilderij1', 'schilderij2', 'legelijst', 'sfinx', 'vitrine', 'vitrinestuk', 'scooter', 'kroonstuk', 'buit', 'bewaker', 'camera', 'afzetlint', 'ladderwagen',   // v3.83 (louvre1.png, louvre2.png)
+               'flesjes',                                                 // v4.14 (flesjes.png)
                ...ONDERGROND,                                             // v1.88 (itemsondergrond.png)
                ...ONDERWATER,                                             // onder water (items9.png)
                'rook'];   // v1.29: rookpluim (geen plaatje, alleen rook)   // v1.13 (items4.png)
@@ -189,6 +192,9 @@ const BOMEN = { spar: { b:15, h:26, img:'boom_spar', zone:[0.37, 0.64, 0.45] }, 
                 kwal: { b:20, h:24, img:'boom_kwal', zone:[0.38, 0.62, 0.45] }, krul: { b:17, h:26, img:'boom_krul', zone:[0.38, 0.61, 0.45] } };
 const STRUISVOGELS = { staan: { b:6, h:12, img:'struisvogel_staan' }, pik: { b:7, h:9, img:'struisvogel_pik' },
                       kijk: { b:7, h:12, img:'struisvogel_kijk' } };   // drie houdingen (v0.81)
+// (v4.17) soorten vlaggen: zonder maat = de riddervlag van altijd. img: begin van de plaatjesnaam, daarachter komt stand 1, 2 of 3
+const VLAGGEN = { ridder: { b:9, h:13, img:'vlag' }, land: { b:11, h:13, img:'vlag_land' }, wimpel: { b:12, h:13, img:'vlag_wimpel' } };
+const vlagSoort = o => VLAGGEN[o.maat] || VLAGGEN.ridder;
 const STRUIKEN = { rond: { b:6, h:5, img:'struik1' }, bloei: { b:7, h:4, img:'struik2' }, bloemen: { b:5, h:4, img:'struik3' } };
 function spulMaat(o){   // breedte en hoogte in blokjes (een o is 6 blokjes hoog)
   if(STEVIG[o.soort]) return { b: STEVIG[o.soort].b, h: STEVIG[o.soort].h };
@@ -219,7 +225,7 @@ function spulMaat(o){   // breedte en hoogte in blokjes (een o is 6 blokjes hoog
     case 'tablet':     return { b:9,  h:12 };
     case 'stoommachine': return { b:14, h:13 };
     case 'ridder':     return { b:7,  h:11 };   // decor uit items3.png (v1.3)
-    case 'vlag':       return { b:9,  h:13 };   // wapperende vlag (3 standen)
+    case 'vlag':       { const s = vlagSoort(o); return { b:s.b, h:s.h }; }   // wapperende vlag (3 standen); (v4.17) drie soorten
     case 'koe':        return { b:14, h:10 };
     case 'hart':       return { b:6,  h:5 };
     case 'betonmolen': return { b:11, h:11 };   // decor uit items4.png (v1.13)
@@ -252,6 +258,7 @@ function spulMaat(o){   // breedte en hoogte in blokjes (een o is 6 blokjes hoog
     case 'athene':     return { b:12, h:20 };   // (v2.55) Grieks decor: de godin met speer en schild,
     case 'kariatide':  return { b:7,  h:20 };   // de zuil-vrouw even hoog (mooi in een rijtje),
     case 'vaas':       return { b:6,  h:8 };    // en de vaas
+    case 'flesjes':    return { b:8, h:3 };     // (v4.14) vijf toverflesjes; (v4.16) Arjen: drie keer zo klein (was 21 x 8)
     case 'fossiel':     return { b:30, h:13 };   // (v1.88) onder de grond: dinosaurusskelet,
     case 'kabouterhol': return { b:24, h:13 };   // het kabouterhol,
     case 'romeinshuis': return { b:24, h:11 };   // het Romeinse huisje,
@@ -498,9 +505,9 @@ function tekenDecor(c, o, t){
   if(o.soort === 'inboedel'){ tekenInboedel(c, o); return; }   // (v3.7)
   if(o.soort === 'rook'){ tekenRook(c, o, t); return; }
   if(isOndergrond(o)){ tekenOndergrond(c, o); return; }
-  const m = objectMaat(o), x = o.x*BLOK, y = o.y*BLOK, b = m.b*BLOK, h = m.h*BLOK, onder = y + h + DECOR_ZAK;
+  const m = objectMaat(o), x = o.x*BLOK, y = o.y*BLOK, b = m.b*BLOK, h = m.h*BLOK, onder = y + h + (o.soort === 'flesjes' ? 2 : DECOR_ZAK);   // (v4.16) de kleine flesjes zakken minder diep weg
   const naam = o.soort === 'molen' ? 'molenkern' : o.soort === 'struik' ? (STRUIKEN[o.maat] || STRUIKEN.rond).img :
-               o.soort === 'struisvogel' ? (STRUISVOGELS[o.maat] || STRUISVOGELS.staan).img : o.soort === 'molentje' ? 'molentje_stok' : o.soort === 'vlag' ? 'vlag1' : o.soort;
+               o.soort === 'struisvogel' ? (STRUISVOGELS[o.maat] || STRUISVOGELS.staan).img : o.soort === 'molentje' ? 'molentje_stok' : o.soort === 'vlag' ? vlagSoort(o).img + '1' : o.soort;
   const img = objPlaatje(naam);
   c.save(); c.globalAlpha *= DECOR_DEKKING; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   if(!img){ c.fillStyle = 'rgba(172,198,224,.35)'; c.fillRect(x, y + DECOR_ZAK, b, h); c.restore(); return; }
@@ -537,7 +544,7 @@ function tekenDecor(c, o, t){
   }
   if(o.soort === 'vlag'){   // wapperende vlag (v1.3): standen 1-2-3-2-1..., zacht in elkaar overvloeiend
     const REEKS = [1, 2, 3, 2], f = t*VLAG_TEMPO + Math.sin(t*0.7 + o.x*0.37)*0.9 + o.x*0.13;
-    const i = Math.floor(f), d = f - i, a = 'vlag' + REEKS[((i % 4) + 4) % 4], z = 'vlag' + REEKS[(((i + 1) % 4) + 4) % 4];
+    const i = Math.floor(f), d = f - i, VN = vlagSoort(o).img, a = VN + REEKS[((i % 4) + 4) % 4], z = VN + REEKS[(((i + 1) % 4) + 4) % 4];
     c.drawImage(vaagPlaatje(a, ib, ih) || img, ix, iy, ib, ih);
     c.globalAlpha *= d; c.drawImage(vaagPlaatje(z, ib, ih) || img, ix, iy, ib, ih);
     c.restore(); return;

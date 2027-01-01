@@ -226,11 +226,11 @@
 <button id="opnieuw" style="display:none" title="Speel het begin nog een keer af" data-t-title data-t>↻ nog een keer</button>
 <div id="intro"><video id="introFilm" playsinline preload="none"></video><button id="introSpeel" aria-label="Afspelen" data-t-aria>▶</button><button id="introOver" data-t>Overslaan</button></div>
 <button id="afsluiten" data-t>✕ Afsluiten</button>
-<div id="versie">openingsscherm v1.24</div>
+<div id="versie">openingsscherm v1.25</div>
 <script src="talen.js"></script>
 <script>
 // =====================================================================
-// OELIEBOELIE – OPENINGSSCHERM v1.24 (v1.24: een level insturen kan pas als je het zelf hebt uitgespeeld; v1.23: het Prikbord in het huisje heet nu 'Levels van anderen'; v1.22: nieuwe melding na het insturen van een level, blijft staan tot je op Sluiten tikt; v1.21: de wegwijzer komt tegelijk met de naam op; v1.20: nieuwe begin1-7; bij Speel ook een geitje erbij; andere talen: begin3, begin7 of een geitje; v1.19: 'Achtergrondgeluiden' heet nu 'Omgevingsgeluid'; v1.18: leesletter Atkinson Hyperlegible in plaats van Trebuchet/systeemletters; v1.17: 'Volledig scherm' in Toegankelijkheid; knop Afsluiten in de Steam-versie; v1.16: uitgespeeld? tik op 'Eeuwige roem!' = eindfilmpje opnieuw; v1.15: eindfilmpje filmpjes/einde.mp4 na level 100; afspeelknop als de browser niet vanzelf wil afspelen; v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
+// OELIEBOELIE – OPENINGSSCHERM v1.25 (v1.25: tien nieuwe piepjes voor het muisje in de molen; v1.24: een level insturen kan pas als je het zelf hebt uitgespeeld; v1.23: het Prikbord in het huisje heet nu 'Levels van anderen'; v1.22: nieuwe melding na het insturen van een level, blijft staan tot je op Sluiten tikt; v1.21: de wegwijzer komt tegelijk met de naam op; v1.20: nieuwe begin1-7; bij Speel ook een geitje erbij; andere talen: begin3, begin7 of een geitje; v1.19: 'Achtergrondgeluiden' heet nu 'Omgevingsgeluid'; v1.18: leesletter Atkinson Hyperlegible in plaats van Trebuchet/systeemletters; v1.17: 'Volledig scherm' in Toegankelijkheid; knop Afsluiten in de Steam-versie; v1.16: uitgespeeld? tik op 'Eeuwige roem!' = eindfilmpje opnieuw; v1.15: eindfilmpje filmpjes/einde.mp4 na level 100; afspeelknop als de browser niet vanzelf wil afspelen; v1.14: reisfilmpje Oeliegebergte -> Zwiezozee, filmpjes/naarzwiezozee.mp4; v1.13: reisfilmpje Boeliebos -> Oeliegebergte, filmpjes/naaroeliegebergte.mp4; v1.12: reisfilmpje Woepiedal -> Boeliebos, filmpjes/naarboeliebos.mp4; v1.11: introfilmpje filmpjes/intro.mp4, één keer per prentenboek, altijd over te slaan; v1.8: bordje heet 'Achtergrondgeluiden'; geen streep meer als de bel schudt; v1.7: in de molen een zeeschelp met 'Achtergrond' (aan/uit + schuifje) in plaats van het speeldoosje met 'Muziek'; v1.6: eigen volumeschuifje voor het achtergrondgeluid, onder 'Geluid' in de molen; v1.4: geitengeluidjes bij Speel in andere talen; v1.3: taalkeuze = wereldbol rechtsboven; v1.2: letters op knoppen nu uit talen.js; v1.1: meerdere talen, zie talen.js en het taalbordje onder 'Opties')
 // (eerder: v0.46 (v0.46: mist op het kaartje verder dan 3 levels vooruit; startpagina van de website; v0.45: gekoppeld aan spel.html en editor.html)
 // Stap 1: blauwdruk-wereld → inkleuren → logo met grote O → blauwdrukje schommelt in de O,
 // laat los, ploft op de onderrand, wordt Balloony (zonder ballon) en blijft zitten.
@@ -2045,25 +2045,29 @@ const MUIS_DRAAI_DUUR = [0.1, 0.1, 0.12, 0.3, 0.12, 0.1, 0.1];              // o
 const MUIS_LAND_DUUR = [0.3, 0.22, 0.3, 0.12, 0.12];                       // na het terugrennen: kijkt-beeldjes 3 t/m 7
 const MUIS_SCHRIK_DUUR = [0.08, 0.08, 0.1, 0.3, 0.16, 0.16, 0.2, 0.2];
 let MUIS = null;
-// (v0.72) Heel soms piept het muisje (Sounds\muisje.mp3; twee losse piepjes uitgeknipt: geluiden\muispiep1/2.mp3).
+// (v0.72) Heel soms piept het muisje (v1.25: tien piepjes, door Arjen zelf ingesproken: Sounds\sounds nieuw\muisje.mp3 -> geluiden\muisje1 t/m 10.mp3).
 // Soms één piepje, soms twee, telkens een heel klein beetje anders van toon. Alleen als 'Geluid' aanstaat.
-const MUIS_PIEP = { bufs: [], laden: null, laatst: -99 };
+const MUIS_PIEP_AANTAL = 10;   // (v1.25)
+const MUIS_PIEP = { bufs: [], laden: null, laatst: -99, vorige: null };
 function muisPiepLaden(){
   if(MUIS_PIEP.laden) return;
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return; }
-  MUIS_PIEP.laden = Promise.all([1, 2].map(n => fetch('geluiden/muispiep' + n + '.mp3').then(r => r.arrayBuffer())
-    .then(b => new Promise((ok, nee) => audio.decodeAudioData(b, ok, nee))).then(buf => { MUIS_PIEP.bufs[n - 1] = buf; }).catch(() => {})));
+  MUIS_PIEP.laden = Promise.all(Array.from({ length: MUIS_PIEP_AANTAL }, (_, i) => i + 1).map(n => fetch('geluiden/muisje' + n + '.mp3').then(r => { if(!r.ok) throw new Error(n); return r.arrayBuffer(); })
+    .then(b => new Promise((ok, nee) => audio.decodeAudioData(b, ok, nee))).then(buf => { MUIS_PIEP.bufs.push(buf); }).catch(() => {})));
 }
 // (v0.79) een: true = altijd precies één piepje (als je op het muisje tikt)
 function muisPiep(t, een){
-  if(!OPTIES.geluid || !audio || MUIS_PIEP.bufs.length < 2) return;
+  if(!OPTIES.geluid || !audio || MUIS_PIEP.bufs.length < 2) return;   // (v1.25) nooit twee keer achter elkaar hetzelfde piepje
   if(audio.state === 'suspended') audio.resume().catch(() => {});
   MUIS_PIEP.laatst = t;
-  const twee = !een && Math.random() < 0.5, eerste = Math.random() < 0.5 ? 0 : 1;
+  const twee = !een && Math.random() < 0.5;
+  let wacht = 0;
   for(let i = 0; i < (twee ? 2 : 1); i++){
     const bron = audio.createBufferSource(), g = audio.createGain();
-    bron.buffer = MUIS_PIEP.bufs[i ? 1 - eerste : eerste]; bron.playbackRate.value = 1 + (Math.random()*2 - 1)*0.06;
-    g.gain.value = 0.7; bron.connect(g).connect(effUit()); bron.start(audio.currentTime + i*(0.17 + Math.random()*0.06));
+    const keus = MUIS_PIEP.bufs.filter(b => b !== MUIS_PIEP.vorige);
+    bron.buffer = MUIS_PIEP.vorige = keus[Math.floor(Math.random()*keus.length)]; bron.playbackRate.value = 1 + (Math.random()*2 - 1)*0.06;
+    g.gain.value = 0.7; bron.connect(g).connect(effUit()); bron.start(audio.currentTime + wacht);
+    wacht += bron.buffer.duration + 0.02 + Math.random()*0.06;   // het tweede begint pas als het eerste klaar is
   }
 }
 function muisFase(f, t, extra){ MUIS = Object.assign(MUIS || {}, { fase: f, start: t }, extra || {}); }
