@@ -5,14 +5,14 @@
 // Een nieuw object of decor hoeft dus maar op één plek: hier. (In de editor daarnaast nog
 // in het objectenmenu OBJ_MENU en in labelVan.)
 // =====================================================================
-// In het levelbestand staat een object als { soort, maat, stand, richting, x, y }.
+// In het levelbestand staat een object als { soort, maat, stand, richting, x, y } (decor soms ook met schaal, zie kanSchalen).
 // x en y = de linkerbovenhoek, in blokjes. Ter vergelijking: een oelieboelie is 6 blokjes hoog.
 const OBJ_LENGTES = { kort: 8, middel: 16, lang: 24 };   // balk en plank
 function objectMaat(o){   // breedte (b) en hoogte (h) in blokjes
   if(o.soort === 'schuin') return { b: o.b, h: o.h };   // een gekantelde balk (ontstaat alleen in het spel, door Bomby)
   if(o.soort === 'vlak') return { b: o.b, h: o.h };   // (v3.98) een steile helling van blokjes (geen echt object, zie HELLINGEN)
   if(o.soort === 'glashelling') return { b: o.n, h: o.n };   // (v3.81) een schuine glazen kant (geen echt object, zie glasHelling in het spel)
-  const sm = spulMaat(o); if(sm) return sm;
+  const sm = spulMaat(o); if(sm) return o.schaal ? geschaaldeMaat(o, sm) : sm;   // (v4.23)
   if(o.soort === 'boog')      return o.maat === 'groot' ? { b:25, h:20 } : { b:15, h:12 };
   if(o.soort === 'helling')   return o.maat === 'steil' ? { b:6, h:12 } : { b:16, h:8 };
   if(o.soort === 'balk'){ const l = OBJ_LENGTES[o.maat] || 16; return o.stand === 'verticaal' ? { b:2, h:l } : { b:l, h:2 }; }
@@ -196,6 +196,22 @@ const STRUISVOGELS = { staan: { b:6, h:12, img:'struisvogel_staan' }, pik: { b:7
 const VLAGGEN = { ridder: { b:9, h:13, img:'vlag' }, land: { b:11, h:13, img:'vlag_land' }, wimpel: { b:12, h:13, img:'vlag_wimpel' } };
 const vlagSoort = o => VLAGGEN[o.maat] || VLAGGEN.ridder;
 const STRUIKEN = { rond: { b:6, h:5, img:'struik1' }, bloei: { b:7, h:4, img:'struik2' }, bloemen: { b:5, h:4, img:'struik3' } };
+// (spel v4.23 / editor v3.44) Arjen: achtergrondvoorwerpen (vissen, molens, huisjes...) kun je in de editor groter en kleiner maken.
+// In het levelbestand staat dan 'schaal' bij het object (0.5 = half zo groot, 2 = dubbel). Staat er niets, dan is het de gewone maat:
+// bestaande levels veranderen dus niet. Alleen decor: bij dingen waar de o's iets mee doen hoort de maat bij de puzzel.
+// Niet voor de inboedel (past precies op een verdieping) en de rookpluim (die heeft al drie maten).
+const SCHAAL_MIN = 0.5, SCHAAL_MAX = 2, NIET_SCHALEN = ['inboedel', 'rook'];
+const kanSchalen = o => isDecor(o) && !NIET_SCHALEN.includes(o.soort);
+const decorSchaal = o => o.schaal > 0 && kanSchalen(o) ? Math.max(SCHAAL_MIN, Math.min(SCHAAL_MAX, +o.schaal)) : 1;
+// de maat blijft in hele blokjes. De hoogte bepaalt hoe groot het plaatje wordt; de breedte groeit met 2 blokjes tegelijk,
+// zodat het midden precies op zijn plek blijft (anders schokt het plaatje heen en weer terwijl je sleept)
+function geschaaldeMaat(o, m){
+  const s = decorSchaal(o); if(s === 1) return m;
+  return { b: Math.max(1, m.b + 2*Math.round(m.b*(s - 1)/2)), h: Math.max(1, Math.round(m.h*s)) };
+}
+// groeit het vanuit het midden (wat zwemt, hangt of in de grond zit) of blijft de voet staan (al het andere)?
+const SCHAAL_MIDDEN = ['schilderij1', 'schilderij2', 'legelijst', 'camera', 'hart', 'bliksem'];
+const schaaltRondMidden = o => (isOnderwater(o) && o.soort !== 'zeewier') || isOndergrond(o) || SCHAAL_MIDDEN.includes(o.soort);
 function spulMaat(o){   // breedte en hoogte in blokjes (een o is 6 blokjes hoog)
   if(STEVIG[o.soort]) return { b: STEVIG[o.soort].b, h: STEVIG[o.soort].h };
   switch(o.soort){
@@ -480,7 +496,7 @@ function tekenOnderwater(c, o, t){
     c.drawImage(onderwaterPlaatje(naam, ib, ih) || img, -ib/2, -ih, ib, ih);
     c.restore(); return;
   }
-  const v = ZWEM_SNELHEID[o.soort], baan = v ? zwemBaan(o, m) : null;
+  const ds = decorSchaal(o), v = (ZWEM_SNELHEID[o.soort] || 0)*ds, baan = v ? zwemBaan(o, m) : null;   // (v4.23) een kleinere vis zwemt ook rustiger
   if(baan && window.OELIE_EDITOR){   // editor: stippellijn over de zwembaan
     c.save(); c.globalAlpha = 0.55; c.strokeStyle = '#ffffff'; c.lineWidth = 1; c.setLineDash([3, 3]);
     const ly = y + h/2; c.beginPath(); c.moveTo(baan[0]*BLOK, ly); c.lineTo((baan[1] + m.b)*BLOK, ly); c.stroke(); c.restore();
@@ -490,7 +506,7 @@ function tekenOnderwater(c, o, t){
     if(L > 0){
       const u = (((x - a) + v*t) % (2*L) + 2*L) % (2*L);           // heen en terug, begint naar rechts vanaf de eigen plek
       const pos = u < L ? a + u : a + 2*L - u, rechts = u < L;
-      const rand = Math.min(pos - a, a + L - pos), keer = BLOK*2;   // vlak bij de wand: omdraaien
+      const rand = Math.min(pos - a, a + L - pos), keer = o.schaal ? Math.min(BLOK*2, L*0.15) : BLOK*2;   // vlak bij de wand: omdraaien; (v4.23) een verkleinde vis in smal water draait korter, anders is hij steeds aan het omdraaien
       const draai = Math.min(1, rand/keer);
       dx = pos - x; sx *= (rechts ? 1 : -1)*Math.max(0.12, draai);
     }
@@ -505,7 +521,7 @@ function tekenDecor(c, o, t){
   if(o.soort === 'inboedel'){ tekenInboedel(c, o); return; }   // (v3.7)
   if(o.soort === 'rook'){ tekenRook(c, o, t); return; }
   if(isOndergrond(o)){ tekenOndergrond(c, o); return; }
-  const m = objectMaat(o), x = o.x*BLOK, y = o.y*BLOK, b = m.b*BLOK, h = m.h*BLOK, onder = y + h + (o.soort === 'flesjes' ? 2 : DECOR_ZAK);   // (v4.16) de kleine flesjes zakken minder diep weg
+  const m = objectMaat(o), x = o.x*BLOK, y = o.y*BLOK, b = m.b*BLOK, h = m.h*BLOK, ds = decorSchaal(o), onder = y + h + (o.soort === 'flesjes' ? 2 : DECOR_ZAK)*Math.min(1, ds);   // (v4.16) de kleine flesjes zakken minder diep weg
   const naam = o.soort === 'molen' ? 'molenkern' : o.soort === 'struik' ? (STRUIKEN[o.maat] || STRUIKEN.rond).img :
                o.soort === 'struisvogel' ? (STRUISVOGELS[o.maat] || STRUISVOGELS.staan).img : o.soort === 'molentje' ? 'molentje_stok' : o.soort === 'vlag' ? vlagSoort(o).img + '1' : o.soort;
   const img = objPlaatje(naam);
@@ -528,18 +544,18 @@ function tekenDecor(c, o, t){
   if(o.soort === 'huis'){
     const sx = ix + SCHOORSTEEN[0]*ib, sy = iy + SCHOORSTEEN[1]*ih, N = 6, LEVEN = 4;
     for(let i=0;i<N;i++){
-      const v = ((t/LEVEN + i/N) % 1), r = 2.5 + v*7;
+      const v = ((t/LEVEN + i/N) % 1), r = (2.5 + v*7)*ds;
       c.fillStyle = `rgba(226,233,241,${0.42*(1 - v)*Math.min(1, v*6)})`;
-      c.beginPath(); c.arc(sx + v*14 + Math.sin(t*1.3 + i*2.1)*2*v, sy - 2 - v*42, r, 0, Math.PI*2); c.fill();
+      c.beginPath(); c.arc(sx + (v*14 + Math.sin(t*1.3 + i*2.1)*2*v)*ds, sy - (2 + v*42)*ds, r, 0, Math.PI*2); c.fill();
     }
   }
   // stoom uit de stoommachine: wittere, snellere wolkjes dan de rook van het huisje (v0.99)
   if(o.soort === 'stoommachine'){
     const sx = ix + STOOM_PIJP[0]*ib, sy = iy + STOOM_PIJP[1]*ih, N = 7, LEVEN = 2.2;
     for(let i=0;i<N;i++){
-      const v = ((t/LEVEN + i/N) % 1), r = 2 + v*8;
+      const v = ((t/LEVEN + i/N) % 1), r = (2 + v*8)*ds;
       c.fillStyle = `rgba(244,247,251,${0.55*(1 - v)*Math.min(1, v*8)})`;
-      c.beginPath(); c.arc(sx + v*10 + Math.sin(t*2.1 + i*1.7)*2.5*v, sy - 2 - v*38, r, 0, Math.PI*2); c.fill();
+      c.beginPath(); c.arc(sx + (v*10 + Math.sin(t*2.1 + i*1.7)*2.5*v)*ds, sy - (2 + v*38)*ds, r, 0, Math.PI*2); c.fill();
     }
   }
   if(o.soort === 'vlag'){   // wapperende vlag (v1.3): standen 1-2-3-2-1..., zacht in elkaar overvloeiend
@@ -566,7 +582,7 @@ function tekenDecor(c, o, t){
   if(o.soort === 'molen'){
     const kruis = objPlaatje('molenkruis');
     if(kruis){
-      const d = MOLEN_KRUIS, kv = vaagPlaatje('molenkruis', d, d);
+      const d = MOLEN_KRUIS*m.h/26, kv = vaagPlaatje('molenkruis', d, d);
       c.save(); c.translate(ix + MOLEN_NAAF[0]*ib, iy + MOLEN_NAAF[1]*ih); c.rotate(t*MOLEN_DRAAI);
       c.drawImage(kv || kruis, -d/2, -d/2, d, d);
       c.restore();
@@ -929,6 +945,10 @@ function klikLatVast(o, lijst){
 //           geen uitschieter op de naad), naadloze lus van 75 s (overvloeier 4 s), 96 kbit/s  (spel v3.69)
 //   speeltuin: Sounds\achtergrond\speeltuin.mp3 (4 min 15, zacht opgenomen) -> de stukken 61-98 s en 122-165,5 s (zonder harde
 //           uitschieters) achter elkaar, lus van 72,5 s (overvloeiers 4 s), 80 kbit/s  (spel v3.96)
+//   keuken: een mix van Sounds\achtergrond\keuken1, keuken2 en keuken3.mp3 -> lus van 90 s, 80 kbit/s  (spel v4.21)
+//         - zacht onder alles door: het doorlopende bakgeluid (keuken2), links en rechts een ander stukje.
+//         - daarboven om de beurt de losse geluiden uit keuken1 (in vijf stukken geknipt, de stiltes eruit) en keuken3,
+//           met rustige momenten ertussen; harde tikken afgevlakt, de twee stukken die op stromend water lijken extra zacht.
 //   Allemaal even luid gemaakt als het natuurgeluid van het startscherm (-23 LUFS).
 // Het geluid hoort bij het level zelf (het staat in het level in het levelboek), niet bij het levelnummer:
 // verschuif je een level in de editor, dan gaat zijn geluid gewoon mee.
@@ -961,6 +981,7 @@ const ACHTERGRONDGELUIDEN = {
   poolwind:  { naam: 'Poolwind',   lus: [0.1, 34.1] },  // (spel v3.18) poolwind.mp3 (40 s, ebt weg): 0-37 s, lus van 34 s (overvloeier 3 s)
   bergen:    { naam: 'Bergen',     lus: [0.1, 75.1] },  // (spel v3.69) bergen.mp3 (5 min): stuk 145,5-224,5 s, lus van 75 s (overvloeier 4 s)
   speeltuin: { naam: 'Speeltuin',  lus: [0.1, 72.6] },  // (spel v3.96) speeltuin.mp3 (4 min 15): 61-98 s + 122-165,5 s, lus van 72,5 s
+  keuken:    { naam: 'Keuken',     lus: [0.1, 90.1] },  // (spel v4.21) mix van keuken1 t/m keuken3, lus van 90 s
 };
 // =====================================================================
 // (spel v3.6, editor v2.63) GLAS EN STAAL (Arjen, Manhattan)
@@ -1234,6 +1255,7 @@ const HEL_STIJL = {
   ijs:     { boven: [[1.2, 'rgba(255,255,255,.9)']], rand: 'rgba(60,95,95,.35)' },
   steen:   { boven: [[1, 'rgba(255,255,255,.4)']], rand: 'rgba(20,20,20,.32)' },
   muur:    { boven: [[1, 'rgba(255,225,190,.55)']], rand: 'rgba(60,25,10,.35)' },
+  hout:    { boven: [[1, 'rgba(226,170,120,.55)']], rand: 'rgba(24,10,4,.5)' },   // (v4.24)
   chip:    { boven: [[1, 'rgba(220,255,200,.6)']], rand: 'rgba(10,40,10,.45)' },
   staal:   { boven: [[1, 'rgba(200,214,230,.6)']], rand: 'rgba(10,14,20,.5)' }
 };

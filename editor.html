@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oelieboelie Editor v3.41</title>
+<title>Oelieboelie Editor v3.47</title>
 <style>
   @font-face{font-family:'Atkinson Hyperlegible';font-weight:400;font-display:swap;src:url(plaatjes/atkinson-400.woff2) format('woff2');}@font-face{font-family:'Atkinson Hyperlegible';font-weight:700;font-display:swap;src:url(plaatjes/atkinson-700.woff2) format('woff2');}   /* (lettertype-ombouw) leesletter voor slechtziende spelers, gratis (SIL Open Font License, zie licenties/) */
   :root{ --bg:#16202b; --panel:#1f2b38; --panel2:#263445; --rand:#334457; --text:#e8eef5; --muted:#93a4b6; --accent:#7fb2ff; }
@@ -118,6 +118,7 @@
   .rij button.aan{background:var(--panel2);border-color:var(--accent)}
   kbd{background:#2b3b4d;border:1px solid #3a4d63;border-radius:4px;padding:0 5px;font-size:11px;color:var(--muted);font-family:inherit}
   #werkvlak{position:relative;overflow-x:auto;overflow-y:hidden;background:#0f161e}
+  #doek{touch-action:pinch-zoom}   /* (v3.46) één vinger is voor de editor (slepen, tekenen), niet voor de browser; knijpen om de pagina te vergroten mag */
   /* (v1.84) TOEGANKELIJKHEID IN DE EDITOR: dezelfde schakelaars als in de molen
      - Grotere knoppen: bovenbalk, linkerkolom en onderbalk samen groter of kleiner (eigen maat: editorKnoppen)
      - Groter speelveld: inzoomen op het tekenveld met het muiswieltje (dan kun je ook omhoog en omlaag schuiven)
@@ -288,7 +289,7 @@
 <body>
 <div id="opgeslagen" role="status" aria-live="polite"><div class="vink">✓</div><div class="kop"><span data-t>Opgeslagen!</span></div><div class="uitleg"></div></div>
 <header>
-  <h1><span data-t>Oelieboelie Editor</span><span>v3.41</span><span id="stand"></span></h1>
+  <h1><span data-t>Oelieboelie Editor</span><span>v3.47</span><span id="stand"></span></h1>
   <label class="veld"><span data-t>Levelnummer</span><input id="nummer" type="number" min="1" max="100" value="1"></label>
   <label class="veld"><span data-t>Naam</span><input id="naam" type="text" value="Mijn eerste level"></label>
   <label class="veld" id="klaarVeld" title="Alleen klare levels staan in het prentenboek van de spelers (onaffe levels altijd achteraan zetten)" data-t-title><span data-t>Klaar</span><input id="klaar" type="checkbox"></label>
@@ -427,6 +428,7 @@
     <b>T of ▶ Proefspelen:</b> speel het level meteen uit, Esc brengt je terug.<br>
     Het lichte poppetje onder het potlood laat zien hoe groot een oelieboelie is.
   </p>
+  <p class="uitleg" data-t>Met één vinger teken en sleep je, met twee vingers verschuif je het veld.</p>
   </div>
  </div>
 </aside>
@@ -487,7 +489,9 @@ const SOORTEN = [
   { id:19, teken:']', naam:'Techmuur naar rechts',   uitleg:'open vanaf links',  kleur:'#3d556f' },
   { id:20, teken:'[', naam:'Techmuur naar links',    uitleg:'open vanaf rechts', kleur:'#3d556f' },
   { id:21, teken:'A', naam:'Techmuur omhoog',        uitleg:'open vanaf onder',  kleur:'#3d556f' },
-  { id:22, teken:'Y', naam:'Techmuur omlaag',        uitleg:'open vanaf boven',  kleur:'#3d556f' }
+  { id:22, teken:'Y', naam:'Techmuur omlaag',        uitleg:'open vanaf boven',  kleur:'#3d556f' },
+  // (v3.47) Arjen: hout om mee te tekenen; in de spelregels precies een zwakke muur, met een houtstructuur en afgeronde randen
+  { id:23, teken:'H', naam:'Hout',        uitleg:'kan doorgebroken',    kleur:'#5f3c2a' }
 ];
 const STAAL_ID = 11, GLAS_ID = 12;   // glas: 12 blauw, 13 groen, 14 goud (kleur 1-3 in gedeeld.js)
 const isGlasId = s => s >= 12 && s <= 14;
@@ -499,6 +503,7 @@ const STEKEL_ID = 15, TECH_ID = 19, isStekelId = s => s >= 15 && s <= 22, isTech
 const BLOK_GROEPEN = [
   { sleutel: 'hard',   naam: 'Hard',   uitleg: 'Rocky niet, Roby wel', keuzes: [[1, 'Steen'], [6, 'Rots']], keuze: 1 },
   { sleutel: 'zacht',  naam: 'Zacht',  uitleg: 'kan weggegraven', keuzes: [[2, 'Grond'], [8, 'Snoep'], [7, 'Planeet', 'veert']], keuze: 2 },
+  { sleutel: 'zwak',   naam: 'Zwak',   uitleg: 'kan doorgebroken', keuzes: [[3, 'Muur'], [23, 'Hout']], keuze: 3 },   // (v3.47)
   { sleutel: 'gevaar', naam: 'Gevaar', uitleg: 'water of vuur', keuzes: [[4, 'Water'], [5, 'Vuur']], keuze: 4 }
 ];
 const groepVan = id => id === null ? undefined : BLOK_GROEPEN.find(g => g.keuzes.some(k => k[0] === id));
@@ -574,7 +579,8 @@ function sleeOpIjs(o){
 let terug = [], vooruit = [];
 function momentopname(){ return { raster: level.raster.slice(), kleur: level.kleur.slice(), breed: level.breed, schermen: level.schermen, scheid: new Set(level.scheid || []), nepV: new Set(level.nepV || []), nepH: new Set(level.nepH || []), scheidH: new Set(level.scheidH || []), schuin: new Map(level.schuin || []), hel: new Map(level.hel || []),
   potlood:{...level.potlood}, wolk:{...level.wolk}, objecten: level.objecten.map(o => ({...o})) }; }
-function bewaarStap(){ terug.push(momentopname()); if(terug.length>100) terug.shift(); vooruit = []; }
+let stapTeller = 0;   // (v3.46) telt de stappen, zodat we een half begonnen aanraking kunnen terugdraaien
+function bewaarStap(){ stapTeller++; terug.push(momentopname()); if(terug.length>100) terug.shift(); vooruit = []; }
 function zetTerug(s){ level.raster = s.raster; level.kleur = s.kleur; level.breed = s.breed; level.schermen = s.schermen; level.scheid = s.scheid || new Set(); level.nepV = s.nepV || new Set(); level.nepH = s.nepH || new Set(); level.scheidH = s.scheidH || new Set(); level.schuin = s.schuin || new Map(); level.hel = s.hel || new Map();
   level.potlood = s.potlood; level.wolk = s.wolk; level.objecten = s.objecten; $('breedte').value = String(s.schermen); pasMaatAan(); vernieuwVast(); markeerGewijzigd(); }
 function ongedaan(){ if(!terug.length) return; vooruit.push(momentopname()); zetTerug(terug.pop()); }
@@ -614,7 +620,7 @@ function maakSteenPatroon(c){
 }
 steenImg.addEventListener('load', () => { maakSteenPatroon(vctx); if(level){ vernieuwVast(); } });
 // ---- (v1.38) texturen van de nieuwe materialen (zelfde plaatjes als in het spel) ----
-const MAT_BRON = {"planeet": "plaatjes/planeet.webp", "snoep": "plaatjes/snoep.webp", "chip": "plaatjes/chip.webp", "ijs": "plaatjes/ijs.webp"};
+const MAT_BRON = {"planeet": "plaatjes/planeet.webp", "snoep": "plaatjes/snoep.webp", "chip": "plaatjes/chip.webp", "ijs": "plaatjes/ijs.webp", "hout": "plaatjes/hout.webp"};
 const matPatroon = {};
 for(const [naam, src] of Object.entries(MAT_BRON)){
   const img = new Image();
@@ -737,27 +743,27 @@ function zachtRuis(i, j){   // vaste 'toevalswaarde' per stukje rand: grove brok
   const h = (a, b) => { const s = Math.sin(a*127.1 + b*311.7)*43758.5453; return s - Math.floor(s); };
   return 0.6*h(Math.floor(i/3), Math.floor(j/3)) + 0.4*h(Math.floor(i/7) + 911, Math.floor(j/7) + 37);
 }
-// (v1.38) materialen met zachte randen: 0 = grond, 1 = rots, 2 = planeet, 3 = snoep, 4 = ijs (zachtSoort geeft dat + 1)
-const ZACHT_MAT = 5, ZACHT_RUW = [1, 4];   // rots en ijs krijgen een brokkelige rand
+// (v1.38) materialen met zachte randen: 0 = grond, 1 = rots, 2 = planeet, 3 = snoep, 4 = ijs, 5 = hout (zachtSoort geeft dat + 1)
+const ZACHT_MAT = 6, ZACHT_RUW = [1, 4];   // rots en ijs krijgen een brokkelige rand
 const zachtGewicht = new Float32Array(ZACHT_MAT);
 // het veld op spelpixel (i, j): uit[m] per materiaal (vanaf 0.5 = binnen de vorm)
 // (v3.74) Arjen: ook waar twee materialen tegen elkaar liggen (rots in planeet, aarde tegen snoep...) een zachte of
 // brokkelige rand, in plaats van kale vierkantjes. Elk materiaal heeft een laag (ZACHT_RANG): wat lager ligt, loopt
 // onder het hogere door (zo ontstaan er geen gaatjes), en het hogere tekent zijn eigen rand eroverheen.
-// Volgorde van onder naar boven: grond, planeet, snoep, rots, ijs. Alleen het uiterlijk: de spelregels blijven gelijk.
-const ZACHT_RANG = [0, 3, 1, 2, 4];         // per materiaal (grond, rots, planeet, snoep, ijs): hoe hoog zijn laag ligt
-const ZACHT_VOLGORDE = [0, 2, 3, 1, 4];     // tekenvolgorde: van de onderste laag naar de bovenste
+// Volgorde van onder naar boven: grond, planeet, snoep, hout, rots, ijs. Alleen het uiterlijk: de spelregels blijven gelijk.
+const ZACHT_RANG = [0, 4, 1, 2, 5, 3];      // per materiaal (grond, rots, planeet, snoep, ijs, hout): hoe hoog zijn laag ligt
+const ZACHT_VOLGORDE = [0, 2, 3, 5, 1, 4];  // tekenvolgorde: van de onderste laag naar de bovenste
 function zachtVeld(i, j, uit){
   const bx = Math.floor(i/BLOK), by = Math.floor(j/BLOK), wx = ZACHT_W[i - bx*BLOK], wy = ZACHT_W[j - by*BLOK];
   let S = 0, eigen = 0, soorten = 0, w9 = 0;
-  const zg = zachtGewicht; zg[0] = zg[1] = zg[2] = zg[3] = zg[4] = 0;
+  const zg = zachtGewicht; zg.fill(0);
   for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){
     const s = zachtSoort(bx + dx, by + dy);
     if(dx === 0 && dy === 0) eigen = s;
     if(!s) continue;
     const w = wx[dx + 1]*wy[dy + 1]; S += w; if(s <= ZACHT_MAT){ zg[s - 1] += w; soorten |= 1 << (s - 1); } else w9 += w;
   }
-  uit[0] = uit[1] = uit[2] = uit[3] = uit[4] = 0;
+  for(let m = 0; m < ZACHT_MAT; m++) uit[m] = 0;
   if(eigen > ZACHT_MAT || !soorten) return;                     // in iets anders vasts: daar tekenen we niets
   if(eigen === 0 && (S <= 0.25 || S - w9 < w9 || helRand(bx, by))) return;         // een hoekje opvullen alleen als er genoeg omheen ligt
   const ruw = (soorten & 0b10010) ? ROTS_RUW*(zachtRuis(i, j) - 0.5) : 0;   // rots en ijs: brokkelig (ZACHT_RUW)
@@ -827,7 +833,8 @@ function tekenZacht(c, k0, r0, k1, r1, H){
     { vul: steenPatroon || '#8a929c', boven: [[1.5, 'rgba(255,255,255,.35)']], rand: 'rgba(20,20,20,.32)' },
     { vul: matPatroon.planeet || '#b44fc4', boven: [[3, 'rgba(255,190,250,.7)'], [1, 'rgba(200,255,110,.85)']], rand: 'rgba(55,10,65,.4)' },
     { vul: matPatroon.snoep || '#e0904a', boven: [[5, '#ffd3e6'], [2, '#ffffff']], rand: 'rgba(90,40,10,.35)' },
-    { vul: matPatroon.ijs || '#e6eeee', boven: [[2, 'rgba(255,255,255,.9)']], rand: 'rgba(60,95,95,.35)' }
+    { vul: matPatroon.ijs || '#e6eeee', boven: [[2, 'rgba(255,255,255,.9)']], rand: 'rgba(60,95,95,.35)' },
+    { vul: matPatroon.hout || '#5c3929', boven: [[1.5, 'rgba(226,170,120,.5)']], rand: 'rgba(24,10,4,.5)' }   // (v3.47) hout: een licht randje bovenop
   ];
   for(const m of ZACHT_VOLGORDE){   // (v3.74) van de onderste laag naar de bovenste
     const st = stijl[m];
@@ -840,7 +847,7 @@ function tekenZacht(c, k0, r0, k1, r1, H){
 }
 // 0 = leeg, 1 = zachte grond, 2 = rots, 3 = planeet, 4 = snoep, 5 = ijs (v1.38), 9 = iets anders vasts (ook water, vuur en vaste objecten).
 // Buiten het level: het blokje aan de rand.
-const ZACHT_VAN = { 2: 1, 6: 2, 7: 3, 8: 4, 10: 5 };
+const ZACHT_VAN = { 2: 1, 6: 2, 7: 3, 8: 4, 10: 5, 23: 6 };
 function zachtSoort(bx, by){
   bx = bx < 0 ? 0 : bx >= level.breed ? level.breed - 1 : bx; by = by < 0 ? 0 : by >= HOOGTE ? HOOGTE - 1 : by;
   const i = by*level.breed + bx, s = level.raster[i];
@@ -1097,7 +1104,7 @@ function raampartijVak(r){
 }
 // (v3.32) HELLINGEN van elk materiaal (Arjen; zie gedeeld.js). level.hel: SK(x, y) -> soort 1-4. Kies een blokje, dan het
 // gereedschap Helling, en trek van de voet naar de top (of andersom).
-const HEL_NAAM = { 1: 'steen', 2: 'grond', 3: 'muur', 6: 'rots', 7: 'planeet', 8: 'snoep', 9: 'chip', 10: 'ijs', 11: 'staal' };   // blokjes waar je een helling van kunt maken
+const HEL_NAAM = { 1: 'steen', 2: 'grond', 3: 'muur', 6: 'rots', 7: 'planeet', 8: 'snoep', 9: 'chip', 10: 'ijs', 11: 'staal', 23: 'hout' };   // blokjes waar je een helling van kunt maken
 helVast = (x, y) => !!HEL_NAAM[blok(x, y)];
 function hellingenBijwerken(){   // weggegumde stukjes vergeten, en uitrekenen wat er nu te zien is
   if(!level.hel) level.hel = new Map();
@@ -1107,7 +1114,7 @@ function hellingenBijwerken(){   // weggegumde stukjes vergeten, en uitrekenen w
 function edHelStijl(x, y){
   const s = blok(x, y), naam = HEL_NAAM[s]; if(!naam) return null;
   const vul = { steen: steenPatroon || '#8a929c', rots: steenPatroon || '#8a929c', grond: grondPatroon || '#8a5a34', muur: muurPatroon || '#b8603a', chip: matPatroon.chip || '#2f9a3f',
-    planeet: matPatroon.planeet || '#b44fc4', snoep: matPatroon.snoep || '#e0904a', ijs: matPatroon.ijs || '#e6eeee', staal: 'rgb(74,82,94)' }[naam];
+    planeet: matPatroon.planeet || '#b44fc4', snoep: matPatroon.snoep || '#e0904a', ijs: matPatroon.ijs || '#e6eeee', hout: matPatroon.hout || '#5c3929', staal: 'rgb(74,82,94)' }[naam];
   return { naam, vul, strak: s === 1 || s === 3 || s === 9 || s === 11 };
 }
 const edHelOpen = (x, y) => { const s = x < 0 || x >= level.breed ? 1 : blok(x, y); return s === 0 || s === 4 ? 1 : s === 5 ? 2 : 0; };
@@ -1652,7 +1659,7 @@ function tekenVoorbeeld(t){
   // rechthoek die je aan het slepen bent, of de penseelrand onder de muis
   if(!muis.binnen || gereedschap === 'stempel' || isRaamGereedschap() || meetAan) return;
   if(objectKeuze){
-    if(muis.sleeptObj) return;
+    if(muis.sleeptObj || muis.greep || opGreep(muis.wereld, greepObject())) return;   // (v3.44) ook niet op het greepje
     const i = objectOnder(muis.wereld);
     ctx.save(); ctx.lineWidth = 1.5/schaal; ctx.setLineDash([4/schaal,3/schaal]);
     if(i >= 0){   // bestaand object onder de muis: laten zien dat je het kunt pakken
@@ -1665,7 +1672,7 @@ function tekenVoorbeeld(t){
     ctx.restore(); return;
   }
   if(soortKeuze === null && !plekKeuze){   // niets gekozen: laten zien wat je kunt pakken
-    if(muis.sleeptObj || muis.sleept) return;
+    if(muis.sleeptObj || muis.sleept || muis.greep) return;
     const i = objectOnder(muis.wereld);
     if(i >= 0){ ctx.save(); ctx.lineWidth = 1.5/schaal; ctx.setLineDash([4/schaal,3/schaal]); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke(objectPad(level.objecten[i])); ctx.restore(); }
     return;
@@ -1704,6 +1711,7 @@ function teken(tijd){
   tekenWolk();
   tekenPotlood();
   tekenVoorbeeld(t);
+  tekenGreep();   // (v3.44)
   tekenRaamHulp();   // (v2.63)
   tekenStempel(t);
   tekenMeetlat();
@@ -1790,7 +1798,7 @@ function bouwGroepRij(bk, g){
   const vak = document.createElement('div'); vak.className = 'kantSoorten';
   for(const [id, naam, extra] of g.keuzes){
     const s = SOORTEN[id], k = document.createElement('button'); k.className = 'keuze'; k.dataset.soort = id;
-    k.innerHTML = `<span class="staal" style="background:${s.kleur}"></span><span>${T(naam)}${extra ? ` <small style="color:var(--muted)">${T(extra)}</small>` : ''}</span><kbd>${s.toets}</kbd>`;
+    k.innerHTML = `<span class="staal" style="background:${s.kleur}"></span><span>${T(naam)}${extra ? ` <small style="color:var(--muted)">${T(extra)}</small>` : ''}</span>${s.toets ? `<kbd>${s.toets}</kbd>` : ''}`;
     k.onclick = () => kiesSoort(id); vak.appendChild(k);
   }
   rij.appendChild(b); rij.appendChild(vak); bk.appendChild(rij);
@@ -2039,7 +2047,7 @@ function bouwObjectMenu(){
     }
   }
   const tip = document.createElement('div'); tip.className = 'tip';
-  tip.innerHTML = T('Klik in het level om te plaatsen · sleep om te verschuiven · rechtermuis = weghalen<br>Wijs een object aan om het te verschuiven (slepen) of weg te halen (rechtermuis). Houd de muis op een achtergrond-tegeltje voor uitleg.');
+  tip.innerHTML = T('Klik in het level om te plaatsen · sleep om te verschuiven · rechtermuis = weghalen<br>Wijs een object aan om het te verschuiven (slepen) of weg te halen (rechtermuis). Houd de muis op een achtergrond-tegeltje voor uitleg.') + '<br>' + T('Achtergrondvoorwerpen kun je groter en kleiner maken: sleep aan het bolletje op de hoek.');   // (v3.44)
   kol.c.appendChild(tip);   // (v1.63) onder de achtergrond: scheelt een regel hoogte
 }
 let menuGezien = false;
@@ -2087,6 +2095,112 @@ function objectOnder(w){   // het bovenste object onder de muis (-1 = geen)
   }
   return -1;
 }
+// (v3.44) HET GREEPJE (Arjen): achtergrondvoorwerpen groter en kleiner maken door aan het bolletje rechtsboven te slepen.
+// Het verschijnt bij het voorwerp onder de muis, en blijft bij het voorwerp dat je het laatst aantikte of neerzette (voor de
+// vinger: die kan niet 'aanwijzen'). Van half tot dubbel (SCHAAL_MIN/MAX in gedeeld.js), altijd in dezelfde verhouding.
+let greepBij = null, greepVast = null;   // onder de muis; laatst aangetikt
+const greepMag = () => !meetAan && gereedschap !== 'stempel' && !isRaamGereedschap() && (objectKeuze !== null || (soortKeuze === null && !plekKeuze));
+const greepStraal = () => (laatsteAanwijzer === 'mouse' ? 8 : 13)/schaal;   // in spelpixels; met de vinger een groter bolletje
+function greepObject(){   // bij welk voorwerp hoort het greepje nu?
+  if(muis.greep) return muis.greep.o;
+  if(!greepMag() || muis.sleeptObj || muis.sleept) return null;
+  for(const o of [greepBij, greepVast]) if(o && level.objecten.includes(o) && kanSchalen(o)) return o;
+  return null;
+}
+function greepPlek(o){   // het midden van het bolletje: de hoek rechtsboven, maar nooit buiten het level
+  const m = objectMaat(o), r = greepStraal() + 1;
+  return { x: Math.min(level.breed*BLOK - r, (o.x + m.b)*BLOK), y: Math.max(r, o.y*BLOK) };
+}
+function opGreep(w, o){ if(!o) return false; const p = greepPlek(o); return Math.hypot(w.x - p.x, w.y - p.y) <= greepStraal()*(laatsteAanwijzer === 'mouse' ? 1.5 : 2); }
+function greepAanwijzen(w){   // de muis bewoog: bij welk voorwerp hoort het greepje?
+  if(muis.greep) return;
+  const oud = greepObject();
+  if(!opGreep(w, oud)){ const i = objectOnder(w); greepBij = i >= 0 && kanSchalen(level.objecten[i]) ? level.objecten[i] : null; }
+  else greepBij = oud;
+  const op = opGreep(w, greepObject());
+  if(op !== !!muis.opGreep && !meetAan){ muis.opGreep = op; doek.style.cursor = op ? 'nesw-resize' : ''; }
+}
+function pakGreep(w, o){
+  const m = objectMaat(o), p = greepPlek(o), midden = schaaltRondMidden(o), gewoon = spulMaat(o);
+  const ax = (o.x + m.b/2)*BLOK, ay = (o.y + (midden ? m.h/2 : m.h))*BLOK;   // dit punt blijft op zijn plek
+  muis.greep = { o, midden, gewoon, ax, ay, hx: p.x - ax, hy: p.y - ay, dx: w.x - p.x, dy: w.y - p.y, schaal: m.h/gewoon.h, bewaard: false };
+}
+function sleepGreep(w){
+  const g = muis.greep, o = g.o, hx = w.x - g.dx - g.ax, hy = w.y - g.dy - g.ay;
+  const s = Math.max(SCHAAL_MIN, Math.min(SCHAAL_MAX, g.schaal*(hx*g.hx + hy*g.hy)/(g.hx*g.hx + g.hy*g.hy)));
+  let h = Math.max(Math.ceil(g.gewoon.h*SCHAAL_MIN), Math.round(g.gewoon.h*s));
+  const proef = h => geschaaldeMaat({ ...o, schaal: h/g.gewoon.h }, g.gewoon);
+  const grens = g.midden ? HOOGTE : Math.round(g.ay/BLOK);   // niet boven het level uit
+  while(h > 1 && (h > grens || proef(h).b > level.breed)) h--;
+  if(h === objectMaat(o).h) return;
+  if(!g.bewaard){ bewaarStap(); g.bewaard = true; }   // pas bij de eerste echte verandering: een tik op het bolletje telt niet als stap
+  if(h === g.gewoon.h) delete o.schaal; else o.schaal = Math.round(h/g.gewoon.h*1000)/1000;
+  const m = objectMaat(o);
+  o.x = Math.round(g.ax/BLOK - m.b/2); o.y = Math.round(g.ay/BLOK - (g.midden ? m.h/2 : m.h));
+  legObjectBinnen(o);
+}
+function tekenGreep(){
+  const o = greepObject(); if(!o) return;
+  const p = greepPlek(o), r = greepStraal(), actief = !!muis.greep || muis.opGreep;
+  ctx.save();
+  ctx.lineWidth = 1.5/schaal; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.setLineDash([4/schaal,3/schaal]); ctx.stroke(objectPad(o)); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI*2);
+  ctx.fillStyle = actief ? '#ffd66e' : '#ffffff'; ctx.fill(); ctx.lineWidth = 2/schaal; ctx.strokeStyle = '#101820'; ctx.stroke();
+  const k = r*0.5, v = r*0.5;   // schuin pijltje met twee punten: groter en kleiner
+  ctx.beginPath(); ctx.moveTo(p.x - k, p.y + k); ctx.lineTo(p.x + k, p.y - k);
+  ctx.moveTo(p.x + k - v, p.y - k); ctx.lineTo(p.x + k, p.y - k); ctx.lineTo(p.x + k, p.y - k + v);
+  ctx.moveTo(p.x - k + v, p.y + k); ctx.lineTo(p.x - k, p.y + k); ctx.lineTo(p.x - k, p.y + k - v);
+  ctx.lineWidth = 1.6/schaal; ctx.stroke();
+  ctx.restore();
+  if(muis.greep) tekenLabel(Math.round(100*objectMaat(o).h/spulMaat(o).h) + '%', p.x + r, p.y);
+}
+// (v3.46) DE VINGER (Arjen). Tot v3.45 pakte de browser elke veeg over om het veld te verschuiven: slepen, tekenen, de
+// rechthoek en de stempel braken na een paar blokjes af, en de editor dacht daarna dat je nog bezig was.
+// Nu: één vinger sleept en tekent, net als de muis. Twee vingers verschuiven het veld. Is er met één vinger niets te doen
+// (niets gekozen, leeg stuk), dan verschuift die ook het veld. Wat de eerste vinger begon vlak voordat de tweede erbij kwam
+// (een blokje, een geplaatst object), wordt teruggedraaid; wie al echt aan het slepen is, heeft geen last van een tweede vinger.
+const vingers = new Map();   // pointerId -> laatste plek op het scherm
+let vingerStart = null, vingerSchuift = false, vingerTip = false;   // vingerTip: de uitleg is één keer getoond (alleen bij een level dat breder is dan het scherm)
+const VINGER_KORT = 400, VINGER_RUST = 6;   // ms waarin een tweede vinger nog 'schuiven' betekent; zoveel pixels trillen is nog geen veeg
+const vingerBezig = () => !!(muis.greep || muis.sleeptObj || muis.sleept || muis.bezig || muis.raam || muis.sleepStart || muis.meet);
+const vingerPril = () => !vingerStart || !vingerStart.ver || performance.now() - vingerStart.t < VINGER_KORT;
+function vingerNeer(e){   // waar = de gewone afhandeling overslaan
+  if(e.pointerType !== 'touch') return false;
+  if(e.isPrimary){ vingers.clear(); vingerSchuift = false; }   // een nieuwe aanraking: niets ouds laten hangen
+  vingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if(vingers.size === 1){ vingerStart = { id: e.pointerId, t: performance.now(), x: e.clientX, y: e.clientY, ver: false, stap: stapTeller, vooruit, gewijzigd }; return false; }
+  if(!vingerSchuift && (!vingerBezig() || vingerPril())){ vingerTerug(); vingerSchuift = true; }
+  return true;
+}
+function vingerBeweegt(e){
+  const v = e.pointerType === 'touch' && vingers.get(e.pointerId); if(!v) return false;
+  if(!vingerSchuift && (!vingerStart || e.pointerId !== vingerStart.id)) return true;   // een tweede vinger (of handpalm) terwijl de eerste al sleept: negeren
+  if(!vingerSchuift){
+    if(Math.hypot(e.clientX - vingerStart.x, e.clientY - vingerStart.y) > VINGER_RUST) vingerStart.ver = true;
+    if(!vingerStart.ver || vingerBezig() || stapTeller !== vingerStart.stap) return false;
+    vingerSchuift = true;
+  }
+  const vlak = $('werkvlak');
+  vlak.scrollLeft -= (e.clientX - v.x)/vingers.size; vlak.scrollTop -= (e.clientY - v.y)/vingers.size;
+  v.x = e.clientX; v.y = e.clientY; muis.binnen = false;
+  return true;
+}
+function vingerLos(e){
+  if(e.pointerType !== 'touch') return false;
+  vingers.delete(e.pointerId);
+  if(!vingerTip && $('werkvlak').scrollWidth > $('werkvlak').clientWidth + 1){ vingerTip = true; setTimeout(() => meld('Met één vinger teken en sleep je, met twee vingers verschuif je het veld.', 9000), 0); }
+  if(vingerSchuift){ if(!vingers.size) vingerSchuift = false; return true; }
+  const eerste = !!vingerStart && e.pointerId === vingerStart.id;
+  if(eerste) vingerStart = null;   // klaar: wat deze vinger deed, staat vast en wordt niet meer teruggedraaid
+  return !eerste;
+}
+function vingerTerug(){   // alsof de eerste vinger niets deed
+  Object.assign(muis, { greep: null, sleeptObj: null, sleept: null, sleepOff: null, bezig: false, raam: null, sleepStart: null, helling: false, meet: false, binnen: false });
+  if(!vingerStart || stapTeller === vingerStart.stap) return;
+  ongedaan(); vooruit = vingerStart.vooruit; stapTeller = vingerStart.stap; gewijzigd = vingerStart.gewijzigd; bewaarConcept();
+}
+// voor oudere browsers die touch-action op het tekenveld niet kennen
+doek.addEventListener('touchstart', e => { if(e.touches.length === 1 && vingerBezig()) e.preventDefault(); }, { passive: false });
 // raakt object o het vak van blokje (x0,y0) t/m (x1,y1)?
 function objectRaakt(o, x0, y0, x1, y1){
   const m = objectMaat(o);
@@ -2349,6 +2463,8 @@ function rond(v){ return Math.round(v/BLOK)*BLOK; } // op het raster laten valle
 
 doek.addEventListener('contextmenu', e => e.preventDefault());
 doek.addEventListener('pointerdown', e => {
+  laatsteAanwijzer = e.pointerType;   // (v3.44) muis of vinger: bepaalt hoe groot het greepje is
+  if(vingerNeer(e)) return;   // (v3.46)
   muisPositie(e); doek.setPointerCapture(e.pointerId);
   const w = muis.wereld;
   // (v2.93) Arjen: met M ingedrukt en een blokjessoort gekozen (ook de gum) meet én teken je tegelijk, met penseel of rechthoek.
@@ -2393,6 +2509,8 @@ doek.addEventListener('pointerdown', e => {
     else muis.sleepStart = {...muis.blok};
     return;
   }
+  // (v3.44) op het greepje van een achtergrondvoorwerp: groter of kleiner maken
+  if(e.button === 0){ const g = greepObject(); if(opGreep(w, g)){ pakGreep(w, g); return; } greepVast = null; greepBij = null; }
   if(soortKeuze === null && !plekKeuze && !objectKeuze){   // niets gekozen: alleen verschuiven
     if(e.button !== 0) return;
     for(const pak of ['potlood', 'wolk']){
@@ -2401,7 +2519,7 @@ doek.addEventListener('pointerdown', e => {
       }
     }
     const i = objectOnder(w);
-    if(i >= 0){ bewaarStap(); const o = level.objecten[i]; muis.sleeptObj = { o, dx: w.x/BLOK - o.x, dy: w.y/BLOK - o.y }; }
+    if(i >= 0){ bewaarStap(); const o = level.objecten[i]; muis.sleeptObj = { o, dx: w.x/BLOK - o.x, dy: w.y/BLOK - o.y }; if(kanSchalen(o)) greepVast = o; }
     return;
   }
   // potlood of wolk vastpakken om te verschuiven (lukt altijd, welk gereedschap ook)
@@ -2425,7 +2543,7 @@ doek.addEventListener('pointerdown', e => {
       level.objecten.push(nieuw); n = level.objecten.length - 1;
     }
     const o = level.objecten[n];
-    muis.sleeptObj = { o, dx: w.x/BLOK - o.x, dy: w.y/BLOK - o.y };
+    muis.sleeptObj = { o, dx: w.x/BLOK - o.x, dy: w.y/BLOK - o.y }; if(kanSchalen(o)) greepVast = o;
     return;
   }
   if(soortKeuze === null) return;
@@ -2440,7 +2558,10 @@ doek.addEventListener('pointerdown', e => {
   else { verf(muis.blok.x, muis.blok.y, soort); const weg = (muis.gummen && !muis.kleur) ? gumPenseel(muis.blok.x, muis.blok.y) : 0; vernieuwStreek(muis.blok, muis.blok, weg); muis.vorige = {...muis.blok}; }
 });
 doek.addEventListener('pointermove', e => {
+  if(vingerBeweegt(e)) return;   // (v3.46)
   muisPositie(e); muis.binnen = true;
+  if(muis.greep){ sleepGreep(muis.wereld); return; }   // (v3.44)
+  if(e.pointerType === 'mouse') greepAanwijzen(muis.wereld);
   if(muis.meet && meting){ meting.z = {...muis.blok}; if(!muis.bezig) return; }   // (v2.93) tekent hij ook? Dan gaat het tekenen hieronder gewoon door
   if(muis.sleept){ const off = muis.sleepOff || { x: 0, y: 0 }; level[muis.sleept] = { x: rond(muis.wereld.x + off.x), y: rond(muis.wereld.y + off.y) }; return; }
   if(muis.sleeptObj){
@@ -2455,7 +2576,8 @@ doek.addEventListener('pointermove', e => {
     verfLijn(muis.vorige, muis.blok, muis.gummen ? (muis.kleur ? KLEURGUM : 0) : soortKeuze); const weg = (muis.gummen && !muis.kleur) ? gumLijn(muis.vorige, muis.blok) : 0; vernieuwStreek(muis.vorige, muis.blok, weg); muis.vorige = {...muis.blok};
   }
 });
-doek.addEventListener('pointerup', () => {
+doek.addEventListener('pointerup', e => { if(!vingerLos(e)) muisLos(); });   // (v3.46)
+function muisLos(){
   if(muis.meet){ muis.meet = false; if(!muis.bezig) return; }   // de meting blijft staan tot je M loslaat; (v2.93) tekende hij ook, dan dat afmaken
   if(muis.raam){ raamLos(muis.raam); muis.raam = null; return; }   // (v2.63)
   if(muis.helling){ muis.helling = false; const a = muis.sleepStart; muis.sleepStart = null; if(a && gereedschap === 'helling' && HEL_NAAM[soortKeuze]) maakHelling(a, muis.blok, soortKeuze); return; }   // (v3.32)
@@ -2468,10 +2590,20 @@ doek.addEventListener('pointerup', () => {
     if(muis.gummen && !muis.kleur) gumObjecten(r.x0, r.y0, r.x1, r.y1);
     vernieuwVast();
   }
+  if(muis.greep){ const g = muis.greep; muis.greep = null; if(g.bewaard){ greepVast = g.o; markeerGewijzigd(); } return; }   // (v3.44)
   if(muis.sleeptObj) vernieuwVast();
   if(muis.bezig && ruimLosseBlokjesOp()) vernieuwVast();   // (v1.29) losse restjes van het gummen weg
   if(muis.bezig || muis.sleept || muis.sleeptObj) markeerGewijzigd();
   muis.bezig = false; muis.sleepStart = null; muis.sleept = null; muis.sleeptObj = null; muis.sleepOff = null;
+}
+// de browser nam de aanraking over (bijvoorbeeld om te knijpen): net begonnen = terugdraaien, anders gewoon afmaken (v3.46)
+doek.addEventListener('pointercancel', e => {
+  const schoof = vingerSchuift; vingers.delete(e.pointerId); if(!vingers.size) vingerSchuift = false;
+  if(schoof) return;
+  if(e.pointerType !== 'touch'){ muisLos(); return; }
+  if(!vingerStart || e.pointerId !== vingerStart.id) return;
+  if(vingerPril()) vingerTerug(); else muisLos();
+  vingerStart = null;
 });
 doek.addEventListener('pointerleave', () => { muis.binnen = false; $('positie').textContent = T('Blokje: –'); });
 
@@ -2735,7 +2867,7 @@ function ruimLosseBlokjesOp(){
   let weg = 0;
   for(let y = 0; y < HOOGTE; y++) for(let x = 0; x < b; x++){
     const s = level.raster[y*b + x];
-    if((s === 2 || s === 6 || s === 7 || s === 8 || s === 10) && leeg(x-1, y) && leeg(x+1, y) && leeg(x, y-1) && leeg(x, y+1)){ level.raster[y*b + x] = 0; weg++; }
+    if((s === 2 || s === 6 || s === 7 || s === 8 || s === 10 || s === 23) && leeg(x-1, y) && leeg(x+1, y) && leeg(x, y-1) && leeg(x, y+1)){ level.raster[y*b + x] = 0; weg++; }
   }
   return weg;
 }
@@ -2804,6 +2936,29 @@ const BOEK_SLEUTEL = MAKER ? 'oelieboelie_editor_levelboek_v1' : 'oelieboelie_sp
 let boek = [], huidigNr = 1, gewijzigd = false;
 
 function sorteerBoek(){ boek.sort((a,b) => a.nummer - b.nummer); }
+// (v3.45) DE VOLGORDE BEPAALT HET NUMMER (Arjen): het eerste level in de lijst is altijd level 1, het tweede level 2, enzovoort.
+// Na verwijderen, verplaatsen of openen schuiven de nummers vanzelf aan. Gaten mogen ook niet: de landkaart telt de levels
+// en het spel zoekt op nummer, dus bij een gat opent een bolletje het verkeerde level en blijft een speler hangen.
+// Geeft terug hoeveel levels een ander nummer kregen. Zelf niets bewaren: dat doet de aanroeper (zie de les bij v1.50).
+function nummerOpVolgorde(){
+  const nieuw = new Map(), bleef = new Set();
+  boek.forEach((l, i) => { if(l.nummer === i + 1) bleef.add(l.nummer); else nieuw.set(l.nummer, i + 1); });
+  if(!nieuw.size) return 0;
+  boek.forEach((l, i) => { l.nummer = i + 1; });
+  if(nieuw.has(huidigNr)) huidigNr = nieuw.get(huidigNr);
+  // wat we per levelnummer onthouden, verhuist mee
+  try{
+    if(MAKER){   // Postvak: welke inzending staat als welk level in het boek
+      const t = JSON.parse(localStorage.getItem('oelieboelie_postvak_toegevoegd_v1') || 'null');
+      if(t){ for(const id in t) if(nieuw.has(t[id])) t[id] = nieuw.get(t[id]); localStorage.setItem('oelieboelie_postvak_toegevoegd_v1', JSON.stringify(t)); }
+    } else {     // de stempel 'Ingestuurd' in het huisje
+      const t = JSON.parse(localStorage.getItem('oelieboelie_ingestuurd_v1') || 'null'), uit = {};
+      if(t){ for(const nr in t){ const n = nieuw.get(+nr) || (bleef.has(+nr) ? +nr : 0); if(n) uit[n] = t[nr]; } localStorage.setItem('oelieboelie_ingestuurd_v1', JSON.stringify(uit)); }
+    }
+  }catch(e){}
+  return nieuw.size;
+}
+const nummerMelding = () => T('De nummers lopen weer netjes door: level 1 t/m {n}. Druk op Opslaan om dat te bewaren.', { n: boek.length });
 function bewaarHuidig(){
   // altijd bewaren onder het nummer van het level dat open staat (niet wat er net in het vakje getypt is:
   // een nieuw nummer wordt pas verwerkt door hernummer, anders kunnen er twee levels met hetzelfde nummer ontstaan)
@@ -2862,7 +3017,8 @@ async function verwijderLevel(){
   if(!await vraag({ kop: T('Level weghalen?'), tekst: T('Level {n} ("{naam}") uit het levelboek halen?', { n: huidigNr, naam: $('naam').value }), ja: T('Weghalen'), gevaar: true })) return;
   boek = boek.filter(l => l.nummer !== huidigNr);
   if(!boek.length){ level = leegLevel(1); huidigMaker = null; $('nummer').value = 1; $('naam').value = T('Level {nr}', { nr: 1 }); zetTypen(null); huidigNr = 1; bewaarHuidig(); }
-  toonLevel(boek[0]); markeerGewijzigd(); meld('Level verwijderd.');
+  const opgeschoven = nummerOpVolgorde();   // (v3.45)
+  toonLevel(boek[0]); markeerGewijzigd(); meld(opgeschoven ? 'Level verwijderd. De levels erna zijn een plek opgeschoven.' : 'Level verwijderd.');
 }
 // =====================================================================
 // (v3.29) SCHEMA 'WAT DOET WAT?' (Arjen): hoe elk figuur op elk blokje reageert, in één oogopslag.
@@ -2878,7 +3034,7 @@ const SCHEMA = [
   { ids: [10], naam: 'IJs', rocky: 'n KRAK!', roby: 'd 5 diep', bomby: 'j flink gat', mijn: 'j groot gat', fungy: 'n te hard', hooky: 'j haak pakt', extra: 'glad: ze glijden erover', betoverd: { rocky: 'j eet door', roby: 'd 10 diep', bomby: 'j enorm gat' } },
   { ids: [2, 8], naam: 'Grond en snoep', ...SZ, fungy: 'j duikt erin', hooky: 'n glijdt af', betoverd: SZB },
   { ids: [7], naam: 'Planeet', ...SZ, fungy: 'j duikt erin', hooky: 'n glijdt af', extra: 'veert: een val is hier nooit dodelijk', betoverd: SZB },
-  { ids: [3], naam: 'Zwakke muur', ...SZ, fungy: 'n te hard', hooky: 'j haak pakt', betoverd: SZB },
+  { ids: [3, 23], naam: 'Zwakke muur en hout', ...SZ, fungy: 'n te hard', hooky: 'j haak pakt', betoverd: SZB },
   { ids: [9], naam: 'Printplaat', ...SZ, rocky: 'n BZZT!', fungy: 'n te hard', hooky: 'j haak pakt', extra: 'Roby boort hier razendsnel', betoverd: { ...SZB, rocky: 'j eet door' } },
   { ids: [11], naam: 'Staal', rocky: 'n KRAK!', roby: 'n ketst af', bomby: 'n blijft heel', mijn: 'n blijft heel', fungy: 'n te hard', hooky: 'j haak pakt', betoverd: { rocky: 'j eet door', roby: 'd 10 diep' } },
   { ids: [12], naam: 'Glas', rocky: 'j BONK!', roby: 'j breekt', bomby: 'j breekt', mijn: 'j breekt', fungy: 'n te hard', hooky: 'n glijdt af', extra: 'het hele raam breekt in één keer' },
@@ -2981,18 +3137,15 @@ async function hernummer(){
   if(boek.some(l => l.nummer === n)){
     // (v1.49) Arjens wens: een level naar een plek zetten die al bestaat = ertussen zetten; de rest schuift door
     if(!await vraag({ kop: T('Plek {n} is al bezet', { n }), tekst: T('Level {n} bestaat al.\n\nDit level op plek {n} zetten? De levels daartussen schuiven één plek op.', { n }), ja: T('Ertussen zetten') })){ $('nummer').value = huidigNr; return; }
-    bewaarHuidig();
-    const oud = huidigNr, dit = boek.find(l => l.nummer === oud);
-    for(const l of boek){ if(l === dit) continue;
-      if(n < oud && l.nummer >= n && l.nummer < oud) l.nummer++;        // naar voren: tussenliggende levels één plek naar achteren
-      else if(n > oud && l.nummer > oud && l.nummer <= n) l.nummer--; }  // naar achteren: tussenliggende levels één plek naar voren
-    dit.nummer = n; huidigNr = n; $('nummer').value = n; sorteerBoek();
-    vernieuwLijst(); markeerGewijzigd();
-    meld(T('Dit level is nu level {n}. De levels {a} t/m {b} zijn een plek opgeschoven.', { n, a: Math.min(n, oud), b: Math.max(n, oud) }), 10000); return;
   }
-  const oud = huidigNr;
-  boek = boek.filter(l => l.nummer !== oud); huidigNr = n; bewaarHuidig();
-  vernieuwLijst(); markeerGewijzigd(); meld(T('Dit level heeft nu nummer {n}.', { n }));
+  // (v3.45) het level verhuist naar die plek in de lijst; bij een nummer voorbij het einde wordt het het laatste level
+  bewaarHuidig();
+  const oud = huidigNr, dit = boek.splice(boek.findIndex(l => l.nummer === oud), 1)[0];
+  boek.splice(Math.min(n - 1, boek.length), 0, dit);
+  nummerOpVolgorde(); $('nummer').value = huidigNr;
+  if(huidigNr === oud){ meld('Dit is al het laatste level.'); return; }
+  vernieuwLijst(); markeerGewijzigd();
+  meld(T('Dit level is nu level {n}. De levels {a} t/m {b} zijn een plek opgeschoven.', { n: huidigNr, a: Math.min(huidigNr, oud), b: Math.max(huidigNr, oud) }), 10000);
 }
 
 // ---- Levels naar voren / naar achteren schuiven (wisselt van nummer met de buur) ----
@@ -3000,10 +3153,9 @@ function verschuif(stap){
   bewaarHuidig();
   const i = boek.findIndex(l => l.nummer === huidigNr), j = i + stap;
   if(j < 0 || j >= boek.length){ meld(stap < 0 ? 'Dit is al het eerste level.' : 'Dit is al het laatste level.'); return; }
-  const a = boek[i], b = boek[j], na = b.nummer;
-  b.nummer = a.nummer; a.nummer = na;
-  huidigNr = na; $('nummer').value = na; sorteerBoek();
-  vernieuwLijst(); markeerGewijzigd(); meld(T('Dit level is nu level {n}.', { n: na }));
+  [boek[i], boek[j]] = [boek[j], boek[i]];
+  nummerOpVolgorde(); $('nummer').value = huidigNr;   // (v3.45)
+  vernieuwLijst(); markeerGewijzigd(); meld(T('Dit level is nu level {n}.', { n: huidigNr }));
 }
 $('omhoog').onclick = () => verschuif(-1);
 // ---- Leegmaken: het veld terug naar de beginstand; nummer, naam, achtergrond en aantallen blijven ----
@@ -3253,8 +3405,8 @@ $('bestand').onchange = async e => {
       achtergronden = MAKER ? (d.achtergronden || {}) : { ...OFFICIEEL, ...(d.achtergronden || {}) }; bewaarAchtergronden();
       boek = d.levels.map(l => ({...l})); sorteerBoek();
       if(hernoemAchtergronden()) bewaarAchtergronden();   // (v2.72)
-      const dubbel = herstelDubbel();
-      toonLevel(boek[0]); gewijzigd = dubbel; bewaarConcept(); meld(dubbel ? dubbelMelding : T('{bestand} geopend: {n} levels.', { bestand: f.name, n: boek.length }), dubbel ? 30000 : 0);
+      const dubbel = herstelDubbel(), anders = nummerOpVolgorde();   // (v3.45)
+      toonLevel(boek[0]); gewijzigd = dubbel || anders > 0; bewaarConcept(); meld(dubbel ? dubbelMelding : anders ? nummerMelding() : T('{bestand} geopend: {n} levels.', { bestand: f.name, n: boek.length }), dubbel ? 30000 : 0);
     } else {
       // één los levelbestand: toevoegen aan het boek
       bewaarHuidig();
@@ -3555,9 +3707,24 @@ async function maakDuimnagels(){
   if(!nodig.length) return;
   duimBezig = true;
   try{
-    await duimSpel(); const w = duimFrame.contentWindow;
-    w.postMessage({ soort: 'duimnagelBoek', boek, achtergronden }, '*');
     let gelukt = 0;
+    const bewaarDuim = async (l, blob) => {
+      const r = await fetch('opslaan/duimnagel?nr=' + l.nummer, { method: 'POST', body: blob }).catch(() => null);
+      if(!r || !r.ok) return false;
+      gelukt++; klaar[l.nummer] = levelVingerafdruk(l); try{ localStorage.setItem(DUIM_SLEUTEL, JSON.stringify(klaar)); }catch(e){}
+      return true;
+    };
+    // (v3.45) Is een level alleen van plek veranderd, dan is zijn plaatje er al, onder zijn oude nummer. Eerst al die plaatjes
+    // ophalen en ze daarna pas onder hun nieuwe nummer wegschrijven (anders schrijven we over een plaatje heen dat nog nodig is).
+    const plekVan = new Map(Object.entries(klaar).map(([nr, afdruk]) => [afdruk, nr])), verhuist = [];
+    for(const l of nodig){
+      const nr = plekVan.get(levelVingerafdruk(l)); if(nr === undefined) continue;
+      try{ const r = await fetch('plaatjes/levels/level' + nr + '.webp', { cache: 'no-store' }), b = r.ok ? await r.blob() : null;
+        if(b && !await duimLeeg(b)) verhuist.push([l, b]); }catch(e){}
+    }
+    for(const [l, b] of verhuist) if(await bewaarDuim(l, b)) nodig.splice(nodig.indexOf(l), 1);
+    if(nodig.length){ await duimSpel(); duimFrame.contentWindow.postMessage({ soort: 'duimnagelBoek', boek, achtergronden }, '*'); }
+    const w = duimFrame && duimFrame.contentWindow;
     for(let i = 0; i < nodig.length; i++){ const l = nodig[i];
       meld(`Plaatjes voor het prentenboek maken… ${i + 1} van ${nodig.length}`, 60000);
       const blob = await new Promise(ok => {
@@ -3565,8 +3732,7 @@ async function maakDuimnagels(){
         const t = setTimeout(() => { window.removeEventListener('message', f); ok(null); }, 10000);
         window.addEventListener('message', f); w.postMessage({ soort: 'duimnagel', level: l }, '*'); });
       if(!blob || await duimLeeg(blob)) continue;   // (v1.98) leeg plaatje: niet bewaren
-      const r = await fetch('opslaan/duimnagel?nr=' + l.nummer, { method: 'POST', body: blob }).catch(() => null);
-      if(r && r.ok){ gelukt++; klaar[l.nummer] = levelVingerafdruk(l); try{ localStorage.setItem(DUIM_SLEUTEL, JSON.stringify(klaar)); }catch(e){} }
+      await bewaarDuim(l, blob);
     }
     meld(`Klaar: ${gelukt} plaatje${gelukt === 1 ? '' : 's'} voor het prentenboek bijgewerkt.`);
   } finally { duimBezig = false; }
@@ -3594,9 +3760,10 @@ async function boekUitMap(){
     const bewaar = level; d.levels.forEach(l => vanBestand(l)); level = bewaar;   // eerst controleren of alle levels kloppen
     achtergronden = d.achtergronden || {}; vulAchtergrondKeuze(); bewaarAchtergronden();
     boek = d.levels.map(l => ({...l})); sorteerBoek(); if(hernoemAchtergronden()) bewaarAchtergronden(); gewijzigd = herstelDubbel();   // (v2.72)
-    const oud = boek.find(l => l.nummer === huidigNr);
+    const oud = boek.find(l => l.nummer === huidigNr), anders = nummerOpVolgorde();   // (v3.45)
+    if(anders) gewijzigd = true;
     toonLevel(oud || boek[0]); bewaarConcept();
-    meld(dubbelMelding || `Levelboek uit je map geopend: ${boek.length} levels.`, dubbelMelding ? 30000 : 0);
+    meld(dubbelMelding || (anders ? nummerMelding() : `Levelboek uit je map geopend: ${boek.length} levels.`), dubbelMelding ? 30000 : anders ? 15000 : 0);
     return true;
   }catch(e){ return false; }
 }
@@ -3643,21 +3810,23 @@ if(!MAKER) $('opslaan').title = T('Bewaar je levels in deze browser (Ctrl+S)');
   if(!MAKER){
     const nr = +ADRES.get('level');
     if(concept){ const d = (nr && boek.find(l => l.nummer === nr)) || boek.find(l => l.nummer === huidigNr) || boek[0];
-      try{ toonLevel(d); vulAchtergrondKeuze(); meld(nr ? T('Level {n} geopend: bouw maar verder!', { n: d.nummer }) : 'Je levels zijn er weer.'); return; } catch(e){} }
+      const anders = nummerOpVolgorde();   // (v3.45) pas nadat het gevraagde level (op zijn oude nummer) gevonden is
+      try{ toonLevel(d); vulAchtergrondKeuze(); if(anders) bewaarConcept(); meld(nr ? T('Level {n} geopend: bouw maar verder!', { n: d.nummer }) : 'Je levels zijn er weer.'); return; } catch(e){} }
     boek = []; huidigNr = 1; level = leegLevel(1); $('naam').value = T('Mijn eerste level'); bewaarHuidig(); toonLevel(boek[0]);
     meld('Welkom aan de werktafel! Teken je level, zet een tover-potlood en een toverwolk neer en druk op Opslaan.', 12000);
     return;
   }
   if(concept && gewijzigd){
     await geluidenUitMap();   // (v2.56)
-    const d = boek.find(l => l.nummer === huidigNr) || boek[0];
-    try{ toonLevel(d); vulAchtergrondKeuze(); meld(dubbelMelding || 'Je vorige werk (nog niet opgeslagen) is teruggezet.', dubbelMelding ? 30000 : 0); if(dubbelMelding) bewaarConcept(); return; }
+    const d = boek.find(l => l.nummer === huidigNr) || boek[0], anders = nummerOpVolgorde();   // (v3.45)
+    try{ toonLevel(d); vulAchtergrondKeuze(); meld(dubbelMelding || (anders ? nummerMelding() : 'Je vorige werk (nog niet opgeslagen) is teruggezet.'), dubbelMelding ? 30000 : anders ? 15000 : 0); if(dubbelMelding || anders) bewaarConcept(); return; }
     catch(e){ /* dan het boek uit de map */ }
   }
   if(await boekUitMap()) return;
   if(concept){
     const d = boek.find(l => l.nummer === huidigNr) || boek[0];
-    try{ toonLevel(d); vulAchtergrondKeuze(); meld('Je vorige werk is teruggezet.'); return; } catch(e){}
+    if(nummerOpVolgorde()) gewijzigd = true;   // (v3.45)
+    try{ toonLevel(d); vulAchtergrondKeuze(); if(gewijzigd) bewaarConcept(); meld('Je vorige werk is teruggezet.'); return; } catch(e){}
   }
   boek = []; huidigNr = 1; level = leegLevel(1); $('naam').value = T('Level {nr}', { nr: 1 }); bewaarHuidig(); toonLevel(boek[0]);
 })();

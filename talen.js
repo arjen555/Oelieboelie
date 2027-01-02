@@ -519,6 +519,7 @@ const WOORDEN = {
   'Onder water (over het water heen)': { en: 'Under water (on top of the water)', de: 'Unter Wasser (über dem Wasser)', fr: 'Sous l’eau (par-dessus l’eau)' },
   'Onder de grond (vóór de zachte grond)': { en: 'Underground (in front of the soft ground)', de: 'Unter der Erde (vor dem weichen Boden)', fr: 'Sous terre (devant la terre molle)' },
   'Overig': { en: 'Other', de: 'Sonstiges', fr: 'Autres' },
+  'Achtergrondvoorwerpen kun je groter en kleiner maken: sleep aan het bolletje op de hoek.': { en: 'You can make background objects bigger and smaller: drag the dot on the corner.', de: 'Hintergrundobjekte kannst du größer und kleiner machen: Zieh am Punkt an der Ecke.', fr: 'Tu peux agrandir et réduire les objets du décor : fais glisser le point dans le coin.' },
   'Klik in het level om te plaatsen · sleep om te verschuiven · rechtermuis = weghalen<br>Wijs een object aan om het te verschuiven (slepen) of weg te halen (rechtermuis). Houd de muis op een achtergrond-tegeltje voor uitleg.': { en: 'Click in the level to place · drag to move · right mouse button = remove<br>Point at an object to move it (drag) or remove it (right mouse button). Hold the mouse over a background tile for an explanation.', de: 'Klicke ins Level zum Setzen · ziehen zum Verschieben · rechte Maustaste = entfernen<br>Zeige auf ein Objekt, um es zu verschieben (ziehen) oder zu entfernen (rechte Maustaste). Halte die Maus über ein Hintergrund-Kästchen für eine Erklärung.', fr: 'Clique dans le niveau pour placer · fais glisser pour déplacer · clic droit = enlever<br>Pointe un objet pour le déplacer (glisser) ou l’enlever (clic droit). Garde la souris sur une vignette d’arrière-plan pour une explication.' },
   'Boog': { en: 'Arch', de: 'Bogen', fr: 'Arche' },
   'Vast. Eroverheen lopen, of eronderdoor als je tussen de poten zit.': { en: 'Solid. Walk over it, or under it if you are between the legs.', de: 'Fest. Darüber laufen oder darunter durch, wenn du zwischen den Beinen bist.', fr: 'Solide. On marche dessus, ou dessous si on est entre les pieds.' },
@@ -694,6 +695,10 @@ const WOORDEN = {
   'Buildy, Balloony, Birdy en Fairy maken niets kapot: voor hen is alles wat vast is een muur of een vloer. Een val van meer dan 18 blokjes is dodelijk, behalve op de planeet.': { en: 'Buildy, Balloony, Birdy and Fairy break nothing: to them everything solid is a wall or a floor. A fall of more than 18 blocks is deadly, except on the planet.', de: 'Buildy, Balloony, Birdy und Fairy machen nichts kaputt: Für sie ist alles Feste eine Wand oder ein Boden. Ein Sturz von mehr als 18 Blöcken ist tödlich, außer auf dem Planeten.', fr: 'Buildy, Balloony, Birdy et Fairy ne cassent rien : pour eux, tout ce qui est solide est un mur ou un sol. Une chute de plus de 18 blocs est mortelle, sauf sur la planète.' },
   // (editor v3.28) kopjes Hard en Gevaar
   'Hard': { en: 'Hard', de: 'Hart', fr: 'Dur' },
+  'Zwak': { en: 'Weak', de: 'Schwach', fr: 'Fragile' },   // (editor v3.47)
+  'Muur': { en: 'Wall', de: 'Mauer', fr: 'Mur' },
+  'Hout': { en: 'Wood', de: 'Holz', fr: 'Bois' },
+  'Zwakke muur en hout': { en: 'Weak wall and wood', de: 'Schwache Mauer und Holz', fr: 'Mur fragile et bois' },
   'Gevaar': { en: 'Danger', de: 'Gefahr', fr: 'Danger' },
   'water of vuur': { en: 'water or fire', de: 'Wasser oder Feuer', fr: 'eau ou feu' },
   'Eén richting': { en: 'One-way wall', de: 'Einbahn-Wand', fr: 'Sens unique' },   // (editor v3.26)
@@ -906,6 +911,9 @@ const WOORDEN = {
   'Level {n} geopend.': { en: 'Level {n} opened.', de: 'Level {n} geöffnet.', fr: 'Niveau {n} ouvert.' },
   'Nieuw level {n} toegevoegd.': { en: 'New level {n} added.', de: 'Neues Level {n} hinzugefügt.', fr: 'Nouveau niveau {n} ajouté.' },
   'Level {n} ("{naam}") uit het levelboek halen?': { en: 'Remove level {n} ("{naam}") from the level book?', de: 'Level {n} („{naam}“) aus dem Levelbuch nehmen?', fr: 'Retirer le niveau {n} (« {naam} ») du livre de niveaux ?' },
+  'Level verwijderd. De levels erna zijn een plek opgeschoven.': { en: 'Level deleted. The levels after it have moved up one place.', de: 'Level gelöscht. Die Levels danach sind einen Platz aufgerückt.', fr: 'Niveau supprimé. Les niveaux suivants ont avancé d’une place.' },
+  'De nummers lopen weer netjes door: level 1 t/m {n}. Druk op Opslaan om dat te bewaren.': { en: 'The numbers run on neatly again: level 1 to {n}. Press Save to keep this.', de: 'Die Nummern laufen wieder durch: Level 1 bis {n}. Drücke auf Speichern, um das zu behalten.', fr: 'Les numéros se suivent à nouveau : niveaux 1 à {n}. Appuie sur Enregistrer pour garder cela.' },
+  'Met één vinger teken en sleep je, met twee vingers verschuif je het veld.': { en: 'One finger draws and drags, two fingers move the field.', de: 'Mit einem Finger zeichnest und ziehst du, mit zwei Fingern verschiebst du das Feld.', fr: 'Un doigt dessine et fait glisser, deux doigts déplacent le terrain.' },
   'Level verwijderd.': { en: 'Level deleted.', de: 'Level gelöscht.', fr: 'Niveau supprimé.' },
   'Kies een levelnummer van 1 tot en met 100.': { en: 'Choose a level number from 1 to 100.', de: 'Wähle eine Levelnummer von 1 bis 100.', fr: 'Choisis un numéro de niveau de 1 à 100.' },
   'Level {n} bestaat al. Dit level op plek {n} zetten? De levels daartussen schuiven één plek op.': { en: 'Level {n} already exists.\n\nPut this level in place {n}? The levels in between move up one place.', de: 'Level {n} gibt es schon.\n\nDieses Level auf Platz {n} setzen? Die Levels dazwischen rücken einen Platz weiter.', fr: 'Le niveau {n} existe déjà.\n\nMettre ce niveau à la place {n} ? Les niveaux entre les deux se décalent d’une place.' },
